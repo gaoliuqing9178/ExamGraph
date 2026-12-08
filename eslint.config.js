@@ -1,0 +1,77 @@
+import js from '@eslint/js';
+import prettier from 'eslint-config-prettier';
+import vue from 'eslint-plugin-vue';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
+export default tseslint.config(
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/coverage/**',
+      '**/.tmp/**',
+      'qa_reports/**',
+      'pnpm-lock.yaml',
+    ],
+  },
+
+  // 基础规则
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  ...vue.configs['flat/recommended'],
+
+  // TS 源文件
+  {
+    files: ['**/*.ts', '**/*.mts'],
+    languageOptions: {
+      parser: tseslint.parser,
+      ecmaVersion: 2023,
+      sourceType: 'module',
+      globals: { ...globals.node, ...globals.browser },
+    },
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports' }],
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      eqeqeq: ['error', 'always'],
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+    },
+  },
+
+  // Node 侧脚本与配置：允许 console
+  {
+    files: [
+      'scripts/**/*.ts',
+      '**/bench/**/*.ts',
+      '**/tsup.config.ts',
+      '**/vite.config.ts',
+      '**/vitest.config.ts',
+      'vitest.shared.ts',
+    ],
+    rules: { 'no-console': 'off' },
+  },
+
+  // Vue 单文件组件
+  {
+    files: ['**/*.vue'],
+    languageOptions: {
+      parser: vue.parser,
+      parserOptions: { parser: tseslint.parser, extraFileExtensions: ['.vue'] },
+      globals: { ...globals.browser },
+    },
+    rules: {
+      'vue/multi-word-component-names': 'off',
+      '@typescript-eslint/no-explicit-any': 'error',
+    },
+  },
+
+  // 测试文件
+  {
+    files: ['**/*.test.ts'],
+    rules: { 'no-console': 'off' },
+  },
+
+  // Prettier 放最后，关闭与格式冲突的规则
+  prettier,
+);

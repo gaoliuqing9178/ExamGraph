@@ -20,7 +20,20 @@
       "l0": 55,
       "l1": 14,
       "estimatedHours": 442,
-      "byDay": { "T1": 5, "T2": 6, "T3": 5, "T4": 6, "T5": 6, "T6": 8, "T7": 6, "T8": 4, "T9": 6, "T10": 7, "T11": 8, "T12": 2 }
+      "byDay": {
+        "T1": 5,
+        "T2": 6,
+        "T3": 5,
+        "T4": 6,
+        "T5": 6,
+        "T6": 8,
+        "T7": 6,
+        "T8": 4,
+        "T9": 6,
+        "T10": 7,
+        "T11": 8,
+        "T12": 2
+      }
     }
   },
   "conventions": {
@@ -75,11 +88,32 @@
         "根脚本：lint / typecheck / test / build / bench:engine"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "八个工作区全部可被 pnpm 识别并按拓扑顺序构建", "check": "pnpm -r build", "evidence": "命令退出码 0 与各包 dist 产物列表" },
-        { "id": "AC2", "criterion": "严格模式生效，不允许隐式 any", "check": "pnpm typecheck", "evidence": "退出码 0；另在任一包里故意写 `const x = null; x.foo` 应报错" },
-        { "id": "AC3", "criterion": "包边界约束可被机器检查", "check": "增加脚本 scripts/check-boundaries.ts，grep packages/*/src 中 `from 'node:` 的引用", "evidence": "对 packages/schema 与 packages/engine 的检查输出为零命中" }
+        {
+          "id": "AC1",
+          "criterion": "八个工作区全部可被 pnpm 识别并按拓扑顺序构建",
+          "check": "pnpm -r build",
+          "evidence": "命令退出码 0 与各包 dist 产物列表"
+        },
+        {
+          "id": "AC2",
+          "criterion": "严格模式生效，不允许隐式 any",
+          "check": "pnpm typecheck",
+          "evidence": "退出码 0；另在任一包里故意写 `const x = null; x.foo` 应报错"
+        },
+        {
+          "id": "AC3",
+          "criterion": "包边界约束可被机器检查",
+          "check": "增加脚本 scripts/check-boundaries.ts，grep packages/*/src 中 `from 'node:` 的引用",
+          "evidence": "对 packages/schema 与 packages/engine 的检查输出为零命中"
+        }
       ],
-      "artifacts": ["pnpm-workspace.yaml", "tsconfig.base.json", ".eslintrc.cjs", ".prettierrc", "scripts/check-boundaries.ts"],
+      "artifacts": [
+        "pnpm-workspace.yaml",
+        "tsconfig.base.json",
+        ".eslintrc.cjs",
+        ".prettierrc",
+        "scripts/check-boundaries.ts"
+      ],
       "hours": 5
     },
     {
@@ -99,9 +133,24 @@
         "健康检查与启动顺序依赖"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "一条命令拉起三个服务且全部 healthy", "check": "docker compose up -d && docker compose ps", "evidence": "三行均显示 healthy" },
-        { "id": "AC2", "criterion": "LibreOffice 可完成 PPTX→PDF 转换且中文不出现豆腐块", "check": "docker compose exec libreoffice soffice --headless --convert-to pdf /samples/sample.pptx --outdir /tmp && pdftotext /tmp/sample.pdf -", "evidence": "输出的文本包含中文且无替换字符" },
-        { "id": "AC3", "criterion": "MinIO 可被 S3 SDK 访问", "check": "aws s3 ls --endpoint-url http://localhost:9000", "evidence": "列出 examgraph bucket" }
+        {
+          "id": "AC1",
+          "criterion": "一条命令拉起三个服务且全部 healthy",
+          "check": "docker compose up -d && docker compose ps",
+          "evidence": "三行均显示 healthy"
+        },
+        {
+          "id": "AC2",
+          "criterion": "LibreOffice 可完成 PPTX→PDF 转换且中文不出现豆腐块",
+          "check": "docker compose exec libreoffice soffice --headless --convert-to pdf /samples/sample.pptx --outdir /tmp && pdftotext /tmp/sample.pdf -",
+          "evidence": "输出的文本包含中文且无替换字符"
+        },
+        {
+          "id": "AC3",
+          "criterion": "MinIO 可被 S3 SDK 访问",
+          "check": "aws s3 ls --endpoint-url http://localhost:9000",
+          "evidence": "列出 examgraph bucket"
+        }
       ],
       "artifacts": ["docker-compose.yml", "docker/Dockerfile.libreoffice", "docker/init.sql"],
       "hours": 4
@@ -127,12 +176,36 @@
         "脚本 scripts/export-json-schema.ts 生成 schemas/*.json"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "所有 schema 均可在严格模式下 parse 一份合法样本", "check": "pnpm --filter @examgraph/schema test", "evidence": "每个 schema 至少一条正向用例通过" },
-        { "id": "AC2", "criterion": "非法输入被拒绝且错误信息包含字段路径", "check": "对 Evidence 传 { docId:1 }，对 DiagramSpec 传 nodes 超过 18 个", "evidence": "两次 parse 均抛错，错误路径分别为 docId 与 nodes" },
-        { "id": "AC3", "criterion": "JSON Schema 与 Zod 完全一致", "check": "脚本对比 schemas/*.json 与 zod-to-json-schema 的即时输出", "evidence": "diff 为空；CI 中该脚本为阻断项" },
-        { "id": "AC4", "criterion": "DiagramSpec 的 nodes ≤ 18、edges ≤ 30 被 schema 层直接拒绝", "check": "构造 19 节点的 spec 调用 parse", "evidence": "抛出 ZodError" }
+        {
+          "id": "AC1",
+          "criterion": "所有 schema 均可在严格模式下 parse 一份合法样本",
+          "check": "pnpm --filter @examgraph/schema test",
+          "evidence": "每个 schema 至少一条正向用例通过"
+        },
+        {
+          "id": "AC2",
+          "criterion": "非法输入被拒绝且错误信息包含字段路径",
+          "check": "对 Evidence 传 { docId:1 }，对 DiagramSpec 传 nodes 超过 18 个",
+          "evidence": "两次 parse 均抛错，错误路径分别为 docId 与 nodes"
+        },
+        {
+          "id": "AC3",
+          "criterion": "JSON Schema 与 Zod 完全一致",
+          "check": "脚本对比 schemas/*.json 与 zod-to-json-schema 的即时输出",
+          "evidence": "diff 为空；CI 中该脚本为阻断项"
+        },
+        {
+          "id": "AC4",
+          "criterion": "DiagramSpec 的 nodes ≤ 18、edges ≤ 30 被 schema 层直接拒绝",
+          "check": "构造 19 节点的 spec 调用 parse",
+          "evidence": "抛出 ZodError"
+        }
       ],
-      "artifacts": ["packages/schema/src/*.ts", "packages/schema/schemas/*.json", "packages/schema/src/__tests__/"],
+      "artifacts": [
+        "packages/schema/src/*.ts",
+        "packages/schema/schemas/*.json",
+        "packages/schema/src/__tests__/"
+      ],
       "hours": 7
     },
     {
@@ -152,10 +225,30 @@
         "drizzle-kit 生成 SQL 迁移文件并入库到 repo"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "全新库可一次迁移到最终结构", "check": "dropdb 后 pnpm db:migrate && pnpm db:check", "evidence": "迁移无报错，db:check 输出表数量与 §3.8 一致" },
-        { "id": "AC2", "criterion": "级联删除生效", "check": "插入 course + document + node，删除 course 后查三表", "evidence": "三表对应行数均为 0" },
-        { "id": "AC3", "criterion": "learning_events 已分区", "check": "SELECT relname, relkind FROM pg_class WHERE relname LIKE 'learning_events%'", "evidence": "出现父表与至少一个分区" },
-        { "id": "AC4", "criterion": "audio_assets 的 hash 唯一约束存在", "check": "重复插入同一 hash", "evidence": "第二次插入抛出唯一约束错误" }
+        {
+          "id": "AC1",
+          "criterion": "全新库可一次迁移到最终结构",
+          "check": "dropdb 后 pnpm db:migrate && pnpm db:check",
+          "evidence": "迁移无报错，db:check 输出表数量与 §3.8 一致"
+        },
+        {
+          "id": "AC2",
+          "criterion": "级联删除生效",
+          "check": "插入 course + document + node，删除 course 后查三表",
+          "evidence": "三表对应行数均为 0"
+        },
+        {
+          "id": "AC3",
+          "criterion": "learning_events 已分区",
+          "check": "SELECT relname, relkind FROM pg_class WHERE relname LIKE 'learning_events%'",
+          "evidence": "出现父表与至少一个分区"
+        },
+        {
+          "id": "AC4",
+          "criterion": "audio_assets 的 hash 唯一约束存在",
+          "check": "重复插入同一 hash",
+          "evidence": "第二次插入抛出唯一约束错误"
+        }
       ],
       "artifacts": ["packages/db/src/schema.ts", "packages/db/drizzle/*.sql", "apps/api/src/db.ts"],
       "hours": 6
@@ -177,10 +270,30 @@
         "data/fixtures/pptx/manifest.json 记录每份样本的预期特征（页数、图片块数、是否含备注）"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "8 份样本与授权文件齐备", "check": "ls data/fixtures/pptx/*/", "evidence": "每目录含课件文件与 license.md" },
-        { "id": "AC2", "criterion": "每份样本 ≤ 5MB 且可被 LibreOffice 打开", "check": "soffice --headless --convert-to pdf 逐份执行", "evidence": "8/8 转换成功" },
-        { "id": "AC3", "criterion": "manifest 中声明的特征与人工清点一致", "check": "抽 3 门课手工核对页数与备注数", "evidence": "核对结果写入报告" },
-        { "id": "AC4", "criterion": "标注规范可被第二人独立执行", "check": "让另一人按规范标注同一章 20 个节点", "evidence": "Cohen's κ ≥ 0.70" }
+        {
+          "id": "AC1",
+          "criterion": "8 份样本与授权文件齐备",
+          "check": "ls data/fixtures/pptx/*/",
+          "evidence": "每目录含课件文件与 license.md"
+        },
+        {
+          "id": "AC2",
+          "criterion": "每份样本 ≤ 5MB 且可被 LibreOffice 打开",
+          "check": "soffice --headless --convert-to pdf 逐份执行",
+          "evidence": "8/8 转换成功"
+        },
+        {
+          "id": "AC3",
+          "criterion": "manifest 中声明的特征与人工清点一致",
+          "check": "抽 3 门课手工核对页数与备注数",
+          "evidence": "核对结果写入报告"
+        },
+        {
+          "id": "AC4",
+          "criterion": "标注规范可被第二人独立执行",
+          "check": "让另一人按规范标注同一章 20 个节点",
+          "evidence": "Cohen's κ ≥ 0.70"
+        }
       ],
       "artifacts": ["data/fixtures/pptx/", "docs/annotation-guide.md"],
       "hours": 6
@@ -204,10 +317,30 @@
         "hasTextLayer = 全部行文本字符数 > 20"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "对样本 PDF 产出的块数与 pdftotext 行数偏差 < 5%", "check": "pnpm --filter @examgraph/docparse test -- pdf", "evidence": "对比表：块数 / pdftotext 行数 / 偏差" },
-        { "id": "AC2", "criterion": "所有 bbox 落在 [0,1] 且 x0<x1、y0<y1", "check": "对 8 份样本全量断言", "evidence": "违例计数为 0" },
-        { "id": "AC3", "criterion": "标题页的 title 块被正确识别", "check": "抽 5 份样本首页", "evidence": "5/5 首页有且仅有一个 role=title 块" },
-        { "id": "AC4", "criterion": "无文本层 PDF 被正确标记", "check": "用近现代史扫描样本运行", "evidence": "hasTextLayer=false" }
+        {
+          "id": "AC1",
+          "criterion": "对样本 PDF 产出的块数与 pdftotext 行数偏差 < 5%",
+          "check": "pnpm --filter @examgraph/docparse test -- pdf",
+          "evidence": "对比表：块数 / pdftotext 行数 / 偏差"
+        },
+        {
+          "id": "AC2",
+          "criterion": "所有 bbox 落在 [0,1] 且 x0<x1、y0<y1",
+          "check": "对 8 份样本全量断言",
+          "evidence": "违例计数为 0"
+        },
+        {
+          "id": "AC3",
+          "criterion": "标题页的 title 块被正确识别",
+          "check": "抽 5 份样本首页",
+          "evidence": "5/5 首页有且仅有一个 role=title 块"
+        },
+        {
+          "id": "AC4",
+          "criterion": "无文本层 PDF 被正确标记",
+          "check": "用近现代史扫描样本运行",
+          "evidence": "hasTextLayer=false"
+        }
       ],
       "artifacts": ["packages/docparse/src/pdf/", "packages/docparse/src/__tests__/pdf.test.ts"],
       "hours": 6
@@ -229,9 +362,24 @@
         "解析 docProps/app.xml 交叉校验幻灯片总数"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "页序与 PowerPoint 中显示的顺序完全一致", "check": "构造一个 slide10/slide2 页序被打乱的样本，断言输出顺序", "evidence": "输出数组的 title 序列与人工核对一致" },
-        { "id": "AC2", "criterion": "隐藏页被跳过", "check": "样本中第 4 页设为隐藏", "evidence": "输出页数 = 总页数 − 1，且第 4 页内容不在结果中" },
-        { "id": "AC3", "criterion": "sldSz 被正确读出并用于后续归一化", "check": "对 16:9 与 4:3 两种样本断言宽高比", "evidence": "比值分别约为 1.778 与 1.333" }
+        {
+          "id": "AC1",
+          "criterion": "页序与 PowerPoint 中显示的顺序完全一致",
+          "check": "构造一个 slide10/slide2 页序被打乱的样本，断言输出顺序",
+          "evidence": "输出数组的 title 序列与人工核对一致"
+        },
+        {
+          "id": "AC2",
+          "criterion": "隐藏页被跳过",
+          "check": "样本中第 4 页设为隐藏",
+          "evidence": "输出页数 = 总页数 − 1，且第 4 页内容不在结果中"
+        },
+        {
+          "id": "AC3",
+          "criterion": "sldSz 被正确读出并用于后续归一化",
+          "check": "对 16:9 与 4:3 两种样本断言宽高比",
+          "evidence": "比值分别约为 1.778 与 1.333"
+        }
       ],
       "artifacts": ["packages/docparse/src/pptx/unzip.ts", "packages/docparse/src/pptx/order.ts"],
       "hours": 4,
@@ -256,12 +404,35 @@
         "p:grpSp：递归展开并用 chOff/chExt 换算回页面坐标"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "对 8 份样本，文本块总数与人工清点偏差 < 10%", "check": "pnpm --filter @examgraph/docparse test -- pptx-shapes", "evidence": "8 行对比表" },
-        { "id": "AC2", "criterion": "组合形状内的子形状坐标正确（误差 < 0.01）", "check": "构造含 grpSp + 子形状的样本，子形状 bbox 与已知真值比较", "evidence": "逐字段 diff" },
-        { "id": "AC3", "criterion": "表格每单元格独立成块且 id 可定位", "check": "样本含 3x4 表格", "evidence": "产出 12 个块，id 形如 sp5!r1c1 … sp5!r3c4" },
-        { "id": "AC4", "criterion": "每页至少一个块；块 id 页内唯一", "check": "全样本断言", "evidence": "违例计数为 0" }
+        {
+          "id": "AC1",
+          "criterion": "对 8 份样本，文本块总数与人工清点偏差 < 10%",
+          "check": "pnpm --filter @examgraph/docparse test -- pptx-shapes",
+          "evidence": "8 行对比表"
+        },
+        {
+          "id": "AC2",
+          "criterion": "组合形状内的子形状坐标正确（误差 < 0.01）",
+          "check": "构造含 grpSp + 子形状的样本，子形状 bbox 与已知真值比较",
+          "evidence": "逐字段 diff"
+        },
+        {
+          "id": "AC3",
+          "criterion": "表格每单元格独立成块且 id 可定位",
+          "check": "样本含 3x4 表格",
+          "evidence": "产出 12 个块，id 形如 sp5!r1c1 … sp5!r3c4"
+        },
+        {
+          "id": "AC4",
+          "criterion": "每页至少一个块；块 id 页内唯一",
+          "check": "全样本断言",
+          "evidence": "违例计数为 0"
+        }
       ],
-      "artifacts": ["packages/docparse/src/pptx/shapes.ts", "packages/docparse/src/__tests__/pptx-shapes.test.ts"],
+      "artifacts": [
+        "packages/docparse/src/pptx/shapes.ts",
+        "packages/docparse/src/__tests__/pptx-shapes.test.ts"
+      ],
       "hours": 10,
       "risks": "SmartArt (dgm) 结构复杂，MVP 阶段只做退化处理，不解析真实节点树。"
     },
@@ -282,9 +453,24 @@
         "note 文本进入 S2 节点抽取的输入拼接"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "含备注的页被 100% 识别", "check": "对 8 份样本统计含备注页数并与人工清点比对", "evidence": "识别数 = 实际数" },
-        { "id": "AC2", "criterion": "note 块 order 为 -1，且不干扰正文阅读顺序", "check": "断言 blocks.filter(b=>b.role!=='note') 的 order 为 0..n-1 连续", "evidence": "断言通过" },
-        { "id": "AC3", "criterion": "备注文本确实进入了抽取输入", "check": "mock LLM 调用，断言 user prompt 中包含某条已知备注原文", "evidence": "prompt 快照中包含该句" }
+        {
+          "id": "AC1",
+          "criterion": "含备注的页被 100% 识别",
+          "check": "对 8 份样本统计含备注页数并与人工清点比对",
+          "evidence": "识别数 = 实际数"
+        },
+        {
+          "id": "AC2",
+          "criterion": "note 块 order 为 -1，且不干扰正文阅读顺序",
+          "check": "断言 blocks.filter(b=>b.role!=='note') 的 order 为 0..n-1 连续",
+          "evidence": "断言通过"
+        },
+        {
+          "id": "AC3",
+          "criterion": "备注文本确实进入了抽取输入",
+          "check": "mock LLM 调用，断言 user prompt 中包含某条已知备注原文",
+          "evidence": "prompt 快照中包含该句"
+        }
       ],
       "artifacts": ["packages/docparse/src/pptx/notes.ts"],
       "hours": 4
@@ -307,10 +493,30 @@
         "绝不回写原文，只作为展示与 TTS 用的旁路字段"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "线代样本中的公式块被识别而非当成普通文本", "check": "统计 block.kind === 'formula' 的数量", "evidence": "数量 ≥ 人工清点数的 80%" },
-        { "id": "AC2", "criterion": "生成的 LaTeX 可被 KaTeX 渲染", "check": "对全部 latex 跑 katex.renderToString", "evidence": "失败数为 0" },
-        { "id": "AC3", "criterion": "speech 字段非空且不含反斜杠命令", "check": "正则检查", "evidence": "违例数为 0" },
-        { "id": "AC4", "criterion": "VLM 调用失败时公式块降级为线性文本，不阻塞整页", "check": "mock 超时", "evidence": "该块 kind=formula 且 latex 为空，页面其余块正常" }
+        {
+          "id": "AC1",
+          "criterion": "线代样本中的公式块被识别而非当成普通文本",
+          "check": "统计 block.kind === 'formula' 的数量",
+          "evidence": "数量 ≥ 人工清点数的 80%"
+        },
+        {
+          "id": "AC2",
+          "criterion": "生成的 LaTeX 可被 KaTeX 渲染",
+          "check": "对全部 latex 跑 katex.renderToString",
+          "evidence": "失败数为 0"
+        },
+        {
+          "id": "AC3",
+          "criterion": "speech 字段非空且不含反斜杠命令",
+          "check": "正则检查",
+          "evidence": "违例数为 0"
+        },
+        {
+          "id": "AC4",
+          "criterion": "VLM 调用失败时公式块降级为线性文本，不阻塞整页",
+          "check": "mock 超时",
+          "evidence": "该块 kind=formula 且 latex 为空，页面其余块正常"
+        }
       ],
       "artifacts": ["packages/docparse/src/pptx/formula.ts"],
       "hours": 5,
@@ -334,10 +540,30 @@
         "输出 order 为 0..n-1 的连续整数"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "双栏版式的页，左栏全部排在右栏之前", "check": "构造标准双栏样本", "evidence": "左栏最后一块的 order < 右栏第一块" },
-        { "id": "AC2", "criterion": "标题永远 order=0", "check": "对 8 份样本全量断言", "evidence": "违例数为 0" },
-        { "id": "AC3", "criterion": "同一 y 高度的左右两个文本框按 x 排序", "check": "构造并排两个框的样本", "evidence": "左侧 order 更小" },
-        { "id": "AC4", "criterion": "order 无空洞、无重复", "check": "全样本断言", "evidence": "set.size === blocks.length" }
+        {
+          "id": "AC1",
+          "criterion": "双栏版式的页，左栏全部排在右栏之前",
+          "check": "构造标准双栏样本",
+          "evidence": "左栏最后一块的 order < 右栏第一块"
+        },
+        {
+          "id": "AC2",
+          "criterion": "标题永远 order=0",
+          "check": "对 8 份样本全量断言",
+          "evidence": "违例数为 0"
+        },
+        {
+          "id": "AC3",
+          "criterion": "同一 y 高度的左右两个文本框按 x 排序",
+          "check": "构造并排两个框的样本",
+          "evidence": "左侧 order 更小"
+        },
+        {
+          "id": "AC4",
+          "criterion": "order 无空洞、无重复",
+          "check": "全样本断言",
+          "evidence": "set.size === blocks.length"
+        }
       ],
       "artifacts": ["packages/docparse/src/pptx/reading-order.ts"],
       "hours": 5
@@ -360,9 +586,24 @@
         "> 1% 时置 CourseGraph.docs[].layoutMismatch = true"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "归一化后所有坐标在 [0,1]", "check": "全样本断言", "evidence": "违例数为 0" },
-        { "id": "AC2", "criterion": "正常样本的 layoutMismatch 为 false", "check": "8 份中至少 7 份为 false", "evidence": "统计表" },
-        { "id": "AC3", "criterion": "人为拉伸 PDF 页面后 layoutMismatch 变 true", "check": "用 pdf-lib 改页面尺寸再跑判定", "evidence": "标志位翻转" }
+        {
+          "id": "AC1",
+          "criterion": "归一化后所有坐标在 [0,1]",
+          "check": "全样本断言",
+          "evidence": "违例数为 0"
+        },
+        {
+          "id": "AC2",
+          "criterion": "正常样本的 layoutMismatch 为 false",
+          "check": "8 份中至少 7 份为 false",
+          "evidence": "统计表"
+        },
+        {
+          "id": "AC3",
+          "criterion": "人为拉伸 PDF 页面后 layoutMismatch 变 true",
+          "check": "用 pdf-lib 改页面尺寸再跑判定",
+          "evidence": "标志位翻转"
+        }
       ],
       "artifacts": ["packages/docparse/src/pptx/normalize.ts", "packages/docparse/src/mismatch.ts"],
       "hours": 4
@@ -385,10 +626,30 @@
         "页面位图按需生成并缓存在 {courseId}/page/{docId}/{n}.webp"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "8 份样本全部转换成功且耗时 < 90s/份", "check": "批量执行并记录耗时", "evidence": "8/8 成功，最长耗时数值" },
-        { "id": "AC2", "criterion": "并发请求被串行化", "check": "同时提交 5 个转换任务", "evidence": "日志显示最大并发为 1" },
-        { "id": "AC3", "criterion": "超时被正确中断且临时目录被清理", "check": "构造超大文件触发 90s 超时", "evidence": "进程被 kill，/tmp 下无残留目录" },
-        { "id": "AC4", "criterion": "转换失败时任务标记为 render_failed，不影响图谱产出", "check": "mock 容器不可用", "evidence": "job 状态为 done，docs[].renderStatus = 'failed'" }
+        {
+          "id": "AC1",
+          "criterion": "8 份样本全部转换成功且耗时 < 90s/份",
+          "check": "批量执行并记录耗时",
+          "evidence": "8/8 成功，最长耗时数值"
+        },
+        {
+          "id": "AC2",
+          "criterion": "并发请求被串行化",
+          "check": "同时提交 5 个转换任务",
+          "evidence": "日志显示最大并发为 1"
+        },
+        {
+          "id": "AC3",
+          "criterion": "超时被正确中断且临时目录被清理",
+          "check": "构造超大文件触发 90s 超时",
+          "evidence": "进程被 kill，/tmp 下无残留目录"
+        },
+        {
+          "id": "AC4",
+          "criterion": "转换失败时任务标记为 render_failed，不影响图谱产出",
+          "check": "mock 容器不可用",
+          "evidence": "job 状态为 done，docs[].renderStatus = 'failed'"
+        }
       ],
       "artifacts": ["packages/docparse/src/render.ts", "apps/api/src/workers/render.ts"],
       "hours": 7
@@ -410,11 +671,29 @@
         "渲染超时 / 长宽比失配 → 前端退化为整页 + 块文本列表"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "四类降级各有对应测试用例", "check": "pnpm --filter @examgraph/docparse test -- degrade", "evidence": "4 条用例全部通过" },
-        { "id": "AC2", "criterion": "单页失败不影响整份文档的成功率统计", "check": "构造 1 页畸形、其余 20 页正常的样本", "evidence": "成功 20 页、partial 1 页，任务整体 status=done" },
-        { "id": "AC3", "criterion": "错误码与 §7.3 定义一致", "check": "断言抛出的 error.code", "evidence": "与文档列表逐一对应" }
+        {
+          "id": "AC1",
+          "criterion": "四类降级各有对应测试用例",
+          "check": "pnpm --filter @examgraph/docparse test -- degrade",
+          "evidence": "4 条用例全部通过"
+        },
+        {
+          "id": "AC2",
+          "criterion": "单页失败不影响整份文档的成功率统计",
+          "check": "构造 1 页畸形、其余 20 页正常的样本",
+          "evidence": "成功 20 页、partial 1 页，任务整体 status=done"
+        },
+        {
+          "id": "AC3",
+          "criterion": "错误码与 §7.3 定义一致",
+          "check": "断言抛出的 error.code",
+          "evidence": "与文档列表逐一对应"
+        }
       ],
-      "artifacts": ["packages/docparse/src/errors.ts", "packages/docparse/src/__tests__/degrade.test.ts"],
+      "artifacts": [
+        "packages/docparse/src/errors.ts",
+        "packages/docparse/src/__tests__/degrade.test.ts"
+      ],
       "hours": 5
     },
     {
@@ -434,10 +713,30 @@
         "图注与术语写回 block，并进入 S2 输入"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "触发条件可单测：四条规则各有正反用例", "check": "pnpm --filter @examgraph/docparse test -- vlm-trigger", "evidence": "8 条用例通过" },
-        { "id": "AC2", "criterion": "上限生效", "check": "构造 200 张图片的样本", "evidence": "实际调用次数 = 120" },
-        { "id": "AC3", "criterion": "生理学样本的解剖图能得到非空 caption 与至少 2 个 keyTerms", "check": "实跑样本", "evidence": "抽 10 张统计，通过率 ≥ 80%" },
-        { "id": "AC4", "criterion": "VLM 失败时块标记 caption=null，不影响解析成功", "check": "mock 报错", "evidence": "任务 status=done" }
+        {
+          "id": "AC1",
+          "criterion": "触发条件可单测：四条规则各有正反用例",
+          "check": "pnpm --filter @examgraph/docparse test -- vlm-trigger",
+          "evidence": "8 条用例通过"
+        },
+        {
+          "id": "AC2",
+          "criterion": "上限生效",
+          "check": "构造 200 张图片的样本",
+          "evidence": "实际调用次数 = 120"
+        },
+        {
+          "id": "AC3",
+          "criterion": "生理学样本的解剖图能得到非空 caption 与至少 2 个 keyTerms",
+          "check": "实跑样本",
+          "evidence": "抽 10 张统计，通过率 ≥ 80%"
+        },
+        {
+          "id": "AC4",
+          "criterion": "VLM 失败时块标记 caption=null，不影响解析成功",
+          "check": "mock 报错",
+          "evidence": "任务 status=done"
+        }
       ],
       "artifacts": ["packages/docparse/src/vlm.ts"],
       "hours": 6
@@ -459,9 +758,24 @@
         "输出 data/reports/parse-matrix.json"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "8 份样本回归全绿，失败页率 ≤ 10%", "check": "pnpm test:parsers", "evidence": "矩阵 JSON 中每门课 failedPages / totalPages ≤ 0.1" },
-        { "id": "AC2", "criterion": "畸形样本不导致崩溃，只产生明确错误", "check": "跑畸形集", "evidence": "无未捕获异常，全部为非零退出码或结构化错误" },
-        { "id": "AC3", "criterion": "报表可在 /eval 页直接渲染", "check": "启动 web 访问 /eval", "evidence": "表格展示 8 行数据（TRACK-03 完成后）" }
+        {
+          "id": "AC1",
+          "criterion": "8 份样本回归全绿，失败页率 ≤ 10%",
+          "check": "pnpm test:parsers",
+          "evidence": "矩阵 JSON 中每门课 failedPages / totalPages ≤ 0.1"
+        },
+        {
+          "id": "AC2",
+          "criterion": "畸形样本不导致崩溃，只产生明确错误",
+          "check": "跑畸形集",
+          "evidence": "无未捕获异常，全部为非零退出码或结构化错误"
+        },
+        {
+          "id": "AC3",
+          "criterion": "报表可在 /eval 页直接渲染",
+          "check": "启动 web 访问 /eval",
+          "evidence": "表格展示 8 行数据（TRACK-03 完成后）"
+        }
       ],
       "artifacts": ["packages/docparse/src/__tests__/fixtures/", "data/reports/parse-matrix.json"],
       "hours": 6
@@ -485,10 +799,30 @@
         "结果按（节点集合 + 边集合 + 参数）哈希缓存"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "五种编辑操作各有单测且序列化后可回放", "check": "pnpm --filter @examgraph/engine test -- effective-graph", "evidence": "5 条用例通过" },
-        { "id": "AC2", "criterion": "制造环的操作被拒绝且返回完整环路径", "check": "A→B→C 上新增 C→A", "evidence": "error.path === ['A','B','C','A']，图未被修改" },
-        { "id": "AC3", "criterion": "reverse 后置信度与 why 保留", "check": "对一条 hard 边执行 reverse", "evidence": "字段完整，source/target 互换" },
-        { "id": "AC4", "criterion": "同一输入两次合成结果哈希相同", "check": "重复调用 100 次", "evidence": "哈希集合大小 = 1" }
+        {
+          "id": "AC1",
+          "criterion": "五种编辑操作各有单测且序列化后可回放",
+          "check": "pnpm --filter @examgraph/engine test -- effective-graph",
+          "evidence": "5 条用例通过"
+        },
+        {
+          "id": "AC2",
+          "criterion": "制造环的操作被拒绝且返回完整环路径",
+          "check": "A→B→C 上新增 C→A",
+          "evidence": "error.path === ['A','B','C','A']，图未被修改"
+        },
+        {
+          "id": "AC3",
+          "criterion": "reverse 后置信度与 why 保留",
+          "check": "对一条 hard 边执行 reverse",
+          "evidence": "字段完整，source/target 互换"
+        },
+        {
+          "id": "AC4",
+          "criterion": "同一输入两次合成结果哈希相同",
+          "check": "重复调用 100 次",
+          "evidence": "哈希集合大小 = 1"
+        }
       ],
       "artifacts": ["packages/engine/src/effective-graph.ts", "packages/engine/src/cycle.ts"],
       "hours": 7
@@ -511,11 +845,36 @@
         "1-swap：只允许换出无已选后继的叶子节点，等值并列按 nodeId 升序保证确定性"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "S 对未掌握硬先修闭合（I1）", "check": "随机 200 组图断言", "evidence": "违例数 0" },
-        { "id": "AC2", "criterion": "总耗时不超过预算（I2）", "check": "同上", "evidence": "违例数 0" },
-        { "id": "AC3", "criterion": "同输入同输出（I4）", "check": "同参数跑 50 次", "evidence": "结果集合大小 = 1" },
-        { "id": "AC4", "criterion": "1-swap 不降低总收益", "check": "对 100 组随机实例比较 swap 前后 gain", "evidence": "after >= before 恒成立" },
-        { "id": "AC5", "criterion": "预算为 0 时返回空集且不抛错", "check": "边界用例", "evidence": "S 为 Done ∪ forcedInclude（若可容纳）" }
+        {
+          "id": "AC1",
+          "criterion": "S 对未掌握硬先修闭合（I1）",
+          "check": "随机 200 组图断言",
+          "evidence": "违例数 0"
+        },
+        {
+          "id": "AC2",
+          "criterion": "总耗时不超过预算（I2）",
+          "check": "同上",
+          "evidence": "违例数 0"
+        },
+        {
+          "id": "AC3",
+          "criterion": "同输入同输出（I4）",
+          "check": "同参数跑 50 次",
+          "evidence": "结果集合大小 = 1"
+        },
+        {
+          "id": "AC4",
+          "criterion": "1-swap 不降低总收益",
+          "check": "对 100 组随机实例比较 swap 前后 gain",
+          "evidence": "after >= before 恒成立"
+        },
+        {
+          "id": "AC5",
+          "criterion": "预算为 0 时返回空集且不抛错",
+          "check": "边界用例",
+          "evidence": "S 为 Done ∪ forcedInclude（若可容纳）"
+        }
       ],
       "artifacts": ["packages/engine/src/greedy.ts", "packages/engine/src/closure.ts"],
       "hours": 9
@@ -538,10 +897,30 @@
         "v2.0 新增：连续 3 个 core 且合计 ≥ 45 分钟合并为一个 session"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "任务顺序满足硬先修在前（I3）", "check": "随机 200 组断言", "evidence": "违例数 0" },
-        { "id": "AC2", "criterion": "每日总时长不超当日容量", "check": "随机断言", "evidence": "违例数 0" },
-        { "id": "AC3", "criterion": "拆分后两段相邻且合计等于原 c_eff", "check": "对拆分节点断言", "evidence": "误差 ≤ 1 分钟" },
-        { "id": "AC4", "criterion": "学习会话合并规则生效", "check": "构造一天内 3 个连续 core 任务", "evidence": "产出 1 个 session 而非 3 张独立卡片" }
+        {
+          "id": "AC1",
+          "criterion": "任务顺序满足硬先修在前（I3）",
+          "check": "随机 200 组断言",
+          "evidence": "违例数 0"
+        },
+        {
+          "id": "AC2",
+          "criterion": "每日总时长不超当日容量",
+          "check": "随机断言",
+          "evidence": "违例数 0"
+        },
+        {
+          "id": "AC3",
+          "criterion": "拆分后两段相邻且合计等于原 c_eff",
+          "check": "对拆分节点断言",
+          "evidence": "误差 ≤ 1 分钟"
+        },
+        {
+          "id": "AC4",
+          "criterion": "学习会话合并规则生效",
+          "check": "构造一天内 3 个连续 core 任务",
+          "evidence": "产出 1 个 session 而非 3 张独立卡片"
+        }
       ],
       "artifacts": ["packages/engine/src/pack.ts", "packages/engine/src/session.ts"],
       "hours": 7
@@ -563,10 +942,30 @@
         "固定文案：'仅基于现有样本估算，如老师口头强调请一键纳入'"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "三档互斥且并集覆盖全部 ΔE>0 的节点", "check": "随机断言", "evidence": "交集为空，并集 = 候选集" },
-        { "id": "AC2", "criterion": "sprint 数量 ≤ 8", "check": "构造 30 个边界节点", "evidence": "sprint.length === 8" },
-        { "id": "AC3", "criterion": "defer 每条都有原因枚举与 explain 卡片", "check": "断言字段完整", "evidence": "缺失数 0" },
-        { "id": "AC4", "criterion": "保底节点确实拿到了预算预留", "check": "构造保底节点会被挤出的场景", "evidence": "保底节点仍在 S 中" }
+        {
+          "id": "AC1",
+          "criterion": "三档互斥且并集覆盖全部 ΔE>0 的节点",
+          "check": "随机断言",
+          "evidence": "交集为空，并集 = 候选集"
+        },
+        {
+          "id": "AC2",
+          "criterion": "sprint 数量 ≤ 8",
+          "check": "构造 30 个边界节点",
+          "evidence": "sprint.length === 8"
+        },
+        {
+          "id": "AC3",
+          "criterion": "defer 每条都有原因枚举与 explain 卡片",
+          "check": "断言字段完整",
+          "evidence": "缺失数 0"
+        },
+        {
+          "id": "AC4",
+          "criterion": "保底节点确实拿到了预算预留",
+          "check": "构造保底节点会被挤出的场景",
+          "evidence": "保底节点仍在 S 中"
+        }
       ],
       "artifacts": ["packages/engine/src/tiers.ts"],
       "hours": 4
@@ -587,11 +986,29 @@
         "违例时输出可复现的种子与最小化用例"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "500 组随机实例全部通过", "check": "pnpm --filter @examgraph/engine test -- property", "evidence": "通过数 500，违例 0" },
-        { "id": "AC2", "criterion": "违例时能输出收缩后的最小反例", "check": "故意植入一个 I2 违例", "evidence": "报告含 minimal counterexample" },
-        { "id": "AC3", "criterion": "I5 的 1% 容差违例被记录而非静默通过", "check": "构造预算翻倍的场景", "evidence": "日志中记录违例次数" }
+        {
+          "id": "AC1",
+          "criterion": "500 组随机实例全部通过",
+          "check": "pnpm --filter @examgraph/engine test -- property",
+          "evidence": "通过数 500，违例 0"
+        },
+        {
+          "id": "AC2",
+          "criterion": "违例时能输出收缩后的最小反例",
+          "check": "故意植入一个 I2 违例",
+          "evidence": "报告含 minimal counterexample"
+        },
+        {
+          "id": "AC3",
+          "criterion": "I5 的 1% 容差违例被记录而非静默通过",
+          "check": "构造预算翻倍的场景",
+          "evidence": "日志中记录违例次数"
+        }
       ],
-      "artifacts": ["packages/engine/src/__tests__/property.test.ts", "packages/engine/src/__tests__/generators.ts"],
+      "artifacts": [
+        "packages/engine/src/__tests__/property.test.ts",
+        "packages/engine/src/__tests__/generators.ts"
+      ],
       "hours": 6
     },
     {
@@ -611,10 +1028,30 @@
         "CI 中 p95 超阈值即失败"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "120 节点排期 p95 < 100 ms", "check": "pnpm bench:engine", "evidence": "报表中的 p95 数值" },
-        { "id": "AC2", "criterion": "二次判定 p95 < 200 ms", "check": "同上", "evidence": "报表中的 p95 数值" },
-        { "id": "AC3", "criterion": "结果可复现（固定种子）", "check": "连跑 3 次比对", "evidence": "三次 p95 差异 < 10%" },
-        { "id": "AC4", "criterion": "CI 在超阈值时阻断", "check": "人为把阈值改成 1ms", "evidence": "CI job 失败" }
+        {
+          "id": "AC1",
+          "criterion": "120 节点排期 p95 < 100 ms",
+          "check": "pnpm bench:engine",
+          "evidence": "报表中的 p95 数值"
+        },
+        {
+          "id": "AC2",
+          "criterion": "二次判定 p95 < 200 ms",
+          "check": "同上",
+          "evidence": "报表中的 p95 数值"
+        },
+        {
+          "id": "AC3",
+          "criterion": "结果可复现（固定种子）",
+          "check": "连跑 3 次比对",
+          "evidence": "三次 p95 差异 < 10%"
+        },
+        {
+          "id": "AC4",
+          "criterion": "CI 在超阈值时阻断",
+          "check": "人为把阈值改成 1ms",
+          "evidence": "CI job 失败"
+        }
       ],
       "artifacts": ["packages/eval/src/bench-engine.ts", "data/reports/engine-bench.json"],
       "hours": 4
@@ -638,10 +1075,30 @@
         "c_v = clamp(0.6×读 + 0.4×练, 15, 90)"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "w_v 求和恒为 100（误差 < 0.01）", "check": "随机 200 组断言", "evidence": "最大偏差数值" },
-        { "id": "AC2", "criterion": "无真题时 r_exam 趋近 0，权重自然降级为范围/作业/大纲", "check": "构造 examCount=0 的图", "evidence": "shares.exam 全为 0，warning 存在" },
-        { "id": "AC3", "criterion": "提供范围时范围外节点权重被压到 10% 以内", "check": "构造双场景对比", "evidence": "范围外节点 w 之和 < 范围内节点 w 之和的 10%" },
-        { "id": "AC4", "criterion": "c_v 恒在 [15,90] 且随难度单调不减", "check": "遍历 difficulty 1..5", "evidence": "序列单调" }
+        {
+          "id": "AC1",
+          "criterion": "w_v 求和恒为 100（误差 < 0.01）",
+          "check": "随机 200 组断言",
+          "evidence": "最大偏差数值"
+        },
+        {
+          "id": "AC2",
+          "criterion": "无真题时 r_exam 趋近 0，权重自然降级为范围/作业/大纲",
+          "check": "构造 examCount=0 的图",
+          "evidence": "shares.exam 全为 0，warning 存在"
+        },
+        {
+          "id": "AC3",
+          "criterion": "提供范围时范围外节点权重被压到 10% 以内",
+          "check": "构造双场景对比",
+          "evidence": "范围外节点 w 之和 < 范围内节点 w 之和的 10%"
+        },
+        {
+          "id": "AC4",
+          "criterion": "c_v 恒在 [15,90] 且随难度单调不减",
+          "check": "遍历 difficulty 1..5",
+          "evidence": "序列单调"
+        }
       ],
       "artifacts": ["packages/engine/src/weights.ts", "packages/engine/src/duration.ts"],
       "hours": 6
@@ -665,10 +1122,30 @@
         "随堂：p ← clamp(0.7p + 0.3a, 0, 0.95)"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "文档中的三个示例值精确复现", "check": "2/2→0.65、1/1→0.53、0/2→0.15", "evidence": "断言通过（容差 1e-9）" },
-        { "id": "AC2", "criterion": "硬先修上限生效且 manual 例外", "check": "前置 p=0.2，后继 p=0.9", "evidence": "默认被压到 0.45；manual 时保持 0.9" },
-        { "id": "AC3", "criterion": "自检不通过后节点移出 done 并保留在计划中", "check": "集成用例", "evidence": "done 不含该节点，tasks 仍含" },
-        { "id": "AC4", "criterion": "所有更新后 p 恒在 [0,1]", "check": "随机 1000 次更新", "evidence": "越界数 0" }
+        {
+          "id": "AC1",
+          "criterion": "文档中的三个示例值精确复现",
+          "check": "2/2→0.65、1/1→0.53、0/2→0.15",
+          "evidence": "断言通过（容差 1e-9）"
+        },
+        {
+          "id": "AC2",
+          "criterion": "硬先修上限生效且 manual 例外",
+          "check": "前置 p=0.2，后继 p=0.9",
+          "evidence": "默认被压到 0.45；manual 时保持 0.9"
+        },
+        {
+          "id": "AC3",
+          "criterion": "自检不通过后节点移出 done 并保留在计划中",
+          "check": "集成用例",
+          "evidence": "done 不含该节点，tasks 仍含"
+        },
+        {
+          "id": "AC4",
+          "criterion": "所有更新后 p 恒在 [0,1]",
+          "check": "随机 1000 次更新",
+          "evidence": "越界数 0"
+        }
       ],
       "artifacts": ["packages/engine/src/mastery.ts"],
       "hours": 5
@@ -690,10 +1167,30 @@
         "返回 { correct, explanation }"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "同一题同一答案调用 1000 次结果完全一致", "check": "循环调用", "evidence": "结果集合大小 = 1" },
-        { "id": "AC2", "criterion": "全角/半角、大小写、前后空格不影响判定", "check": "6 组变体", "evidence": "全部判对" },
-        { "id": "AC3", "criterion": "数值边界：恰好等于容差判对，超出 1e-9 判错", "check": "边界用例", "evidence": "两条断言通过" },
-        { "id": "AC4", "criterion": "函数体内无任何网络调用", "check": "静态扫描 import", "evidence": "无 fetch / llm 引用" }
+        {
+          "id": "AC1",
+          "criterion": "同一题同一答案调用 1000 次结果完全一致",
+          "check": "循环调用",
+          "evidence": "结果集合大小 = 1"
+        },
+        {
+          "id": "AC2",
+          "criterion": "全角/半角、大小写、前后空格不影响判定",
+          "check": "6 组变体",
+          "evidence": "全部判对"
+        },
+        {
+          "id": "AC3",
+          "criterion": "数值边界：恰好等于容差判对，超出 1e-9 判错",
+          "check": "边界用例",
+          "evidence": "两条断言通过"
+        },
+        {
+          "id": "AC4",
+          "criterion": "函数体内无任何网络调用",
+          "check": "静态扫描 import",
+          "evidence": "无 fetch / llm 引用"
+        }
       ],
       "artifacts": ["packages/engine/src/grade.ts"],
       "hours": 3
@@ -717,11 +1214,36 @@
         "产出 PlanDesign 与 diagramQueue/audioQueue"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "同一（Plan, State, 参数）两次判定输出字节级一致（I8）", "check": "连跑 20 次", "evidence": "JSON 序列化哈希唯一" },
-        { "id": "AC2", "criterion": "六因子各自的边界值映射正确", "check": "difficulty 1→0、5→1；hardDepth 0→0、4→1 等", "evidence": "10 条断言通过" },
-        { "id": "AC3", "criterion": "计算型节点即使分数低也不会被推 visual", "check": "构造 nodeType=calculation、confusion=0.3", "evidence": "modes[0] === 'practice'" },
-        { "id": "AC4", "criterion": "图表预算耗尽时按 confusion 降序截断，其余降为 optional", "check": "构造 40 个 required 节点、budget=24", "evidence": "required 数 24，optional 数 16" },
-        { "id": "AC5", "criterion": "自检未通过与用户标记没懂各贡献 0.25 penalty", "check": "对比场景", "evidence": "score 差值 = 0.25（未越界时）" }
+        {
+          "id": "AC1",
+          "criterion": "同一（Plan, State, 参数）两次判定输出字节级一致（I8）",
+          "check": "连跑 20 次",
+          "evidence": "JSON 序列化哈希唯一"
+        },
+        {
+          "id": "AC2",
+          "criterion": "六因子各自的边界值映射正确",
+          "check": "difficulty 1→0、5→1；hardDepth 0→0、4→1 等",
+          "evidence": "10 条断言通过"
+        },
+        {
+          "id": "AC3",
+          "criterion": "计算型节点即使分数低也不会被推 visual",
+          "check": "构造 nodeType=calculation、confusion=0.3",
+          "evidence": "modes[0] === 'practice'"
+        },
+        {
+          "id": "AC4",
+          "criterion": "图表预算耗尽时按 confusion 降序截断，其余降为 optional",
+          "check": "构造 40 个 required 节点、budget=24",
+          "evidence": "required 数 24，optional 数 16"
+        },
+        {
+          "id": "AC5",
+          "criterion": "自检未通过与用户标记没懂各贡献 0.25 penalty",
+          "check": "对比场景",
+          "evidence": "score 差值 = 0.25（未越界时）"
+        }
       ],
       "artifacts": ["packages/engine/src/confusion.ts", "packages/engine/src/design.ts"],
       "hours": 7,
@@ -744,9 +1266,24 @@
         "异步执行不阻塞主计划"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "同种子结果完全一致", "check": "连跑 10 次", "evidence": "输出哈希唯一" },
-        { "id": "AC2", "criterion": "40 次抽样在 120 节点上总耗时 < 500 ms", "check": "bench", "evidence": "耗时数值" },
-        { "id": "AC3", "criterion": "三种标签都可能在真实课程上出现", "check": "主金标课程实跑", "evidence": "三态计数均 > 0" }
+        {
+          "id": "AC1",
+          "criterion": "同种子结果完全一致",
+          "check": "连跑 10 次",
+          "evidence": "输出哈希唯一"
+        },
+        {
+          "id": "AC2",
+          "criterion": "40 次抽样在 120 节点上总耗时 < 500 ms",
+          "check": "bench",
+          "evidence": "耗时数值"
+        },
+        {
+          "id": "AC3",
+          "criterion": "三种标签都可能在真实课程上出现",
+          "check": "主金标课程实跑",
+          "evidence": "三态计数均 > 0"
+        }
       ],
       "artifacts": ["packages/engine/src/sensitivity.ts"],
       "hours": 4
@@ -768,12 +1305,36 @@
         "同步产出该课的讲义金标抽样（10 个节点）用于 §9.2 讲义质量抽检"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "graph.json 通过 SCHEMA-01 校验且为 DAG", "check": "pnpm --filter @examgraph/eval validate-preset", "evidence": "校验通过" },
-        { "id": "AC2", "criterion": "κ ≥ 0.70", "check": "标注脚本输出", "evidence": "κ 数值与分歧项计数" },
-        { "id": "AC3", "criterion": "每个节点至少 1 题，总数 30–50", "check": "统计脚本", "evidence": "分布表" },
-        { "id": "AC4", "criterion": "可作为备份用第二门小课（约 60 页）防止过拟合", "check": "第二份 graph.json 存在且校验通过", "evidence": "文件路径与校验结果" }
+        {
+          "id": "AC1",
+          "criterion": "graph.json 通过 SCHEMA-01 校验且为 DAG",
+          "check": "pnpm --filter @examgraph/eval validate-preset",
+          "evidence": "校验通过"
+        },
+        {
+          "id": "AC2",
+          "criterion": "κ ≥ 0.70",
+          "check": "标注脚本输出",
+          "evidence": "κ 数值与分歧项计数"
+        },
+        {
+          "id": "AC3",
+          "criterion": "每个节点至少 1 题，总数 30–50",
+          "check": "统计脚本",
+          "evidence": "分布表"
+        },
+        {
+          "id": "AC4",
+          "criterion": "可作为备份用第二门小课（约 60 页）防止过拟合",
+          "check": "第二份 graph.json 存在且校验通过",
+          "evidence": "文件路径与校验结果"
+        }
       ],
-      "artifacts": ["data/presets/<main>/graph.json", "data/presets/<main>/quiz.json", "data/presets/<small>/graph.json"],
+      "artifacts": [
+        "data/presets/<main>/graph.json",
+        "data/presets/<main>/quiz.json",
+        "data/presets/<small>/graph.json"
+      ],
       "hours": 12
     },
 
@@ -795,12 +1356,36 @@
         "进程重启后可从未完成的 checkpoint 续跑"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "同一 job 重复投递只执行一次", "check": "连续投递两次", "evidence": "job_events 中该 step 只出现一次" },
-        { "id": "AC2", "criterion": "中途 kill 进程后重启可续跑且不重复消耗", "check": "在第 3 步 kill，重启", "evidence": "从第 4 步继续，前 3 步 LLM 调用次数不变" },
-        { "id": "AC3", "criterion": "Step 未实现 degrade 时编译期报错", "check": "故意省略", "evidence": "tsc 报错" },
-        { "id": "AC4", "criterion": "重试策略按 backoffMs 生效", "check": "mock 前两次失败", "evidence": "日志显示 1s/2s 间隔，第三次成功" }
+        {
+          "id": "AC1",
+          "criterion": "同一 job 重复投递只执行一次",
+          "check": "连续投递两次",
+          "evidence": "job_events 中该 step 只出现一次"
+        },
+        {
+          "id": "AC2",
+          "criterion": "中途 kill 进程后重启可续跑且不重复消耗",
+          "check": "在第 3 步 kill，重启",
+          "evidence": "从第 4 步继续，前 3 步 LLM 调用次数不变"
+        },
+        {
+          "id": "AC3",
+          "criterion": "Step 未实现 degrade 时编译期报错",
+          "check": "故意省略",
+          "evidence": "tsc 报错"
+        },
+        {
+          "id": "AC4",
+          "criterion": "重试策略按 backoffMs 生效",
+          "check": "mock 前两次失败",
+          "evidence": "日志显示 1s/2s 间隔，第三次成功"
+        }
       ],
-      "artifacts": ["packages/agent/src/orchestrator.ts", "packages/agent/src/step.ts", "apps/api/src/queue.ts"],
+      "artifacts": [
+        "packages/agent/src/orchestrator.ts",
+        "packages/agent/src/step.ts",
+        "apps/api/src/queue.ts"
+      ],
       "hours": 8
     },
     {
@@ -822,13 +1407,42 @@
         "单 job Token 累计与 80%/100% 熔断"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "四档各自可路由到不同模型", "check": "mock 三个 provider，断言调用目标", "evidence": "路由表快照" },
-        { "id": "AC2", "criterion": "主模型连续失败 2 次后切备模型", "check": "mock 主模型 500", "evidence": "第 3 次请求打到 fallback" },
-        { "id": "AC3", "criterion": "并发不超过 4", "check": "打 20 个请求", "evidence": "日志中最大并发 = 4" },
-        { "id": "AC4", "criterion": "Token 达 80% 推 warning、达 100% 停止后续调用", "check": "构造超预算 job", "evidence": "warning 事件与熔断事件各一条" },
-        { "id": "AC5", "criterion": "非法 JSON 触发修复重试且最终能拿到合法结构", "check": "mock 第一次返回坏 JSON", "evidence": "第三次成功，usage 累加正确" }
+        {
+          "id": "AC1",
+          "criterion": "四档各自可路由到不同模型",
+          "check": "mock 三个 provider，断言调用目标",
+          "evidence": "路由表快照"
+        },
+        {
+          "id": "AC2",
+          "criterion": "主模型连续失败 2 次后切备模型",
+          "check": "mock 主模型 500",
+          "evidence": "第 3 次请求打到 fallback"
+        },
+        {
+          "id": "AC3",
+          "criterion": "并发不超过 4",
+          "check": "打 20 个请求",
+          "evidence": "日志中最大并发 = 4"
+        },
+        {
+          "id": "AC4",
+          "criterion": "Token 达 80% 推 warning、达 100% 停止后续调用",
+          "check": "构造超预算 job",
+          "evidence": "warning 事件与熔断事件各一条"
+        },
+        {
+          "id": "AC5",
+          "criterion": "非法 JSON 触发修复重试且最终能拿到合法结构",
+          "check": "mock 第一次返回坏 JSON",
+          "evidence": "第三次成功，usage 累加正确"
+        }
       ],
-      "artifacts": ["packages/agent/src/llm/client.ts", "packages/agent/src/llm/router.ts", "packages/agent/src/llm/budget.ts"],
+      "artifacts": [
+        "packages/agent/src/llm/client.ts",
+        "packages/agent/src/llm/router.ts",
+        "packages/agent/src/llm/budget.ts"
+      ],
       "hours": 8
     },
     {
@@ -849,12 +1463,37 @@
         "证据只允许 page + blocks 引用"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "主金标课程产出节点数在 30–80 之间", "check": "实跑", "evidence": "节点数数值" },
-        { "id": "AC2", "criterion": "与金标节点匹配 F1 ≥ 0.70", "check": "pnpm --filter @examgraph/eval f1", "evidence": "P/R/F1 数值" },
-        { "id": "AC3", "criterion": "每个节点至少 1 条合法证据（blocks 均真实存在）", "check": "断言", "evidence": "无证据节点数 = 0" },
-        { "id": "AC4", "criterion": "备注页内容确实影响抽取结果", "check": "同一课件去掉备注后重跑，对比节点差异", "evidence": "差异节点数 > 0" }
+        {
+          "id": "AC1",
+          "criterion": "主金标课程产出节点数在 30–80 之间",
+          "check": "实跑",
+          "evidence": "节点数数值"
+        },
+        {
+          "id": "AC2",
+          "criterion": "与金标节点匹配 F1 ≥ 0.70",
+          "check": "pnpm --filter @examgraph/eval f1",
+          "evidence": "P/R/F1 数值"
+        },
+        {
+          "id": "AC3",
+          "criterion": "每个节点至少 1 条合法证据（blocks 均真实存在）",
+          "check": "断言",
+          "evidence": "无证据节点数 = 0"
+        },
+        {
+          "id": "AC4",
+          "criterion": "备注页内容确实影响抽取结果",
+          "check": "同一课件去掉备注后重跑，对比节点差异",
+          "evidence": "差异节点数 > 0"
+        }
       ],
-      "artifacts": ["packages/agent/src/stages/s1-skeleton.ts", "packages/agent/src/stages/s2-nodes.ts", "packages/agent/prompts/s1_v1.md", "packages/agent/prompts/s2_v1.md"],
+      "artifacts": [
+        "packages/agent/src/stages/s1-skeleton.ts",
+        "packages/agent/src/stages/s2-nodes.ts",
+        "packages/agent/prompts/s1_v1.md",
+        "packages/agent/prompts/s2_v1.md"
+      ],
       "hours": 9
     },
     {
@@ -874,10 +1513,30 @@
         "按章并行，p-limit(3)"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "hard 边 F1 ≥ 0.65（对金标）", "check": "eval f1 --type hard", "evidence": "数值" },
-        { "id": "AC2", "criterion": "每条边都有非空 why 与至少 1 条证据", "check": "断言", "evidence": "缺失数 0" },
-        { "id": "AC3", "criterion": "跨章推理的输入 token 不超过章内推理的 60%", "check": "usage 统计", "evidence": "两次调用的 promptTokens 对比" },
-        { "id": "AC4", "criterion": "无孤立节点（每章至少 1 条出入边）以外的节点被显式标记", "check": "统计孤立节点率", "evidence": "孤立率 < 15%" }
+        {
+          "id": "AC1",
+          "criterion": "hard 边 F1 ≥ 0.65（对金标）",
+          "check": "eval f1 --type hard",
+          "evidence": "数值"
+        },
+        {
+          "id": "AC2",
+          "criterion": "每条边都有非空 why 与至少 1 条证据",
+          "check": "断言",
+          "evidence": "缺失数 0"
+        },
+        {
+          "id": "AC3",
+          "criterion": "跨章推理的输入 token 不超过章内推理的 60%",
+          "check": "usage 统计",
+          "evidence": "两次调用的 promptTokens 对比"
+        },
+        {
+          "id": "AC4",
+          "criterion": "无孤立节点（每章至少 1 条出入边）以外的节点被显式标记",
+          "check": "统计孤立节点率",
+          "evidence": "孤立率 < 15%"
+        }
       ],
       "artifacts": ["packages/agent/src/stages/s3-edges.ts", "packages/agent/prompts/s3_v1.md"],
       "hours": 8
@@ -900,12 +1559,35 @@
         "被剪边降级为 related 并追加说明"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "任何输入（含人造环）产出必为 DAG", "check": "对 20 组随机图断言", "evidence": "Kahn 遍历覆盖全部节点" },
-        { "id": "AC2", "criterion": "剪边顺序符合规则（soft 先于 hard）", "check": "构造 soft 与 hard 同在 SCC 的图", "evidence": "被剪的是 soft 边" },
-        { "id": "AC3", "criterion": "被剪边未丢失，而是降级为 related 且有说明文案", "check": "断言", "evidence": "related 边数增加量 = 剪边数" },
-        { "id": "AC4", "criterion": "近重复合并不吞掉真实不同节点", "check": "构造两个标题相似但页码不重叠的节点", "evidence": "两者都保留" }
+        {
+          "id": "AC1",
+          "criterion": "任何输入（含人造环）产出必为 DAG",
+          "check": "对 20 组随机图断言",
+          "evidence": "Kahn 遍历覆盖全部节点"
+        },
+        {
+          "id": "AC2",
+          "criterion": "剪边顺序符合规则（soft 先于 hard）",
+          "check": "构造 soft 与 hard 同在 SCC 的图",
+          "evidence": "被剪的是 soft 边"
+        },
+        {
+          "id": "AC3",
+          "criterion": "被剪边未丢失，而是降级为 related 且有说明文案",
+          "check": "断言",
+          "evidence": "related 边数增加量 = 剪边数"
+        },
+        {
+          "id": "AC4",
+          "criterion": "近重复合并不吞掉真实不同节点",
+          "check": "构造两个标题相似但页码不重叠的节点",
+          "evidence": "两者都保留"
+        }
       ],
-      "artifacts": ["packages/agent/src/stages/s4-validate.ts", "packages/agent/src/validate/scc.ts"],
+      "artifacts": [
+        "packages/agent/src/stages/s4-validate.ts",
+        "packages/agent/src/validate/scc.ts"
+      ],
       "hours": 7
     },
     {
@@ -925,12 +1607,36 @@
         "无有效样本时直接跳过并标降级"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "一题多节点的 share 之和恒为 1", "check": "随机 50 题断言", "evidence": "最大偏差" },
-        { "id": "AC2", "criterion": "真题→考点 Top-3 命中率 ≥ 0.65", "check": "对金标 50 题评测", "evidence": "命中率数值" },
-        { "id": "AC3", "criterion": "无真题时阶段跳过且 signalSummary.overallConfidence = low", "check": "只上传课件", "evidence": "跳过事件 + 标志位" },
-        { "id": "AC4", "criterion": "范围文本中'不考'的部分被正确排除", "check": "构造含否定表述的范围文本", "evidence": "被排除节点数 > 0" }
+        {
+          "id": "AC1",
+          "criterion": "一题多节点的 share 之和恒为 1",
+          "check": "随机 50 题断言",
+          "evidence": "最大偏差"
+        },
+        {
+          "id": "AC2",
+          "criterion": "真题→考点 Top-3 命中率 ≥ 0.65",
+          "check": "对金标 50 题评测",
+          "evidence": "命中率数值"
+        },
+        {
+          "id": "AC3",
+          "criterion": "无真题时阶段跳过且 signalSummary.overallConfidence = low",
+          "check": "只上传课件",
+          "evidence": "跳过事件 + 标志位"
+        },
+        {
+          "id": "AC4",
+          "criterion": "范围文本中'不考'的部分被正确排除",
+          "check": "构造含否定表述的范围文本",
+          "evidence": "被排除节点数 > 0"
+        }
       ],
-      "artifacts": ["packages/agent/src/stages/s5-signals.ts", "packages/agent/prompts/s5_exam_v1.md", "packages/agent/prompts/s5_scope_v1.md"],
+      "artifacts": [
+        "packages/agent/src/stages/s5-signals.ts",
+        "packages/agent/prompts/s5_exam_v1.md",
+        "packages/agent/prompts/s5_scope_v1.md"
+      ],
       "hours": 8
     },
     {
@@ -950,12 +1656,36 @@
         "Token 熔断时若已完成 S4，跳 S6 直接交付可用图谱"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "产出 CourseGraph 通过 SCHEMA-01 校验", "check": "parse", "evidence": "校验通过" },
-        { "id": "AC2", "criterion": "熔断后仍能交付可用图谱", "check": "把 Token 上限设得极低", "evidence": "任务 status=done，warning 含 TOKEN_BUDGET_EXCEEDED，图谱非空" },
-        { "id": "AC3", "criterion": "S12 完成后对象存储中无临时文件残留", "check": "列出 bucket", "evidence": "仅剩正式产物" },
-        { "id": "AC4", "criterion": "用量数字与各阶段 usage 之和一致", "check": "对账", "evidence": "差值 = 0" }
+        {
+          "id": "AC1",
+          "criterion": "产出 CourseGraph 通过 SCHEMA-01 校验",
+          "check": "parse",
+          "evidence": "校验通过"
+        },
+        {
+          "id": "AC2",
+          "criterion": "熔断后仍能交付可用图谱",
+          "check": "把 Token 上限设得极低",
+          "evidence": "任务 status=done，warning 含 TOKEN_BUDGET_EXCEEDED，图谱非空"
+        },
+        {
+          "id": "AC3",
+          "criterion": "S12 完成后对象存储中无临时文件残留",
+          "check": "列出 bucket",
+          "evidence": "仅剩正式产物"
+        },
+        {
+          "id": "AC4",
+          "criterion": "用量数字与各阶段 usage 之和一致",
+          "check": "对账",
+          "evidence": "差值 = 0"
+        }
       ],
-      "artifacts": ["packages/agent/src/stages/s6-weights.ts", "packages/agent/src/stages/s7-assemble.ts", "packages/agent/src/stages/s12-settle.ts"],
+      "artifacts": [
+        "packages/agent/src/stages/s6-weights.ts",
+        "packages/agent/src/stages/s7-assemble.ts",
+        "packages/agent/src/stages/s12-settle.ts"
+      ],
       "hours": 5
     },
     {
@@ -976,12 +1706,36 @@
         "按用户限流与配额"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "SSE 断线后带 Last-Event-ID 重连可补发漏掉的事件", "check": "断开 5 秒后重连", "evidence": "事件 id 序列连续无重复" },
-        { "id": "AC2", "criterion": "心跳每 15 秒一次", "check": "观察 60 秒的流", "evidence": "出现 4 条 ping" },
-        { "id": "AC3", "criterion": "错误体结构与 §7.3 完全一致", "check": "构造 INVALID_PAYLOAD / UNSUPPORTED_FORMAT / RATE_LIMITED", "evidence": "三次响应体快照" },
-        { "id": "AC4", "criterion": "超限文件返回 413 且提示大小上限", "check": "上传 300MB", "evidence": "状态码与 message" }
+        {
+          "id": "AC1",
+          "criterion": "SSE 断线后带 Last-Event-ID 重连可补发漏掉的事件",
+          "check": "断开 5 秒后重连",
+          "evidence": "事件 id 序列连续无重复"
+        },
+        {
+          "id": "AC2",
+          "criterion": "心跳每 15 秒一次",
+          "check": "观察 60 秒的流",
+          "evidence": "出现 4 条 ping"
+        },
+        {
+          "id": "AC3",
+          "criterion": "错误体结构与 §7.3 完全一致",
+          "check": "构造 INVALID_PAYLOAD / UNSUPPORTED_FORMAT / RATE_LIMITED",
+          "evidence": "三次响应体快照"
+        },
+        {
+          "id": "AC4",
+          "criterion": "超限文件返回 413 且提示大小上限",
+          "check": "上传 300MB",
+          "evidence": "状态码与 message"
+        }
       ],
-      "artifacts": ["apps/api/src/routes/courses.ts", "apps/api/src/routes/jobs.ts", "apps/api/src/sse.ts"],
+      "artifacts": [
+        "apps/api/src/routes/courses.ts",
+        "apps/api/src/routes/jobs.ts",
+        "apps/api/src/sse.ts"
+      ],
       "hours": 8
     },
 
@@ -1002,9 +1756,24 @@
         "Naive UI 主题与全局布局"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "九个路由全部可达且不白屏", "check": "Playwright 遍历", "evidence": "截图与 console 无 error" },
-        { "id": "AC2", "criterion": "SSE 封装在断网恢复后自动重连", "check": "DevTools 断网 5 秒", "evidence": "重连日志与事件补发" },
-        { "id": "AC3", "criterion": "接口错误被统一 toast，不出现未捕获 promise", "check": "mock 500", "evidence": "无 console error" }
+        {
+          "id": "AC1",
+          "criterion": "九个路由全部可达且不白屏",
+          "check": "Playwright 遍历",
+          "evidence": "截图与 console 无 error"
+        },
+        {
+          "id": "AC2",
+          "criterion": "SSE 封装在断网恢复后自动重连",
+          "check": "DevTools 断网 5 秒",
+          "evidence": "重连日志与事件补发"
+        },
+        {
+          "id": "AC3",
+          "criterion": "接口错误被统一 toast，不出现未捕获 promise",
+          "check": "mock 500",
+          "evidence": "无 console error"
+        }
       ],
       "artifacts": ["apps/web/src/router/", "apps/web/src/stores/", "apps/web/src/api/"],
       "hours": 7
@@ -1026,12 +1795,35 @@
         "课程卡片显示状态与进度环"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "PPTX 与 PDF 可混合上传并合并为一门课", "check": "上传 2 个 pptx + 1 个 pdf", "evidence": "documents 表 3 行，course 1 行" },
-        { "id": "AC2", "criterion": "未勾选授权时上传按钮禁用且给出原因", "check": "手动验证", "evidence": "按钮 disabled + tooltip" },
-        { "id": "AC3", "criterion": "上传 .ppt 旧格式返回可读错误", "check": "上传旧格式文件", "evidence": "toast 文案含'请另存为 .pptx'" },
-        { "id": "AC4", "criterion": "200MB 边界：199MB 成功、201MB 拒绝", "check": "边界用例", "evidence": "两次结果" }
+        {
+          "id": "AC1",
+          "criterion": "PPTX 与 PDF 可混合上传并合并为一门课",
+          "check": "上传 2 个 pptx + 1 个 pdf",
+          "evidence": "documents 表 3 行，course 1 行"
+        },
+        {
+          "id": "AC2",
+          "criterion": "未勾选授权时上传按钮禁用且给出原因",
+          "check": "手动验证",
+          "evidence": "按钮 disabled + tooltip"
+        },
+        {
+          "id": "AC3",
+          "criterion": "上传 .ppt 旧格式返回可读错误",
+          "check": "上传旧格式文件",
+          "evidence": "toast 文案含'请另存为 .pptx'"
+        },
+        {
+          "id": "AC4",
+          "criterion": "200MB 边界：199MB 成功、201MB 拒绝",
+          "check": "边界用例",
+          "evidence": "两次结果"
+        }
       ],
-      "artifacts": ["apps/web/src/views/CourseNew.vue", "apps/web/src/components/UploadDropzone.vue"],
+      "artifacts": [
+        "apps/web/src/views/CourseNew.vue",
+        "apps/web/src/components/UploadDropzone.vue"
+      ],
       "hours": 6
     },
     {
@@ -1052,9 +1844,24 @@
         "失败态提供重试按钮"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "导入过程中节点预览数量单调递增且与最终数量一致", "check": "E2E", "evidence": "中途采样 5 次的数量序列" },
-        { "id": "AC2", "criterion": "刷新页面后进度不丢失（凭 jobId 恢复）", "check": "导入中刷新", "evidence": "重新连上 SSE 且阶段正确" },
-        { "id": "AC3", "criterion": "用量条与最终结算数字一致", "check": "对比页面显示与 done 事件", "evidence": "数值相同" }
+        {
+          "id": "AC1",
+          "criterion": "导入过程中节点预览数量单调递增且与最终数量一致",
+          "check": "E2E",
+          "evidence": "中途采样 5 次的数量序列"
+        },
+        {
+          "id": "AC2",
+          "criterion": "刷新页面后进度不丢失（凭 jobId 恢复）",
+          "check": "导入中刷新",
+          "evidence": "重新连上 SSE 且阶段正确"
+        },
+        {
+          "id": "AC3",
+          "criterion": "用量条与最终结算数字一致",
+          "check": "对比页面显示与 done 事件",
+          "evidence": "数值相同"
+        }
       ],
       "artifacts": ["apps/web/src/views/ImportProgress.vue"],
       "hours": 6
@@ -1076,9 +1883,24 @@
         "落库 UserStudyState"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "每日预算 < 30 分钟时被拒绝并提示", "check": "输入 20", "evidence": "错误提示 + 保存按钮禁用" },
-        { "id": "AC2", "criterion": "切换目标分时 p′ 与 margin 说明同步变化", "check": "三档各点一次", "evidence": "文案快照" },
-        { "id": "AC3", "criterion": "保存后刷新页面设置仍在", "check": "刷新", "evidence": "表单值保持" }
+        {
+          "id": "AC1",
+          "criterion": "每日预算 < 30 分钟时被拒绝并提示",
+          "check": "输入 20",
+          "evidence": "错误提示 + 保存按钮禁用"
+        },
+        {
+          "id": "AC2",
+          "criterion": "切换目标分时 p′ 与 margin 说明同步变化",
+          "check": "三档各点一次",
+          "evidence": "文案快照"
+        },
+        {
+          "id": "AC3",
+          "criterion": "保存后刷新页面设置仍在",
+          "check": "刷新",
+          "evidence": "表单值保持"
+        }
       ],
       "artifacts": ["apps/web/src/views/Setup.vue"],
       "hours": 4
@@ -1100,9 +1922,24 @@
         "跳过入口：手动选颜色初始化 p（0.15/0.55/0.90）"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "9 道题全部答完耗时 < 5 分钟（模拟）", "check": "自动填写脚本", "evidence": "耗时数值" },
-        { "id": "AC2", "criterion": "跳过路径能正确写入 source='manual' 的 p 值", "check": "手动选红/黄/绿", "evidence": "DB 中 p 分别为 0.15/0.55/0.90" },
-        { "id": "AC3", "criterion": "答案在提交前不出现在前端任何响应中", "check": "抓包检查", "evidence": "GET 题目响应无 answerKey 字段" }
+        {
+          "id": "AC1",
+          "criterion": "9 道题全部答完耗时 < 5 分钟（模拟）",
+          "check": "自动填写脚本",
+          "evidence": "耗时数值"
+        },
+        {
+          "id": "AC2",
+          "criterion": "跳过路径能正确写入 source='manual' 的 p 值",
+          "check": "手动选红/黄/绿",
+          "evidence": "DB 中 p 分别为 0.15/0.55/0.90"
+        },
+        {
+          "id": "AC3",
+          "criterion": "答案在提交前不出现在前端任何响应中",
+          "check": "抓包检查",
+          "evidence": "GET 题目响应无 answerKey 字段"
+        }
       ],
       "artifacts": ["apps/web/src/views/Quiz.vue"],
       "hours": 6,
@@ -1125,9 +1962,19 @@
         "出具 gate 报告"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "端到端 12 分钟内产出合法 CourseGraph", "check": "计时", "evidence": "耗时数值与图谱统计" },
+        {
+          "id": "AC1",
+          "criterion": "端到端 12 分钟内产出合法 CourseGraph",
+          "check": "计时",
+          "evidence": "耗时数值与图谱统计"
+        },
         { "id": "AC2", "criterion": "图谱节点 F1 ≥ 0.65", "check": "eval", "evidence": "数值" },
-        { "id": "AC3", "criterion": "断点续跑在 kill 后可用", "check": "中途 kill 再重启", "evidence": "从断点继续且无重复计费" }
+        {
+          "id": "AC3",
+          "criterion": "断点续跑在 kill 后可用",
+          "check": "中途 kill 再重启",
+          "evidence": "从断点继续且无重复计费"
+        }
       ],
       "artifacts": ["qa_reports/GATE-01.md"],
       "hours": 4
@@ -1151,13 +1998,42 @@
         "body 禁止 Markdown 符号（要能直接进 TTS）"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "主金标课程 sourceCoverage 均值 ≥ 0.75", "check": "统计", "evidence": "均值与分布" },
-        { "id": "AC2", "criterion": "每段都有至少 1 条合法 evidence", "check": "断言", "evidence": "缺失数 0" },
-        { "id": "AC3", "criterion": "body 中不含 Markdown 标记字符", "check": "正则 `[#*_`<>\\[\\]]`", "evidence": "违例数 0" },
-        { "id": "AC4", "criterion": "模型不可用时降级讲义非空且 status='degraded'", "check": "mock 全失败", "evidence": "outline 至少有节点摘要段" },
-        { "id": "AC5", "criterion": "定向重写只改不达标段，达标段保持不变", "check": "对比重写前后", "evidence": "达标段 diff 为空" }
+        {
+          "id": "AC1",
+          "criterion": "主金标课程 sourceCoverage 均值 ≥ 0.75",
+          "check": "统计",
+          "evidence": "均值与分布"
+        },
+        {
+          "id": "AC2",
+          "criterion": "每段都有至少 1 条合法 evidence",
+          "check": "断言",
+          "evidence": "缺失数 0"
+        },
+        {
+          "id": "AC3",
+          "criterion": "body 中不含 Markdown 标记字符",
+          "check": "正则 `[#*_`<>\\[\\]]`",
+          "evidence": "违例数 0"
+        },
+        {
+          "id": "AC4",
+          "criterion": "模型不可用时降级讲义非空且 status='degraded'",
+          "check": "mock 全失败",
+          "evidence": "outline 至少有节点摘要段"
+        },
+        {
+          "id": "AC5",
+          "criterion": "定向重写只改不达标段，达标段保持不变",
+          "check": "对比重写前后",
+          "evidence": "达标段 diff 为空"
+        }
       ],
-      "artifacts": ["packages/agent/src/stages/s8-lecture.ts", "packages/agent/src/coverage.ts", "packages/agent/prompts/s8_v1.md"],
+      "artifacts": [
+        "packages/agent/src/stages/s8-lecture.ts",
+        "packages/agent/src/coverage.ts",
+        "packages/agent/prompts/s8_v1.md"
+      ],
       "hours": 10
     },
     {
@@ -1177,9 +2053,24 @@
         "未就绪返回 202 + jobId"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "主线前 5 个节点在导入完成后 60 秒内可用", "check": "计时", "evidence": "就绪时间戳" },
-        { "id": "AC2", "criterion": "未就绪时返回 202 且不阻塞其他接口", "check": "并发调用", "evidence": "其他接口 p95 不受影响" },
-        { "id": "AC3", "criterion": "重写接口幂等：连续调用两次不会并发生成两份", "check": "连点两次", "evidence": "jobs 表只有一条" }
+        {
+          "id": "AC1",
+          "criterion": "主线前 5 个节点在导入完成后 60 秒内可用",
+          "check": "计时",
+          "evidence": "就绪时间戳"
+        },
+        {
+          "id": "AC2",
+          "criterion": "未就绪时返回 202 且不阻塞其他接口",
+          "check": "并发调用",
+          "evidence": "其他接口 p95 不受影响"
+        },
+        {
+          "id": "AC3",
+          "criterion": "重写接口幂等：连续调用两次不会并发生成两份",
+          "check": "连点两次",
+          "evidence": "jobs 表只有一条"
+        }
       ],
       "artifacts": ["apps/api/src/routes/lectures.ts"],
       "hours": 4
@@ -1201,10 +2092,30 @@
         "plans 表保留最近 20 份"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "dry-run 不产生任何持久化写入", "check": "对比调用前后 plans 表行数", "evidence": "行数不变" },
-        { "id": "AC2", "criterion": "同一 state 两次请求返回相同 plan（幂等）", "check": "连续调用", "evidence": "payload 哈希唯一" },
-        { "id": "AC3", "criterion": "returns design.diagramQueue 与 tasks 顺序一致", "check": "断言", "evidence": "序列比对通过" },
-        { "id": "AC4", "criterion": "plans 表超过 20 份时最旧的被清理", "check": "生成 25 份", "evidence": "行数 = 20" }
+        {
+          "id": "AC1",
+          "criterion": "dry-run 不产生任何持久化写入",
+          "check": "对比调用前后 plans 表行数",
+          "evidence": "行数不变"
+        },
+        {
+          "id": "AC2",
+          "criterion": "同一 state 两次请求返回相同 plan（幂等）",
+          "check": "连续调用",
+          "evidence": "payload 哈希唯一"
+        },
+        {
+          "id": "AC3",
+          "criterion": "returns design.diagramQueue 与 tasks 顺序一致",
+          "check": "断言",
+          "evidence": "序列比对通过"
+        },
+        {
+          "id": "AC4",
+          "criterion": "plans 表超过 20 份时最旧的被清理",
+          "check": "生成 25 份",
+          "evidence": "行数 = 20"
+        }
       ],
       "artifacts": ["apps/api/src/routes/plans.ts"],
       "hours": 5
@@ -1227,10 +2138,30 @@
         "变动横幅与详情"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "feasible=false 时出现告警条且快捷入口可用", "check": "构造不可达场景", "evidence": "截图 + 点击后参数变化" },
-        { "id": "AC2", "criterion": "每张卡片的徽章与 plan.tasks[].modes[0] 一致", "check": "自动比对", "evidence": "不一致数 0" },
-        { "id": "AC3", "criterion": "完成一个节点后重排在 1 秒内反映到界面", "check": "点击完成", "evidence": "横幅出现的时间戳差" },
-        { "id": "AC4", "criterion": "资产未就绪时按钮置灰并给出原因", "check": "断开 TTS 服务", "evidence": "tooltip 文案" }
+        {
+          "id": "AC1",
+          "criterion": "feasible=false 时出现告警条且快捷入口可用",
+          "check": "构造不可达场景",
+          "evidence": "截图 + 点击后参数变化"
+        },
+        {
+          "id": "AC2",
+          "criterion": "每张卡片的徽章与 plan.tasks[].modes[0] 一致",
+          "check": "自动比对",
+          "evidence": "不一致数 0"
+        },
+        {
+          "id": "AC3",
+          "criterion": "完成一个节点后重排在 1 秒内反映到界面",
+          "check": "点击完成",
+          "evidence": "横幅出现的时间戳差"
+        },
+        {
+          "id": "AC4",
+          "criterion": "资产未就绪时按钮置灰并给出原因",
+          "check": "断开 TTS 服务",
+          "evidence": "tooltip 文案"
+        }
       ],
       "artifacts": ["apps/web/src/views/Plan.vue", "apps/web/src/components/TaskCard.vue"],
       "hours": 8
@@ -1254,10 +2185,30 @@
         "底栏：上一节点/练习/标记完成/下一节点 + 已用时长"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "五种视图均可切换且共享同一节点上下文", "check": "E2E 逐一切换", "evidence": "截图 5 张" },
-        { "id": "AC2", "criterion": "默认打开视图等于 modes[0]", "check": "对 10 个节点断言", "evidence": "不一致数 0" },
-        { "id": "AC3", "criterion": "离开再回来恢复到原视图与原滚动位置", "check": "滚动到中段后返回", "evidence": "scrollY 差值 < 50px" },
-        { "id": "AC4", "criterion": "手动切换视图后本次会话内不再被自动纠正", "check": "切换后返回再进入", "evidence": "停留在用户选的视图" }
+        {
+          "id": "AC1",
+          "criterion": "五种视图均可切换且共享同一节点上下文",
+          "check": "E2E 逐一切换",
+          "evidence": "截图 5 张"
+        },
+        {
+          "id": "AC2",
+          "criterion": "默认打开视图等于 modes[0]",
+          "check": "对 10 个节点断言",
+          "evidence": "不一致数 0"
+        },
+        {
+          "id": "AC3",
+          "criterion": "离开再回来恢复到原视图与原滚动位置",
+          "check": "滚动到中段后返回",
+          "evidence": "scrollY 差值 < 50px"
+        },
+        {
+          "id": "AC4",
+          "criterion": "手动切换视图后本次会话内不再被自动纠正",
+          "check": "切换后返回再进入",
+          "evidence": "停留在用户选的视图"
+        }
       ],
       "artifacts": ["apps/web/src/views/Learn.vue", "apps/web/src/components/learn/*.vue"],
       "hours": 8
@@ -1280,10 +2231,30 @@
         "degraded 讲义显示标注"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "滚动正文时左栏高亮跟随", "check": "手动滚动", "evidence": "截图对比" },
-        { "id": "AC2", "criterion": "全部 LaTeX 无渲染报错", "check": "遍历主金标全部讲义", "evidence": "console error 数 0" },
-        { "id": "AC3", "criterion": "'没懂'反馈写入 learning_events 且下次计划该节点 penalty +0.25", "check": "提交后重算计划", "evidence": "confusion 差值 0.25" },
-        { "id": "AC4", "criterion": "degraded 讲义有可见标注与'以原页为准'提示", "check": "构造 degraded", "evidence": "截图" }
+        {
+          "id": "AC1",
+          "criterion": "滚动正文时左栏高亮跟随",
+          "check": "手动滚动",
+          "evidence": "截图对比"
+        },
+        {
+          "id": "AC2",
+          "criterion": "全部 LaTeX 无渲染报错",
+          "check": "遍历主金标全部讲义",
+          "evidence": "console error 数 0"
+        },
+        {
+          "id": "AC3",
+          "criterion": "'没懂'反馈写入 learning_events 且下次计划该节点 penalty +0.25",
+          "check": "提交后重算计划",
+          "evidence": "confusion 差值 0.25"
+        },
+        {
+          "id": "AC4",
+          "criterion": "degraded 讲义有可见标注与'以原页为准'提示",
+          "check": "构造 degraded",
+          "evidence": "截图"
+        }
       ],
       "artifacts": ["apps/web/src/components/learn/LectureView.vue"],
       "hours": 7
@@ -1305,9 +2276,24 @@
         "答完回写 p 并计入学习事件"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "三种题型均可作答并正确判分", "check": "各答对错一次", "evidence": "6 次结果" },
-        { "id": "AC2", "criterion": "判分请求体不含答案键", "check": "抓包", "evidence": "只含 itemId + answer" },
-        { "id": "AC3", "criterion": "答完后 p 按 0.7p+0.3a 更新", "check": "对比前后", "evidence": "数值差" }
+        {
+          "id": "AC1",
+          "criterion": "三种题型均可作答并正确判分",
+          "check": "各答对错一次",
+          "evidence": "6 次结果"
+        },
+        {
+          "id": "AC2",
+          "criterion": "判分请求体不含答案键",
+          "check": "抓包",
+          "evidence": "只含 itemId + answer"
+        },
+        {
+          "id": "AC3",
+          "criterion": "答完后 p 按 0.7p+0.3a 更新",
+          "check": "对比前后",
+          "evidence": "数值差"
+        }
       ],
       "artifacts": ["apps/web/src/components/learn/PracticeView.vue"],
       "hours": 6
@@ -1329,9 +2315,24 @@
         "elkjs 布局在 Worker 或异步执行不阻塞"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "80 节点画布首次渲染 < 1.5 秒", "check": "Performance 面板", "evidence": "渲染耗时" },
-        { "id": "AC2", "criterion": "点击节点只高亮正确的上下游集合", "check": "对金标 3 个节点断言集合相等", "evidence": "三组比对" },
-        { "id": "AC3", "criterion": "章级与节级切换不丢失选中态", "check": "下钻再返回", "evidence": "选中节点仍高亮" }
+        {
+          "id": "AC1",
+          "criterion": "80 节点画布首次渲染 < 1.5 秒",
+          "check": "Performance 面板",
+          "evidence": "渲染耗时"
+        },
+        {
+          "id": "AC2",
+          "criterion": "点击节点只高亮正确的上下游集合",
+          "check": "对金标 3 个节点断言集合相等",
+          "evidence": "三组比对"
+        },
+        {
+          "id": "AC3",
+          "criterion": "章级与节级切换不丢失选中态",
+          "check": "下钻再返回",
+          "evidence": "选中节点仍高亮"
+        }
       ],
       "artifacts": ["apps/web/src/views/Graph.vue", "apps/web/src/components/graph/Aggregate.ts"],
       "hours": 8
@@ -1353,9 +2354,24 @@
         "成功后触发重排"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "制造环的操作被拒绝且 Toast 显示完整路径 A→B→C→A", "check": "手动构造", "evidence": "Toast 文案截图" },
-        { "id": "AC2", "criterion": "四种编辑各生效一次且写入 UserEdits", "check": "逐个操作", "evidence": "DB 中 edits 字段" },
-        { "id": "AC3", "criterion": "编辑成功后计划在 1 秒内重排", "check": "计时", "evidence": "横幅出现时间" }
+        {
+          "id": "AC1",
+          "criterion": "制造环的操作被拒绝且 Toast 显示完整路径 A→B→C→A",
+          "check": "手动构造",
+          "evidence": "Toast 文案截图"
+        },
+        {
+          "id": "AC2",
+          "criterion": "四种编辑各生效一次且写入 UserEdits",
+          "check": "逐个操作",
+          "evidence": "DB 中 edits 字段"
+        },
+        {
+          "id": "AC3",
+          "criterion": "编辑成功后计划在 1 秒内重排",
+          "check": "计时",
+          "evidence": "横幅出现时间"
+        }
       ],
       "artifacts": ["apps/web/src/components/graph/EdgeEditor.vue"],
       "hours": 6
@@ -1376,9 +2392,19 @@
         "记录单节点学习耗时与主观感受"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "连续学完 3 个节点全程无阻断", "check": "手动走查", "evidence": "录屏或分步截图" },
+        {
+          "id": "AC1",
+          "criterion": "连续学完 3 个节点全程无阻断",
+          "check": "手动走查",
+          "evidence": "录屏或分步截图"
+        },
         { "id": "AC2", "criterion": "I10 全量满足", "check": "断言", "evidence": "违例数 0" },
-        { "id": "AC3", "criterion": "完成 3 个节点后计划重排且变动横幅正确", "check": "观察", "evidence": "横幅数字与实际变化一致" }
+        {
+          "id": "AC3",
+          "criterion": "完成 3 个节点后计划重排且变动横幅正确",
+          "check": "观察",
+          "evidence": "横幅数字与实际变化一致"
+        }
       ],
       "artifacts": ["qa_reports/GATE-02.md"],
       "hours": 5
@@ -1401,12 +2427,36 @@
         "主备切换与超时重试"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "两个 provider 都能返回 mp3 与词级时间戳", "check": "各合成一句", "evidence": "音频时长与时间戳序列" },
-        { "id": "AC2", "criterion": "中文合成无乱码、无静音截断", "check": "合成一段 200 字中文", "evidence": "音频可播放且时长合理" },
-        { "id": "AC3", "criterion": "主 provider 失败时自动切备", "check": "mock 主 provider 500", "evidence": "返回备 provider 结果且标注来源" },
-        { "id": "AC4", "criterion": "词级时间戳覆盖全部字符（误差 < 50ms 缺口）", "check": "断言相邻词间隙", "evidence": "最大间隙数值" }
+        {
+          "id": "AC1",
+          "criterion": "两个 provider 都能返回 mp3 与词级时间戳",
+          "check": "各合成一句",
+          "evidence": "音频时长与时间戳序列"
+        },
+        {
+          "id": "AC2",
+          "criterion": "中文合成无乱码、无静音截断",
+          "check": "合成一段 200 字中文",
+          "evidence": "音频可播放且时长合理"
+        },
+        {
+          "id": "AC3",
+          "criterion": "主 provider 失败时自动切备",
+          "check": "mock 主 provider 500",
+          "evidence": "返回备 provider 结果且标注来源"
+        },
+        {
+          "id": "AC4",
+          "criterion": "词级时间戳覆盖全部字符（误差 < 50ms 缺口）",
+          "check": "断言相邻词间隙",
+          "evidence": "最大间隙数值"
+        }
       ],
-      "artifacts": ["packages/media/src/tts/azure.ts", "packages/media/src/tts/volcengine.ts", "packages/media/src/tts/client.ts"],
+      "artifacts": [
+        "packages/media/src/tts/azure.ts",
+        "packages/media/src/tts/volcengine.ts",
+        "packages/media/src/tts/client.ts"
+      ],
       "hours": 8
     },
     {
@@ -1427,10 +2477,30 @@
         "不插入序号词避免机械感"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "输出文本不含任何 Markdown 符号", "check": "正则检查 20 份讲义", "evidence": "违例数 0" },
-        { "id": "AC2", "criterion": "公式全部被口语化，不出现反斜杠命令", "check": "正则 `\\\\[a-zA-Z]+`", "evidence": "违例数 0" },
-        { "id": "AC3", "criterion": "口播稿字符数与 TTS 预算估算一致（误差 < 10%）", "check": "对 10 份讲义比对", "evidence": "误差分布" },
-        { "id": "AC4", "criterion": "同一 Lecture 两次生成的稿子完全一致（确定性）", "check": "连跑两次", "evidence": "diff 为空" }
+        {
+          "id": "AC1",
+          "criterion": "输出文本不含任何 Markdown 符号",
+          "check": "正则检查 20 份讲义",
+          "evidence": "违例数 0"
+        },
+        {
+          "id": "AC2",
+          "criterion": "公式全部被口语化，不出现反斜杠命令",
+          "check": "正则 `\\\\[a-zA-Z]+`",
+          "evidence": "违例数 0"
+        },
+        {
+          "id": "AC3",
+          "criterion": "口播稿字符数与 TTS 预算估算一致（误差 < 10%）",
+          "check": "对 10 份讲义比对",
+          "evidence": "误差分布"
+        },
+        {
+          "id": "AC4",
+          "criterion": "同一 Lecture 两次生成的稿子完全一致（确定性）",
+          "check": "连跑两次",
+          "evidence": "diff 为空"
+        }
       ],
       "artifacts": ["packages/media/src/script.ts"],
       "hours": 5
@@ -1453,11 +2523,36 @@
         "MAX_TTS_CHARS_PER_COURSE 默认 12 万字，超限按主线顺序 + confusion 降序生成"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "同一讲义第二次生成 100% 命中缓存，零 API 调用", "check": "连续两次", "evidence": "第二次无出网请求" },
-        { "id": "AC2", "criterion": "句级时间轴与音频对齐误差 < 300ms", "check": "人工听 3 段核对", "evidence": "逐句偏移记录" },
-        { "id": "AC3", "criterion": "拼接后总时长等于各分片时长之和（误差 < 100ms）", "check": "断言", "evidence": "数值差" },
-        { "id": "AC4", "criterion": "超字符预算时按规则截断并标记其余节点 audio='none'", "check": "构造 20 万字课程", "evidence": "生成数与预算一致" },
-        { "id": "AC5", "criterion": "单个分片失败不导致整段失败，缺口有明确标记", "check": "mock 第 3 片失败", "evidence": "segments 中该句被标记缺失" }
+        {
+          "id": "AC1",
+          "criterion": "同一讲义第二次生成 100% 命中缓存，零 API 调用",
+          "check": "连续两次",
+          "evidence": "第二次无出网请求"
+        },
+        {
+          "id": "AC2",
+          "criterion": "句级时间轴与音频对齐误差 < 300ms",
+          "check": "人工听 3 段核对",
+          "evidence": "逐句偏移记录"
+        },
+        {
+          "id": "AC3",
+          "criterion": "拼接后总时长等于各分片时长之和（误差 < 100ms）",
+          "check": "断言",
+          "evidence": "数值差"
+        },
+        {
+          "id": "AC4",
+          "criterion": "超字符预算时按规则截断并标记其余节点 audio='none'",
+          "check": "构造 20 万字课程",
+          "evidence": "生成数与预算一致"
+        },
+        {
+          "id": "AC5",
+          "criterion": "单个分片失败不导致整段失败，缺口有明确标记",
+          "check": "mock 第 3 片失败",
+          "evidence": "segments 中该句被标记缺失"
+        }
       ],
       "artifacts": ["packages/media/src/synthesize.ts", "apps/api/src/workers/tts.ts"],
       "hours": 9
@@ -1480,10 +2575,30 @@
         "aria-live 播报当前句，全键盘可操作"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "高亮与音频对齐误差 < 300ms", "check": "录制 30 秒对比", "evidence": "逐句时间差" },
-        { "id": "AC2", "criterion": "点句跳转后播放位置准确（误差 < 200ms）", "check": "点 5 个不同句", "evidence": "currentTime 与 segments.startMs 差" },
-        { "id": "AC3", "criterion": "倍速不改变音色且不重新合成", "check": "切到 1.5x", "evidence": "无新网络请求" },
-        { "id": "AC4", "criterion": "axe 扫描无严重无障碍问题", "check": "axe-core", "evidence": "critical 数为 0" }
+        {
+          "id": "AC1",
+          "criterion": "高亮与音频对齐误差 < 300ms",
+          "check": "录制 30 秒对比",
+          "evidence": "逐句时间差"
+        },
+        {
+          "id": "AC2",
+          "criterion": "点句跳转后播放位置准确（误差 < 200ms）",
+          "check": "点 5 个不同句",
+          "evidence": "currentTime 与 segments.startMs 差"
+        },
+        {
+          "id": "AC3",
+          "criterion": "倍速不改变音色且不重新合成",
+          "check": "切到 1.5x",
+          "evidence": "无新网络请求"
+        },
+        {
+          "id": "AC4",
+          "criterion": "axe 扫描无严重无障碍问题",
+          "check": "axe-core",
+          "evidence": "critical 数为 0"
+        }
       ],
       "artifacts": ["apps/web/src/components/learn/ListenView.vue"],
       "hours": 7
@@ -1506,10 +2621,30 @@
         "输出 { passed, violations: [{axis, detail}] } 供重写使用"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "四条规则各有正反用例", "check": "单测", "evidence": "8 条用例通过" },
-        { "id": "AC2", "criterion": "锚定率计算正确（构造 10 标签中 8 命中）", "check": "断言", "evidence": "返回 0.8" },
-        { "id": "AC3", "criterion": "例外词（是/否/超时等）不计入分母", "check": "构造含 3 个例外词的图", "evidence": "分母正确" },
-        { "id": "AC4", "criterion": "违规时给出可直接拼进提示词的 violations 文本", "check": "断言结构", "evidence": "字段快照" }
+        {
+          "id": "AC1",
+          "criterion": "四条规则各有正反用例",
+          "check": "单测",
+          "evidence": "8 条用例通过"
+        },
+        {
+          "id": "AC2",
+          "criterion": "锚定率计算正确（构造 10 标签中 8 命中）",
+          "check": "断言",
+          "evidence": "返回 0.8"
+        },
+        {
+          "id": "AC3",
+          "criterion": "例外词（是/否/超时等）不计入分母",
+          "check": "构造含 3 个例外词的图",
+          "evidence": "分母正确"
+        },
+        {
+          "id": "AC4",
+          "criterion": "违规时给出可直接拼进提示词的 violations 文本",
+          "check": "断言结构",
+          "evidence": "字段快照"
+        }
       ],
       "artifacts": ["packages/media/src/diagram/validate.ts"],
       "hours": 5
@@ -1532,13 +2667,37 @@
         "服务端导出 SVG 存对象存储"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "主金标课程图表一次通过率 ≥ 70%", "check": "统计", "evidence": "通过/总数" },
+        {
+          "id": "AC1",
+          "criterion": "主金标课程图表一次通过率 ≥ 70%",
+          "check": "统计",
+          "evidence": "通过/总数"
+        },
         { "id": "AC2", "criterion": "降级率 ≤ 15%", "check": "统计", "evidence": "比例" },
-        { "id": "AC3", "criterion": "同一节点同一内容哈希不重复生成", "check": "重复触发", "evidence": "API 调用次数 = 1" },
-        { "id": "AC4", "criterion": "导出的 SVG 在图外可独立打开且不丢文字", "check": "用浏览器打开 SVG", "evidence": "截图" },
-        { "id": "AC5", "criterion": "每个 required 节点最终有图或 degraded 标记（I9）", "check": "全量断言", "evidence": "违例数 0" }
+        {
+          "id": "AC3",
+          "criterion": "同一节点同一内容哈希不重复生成",
+          "check": "重复触发",
+          "evidence": "API 调用次数 = 1"
+        },
+        {
+          "id": "AC4",
+          "criterion": "导出的 SVG 在图外可独立打开且不丢文字",
+          "check": "用浏览器打开 SVG",
+          "evidence": "截图"
+        },
+        {
+          "id": "AC5",
+          "criterion": "每个 required 节点最终有图或 degraded 标记（I9）",
+          "check": "全量断言",
+          "evidence": "违例数 0"
+        }
       ],
-      "artifacts": ["packages/agent/src/stages/s11-diagram.ts", "packages/media/src/diagram/layout.ts", "packages/media/src/diagram/svg.ts"],
+      "artifacts": [
+        "packages/agent/src/stages/s11-diagram.ts",
+        "packages/media/src/diagram/layout.ts",
+        "packages/media/src/diagram/svg.ts"
+      ],
       "hours": 10
     },
     {
@@ -1559,10 +2718,30 @@
         "图下标注'已校验 N/M 个标签可对应原文'与查看依据"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "渲染结果与 spec.layout 坐标一致（无自动重排位移）", "check": "对比节点像素位置与坐标换算", "evidence": "误差 < 2px" },
-        { "id": "AC2", "criterion": "降级态渲染为分步列表 + 对比表且有说明文案", "check": "构造 degraded", "evidence": "截图" },
-        { "id": "AC3", "criterion": "图未就绪时显示加载态并在 SSE 完成原地替换", "check": "冷启动观测", "evidence": "加载→出图的过渡截图" },
-        { "id": "AC4", "criterion": "导出 PNG 分辨率 ≥ 2x 且文字不模糊", "check": "导出后查看", "evidence": "图片尺寸与目视" }
+        {
+          "id": "AC1",
+          "criterion": "渲染结果与 spec.layout 坐标一致（无自动重排位移）",
+          "check": "对比节点像素位置与坐标换算",
+          "evidence": "误差 < 2px"
+        },
+        {
+          "id": "AC2",
+          "criterion": "降级态渲染为分步列表 + 对比表且有说明文案",
+          "check": "构造 degraded",
+          "evidence": "截图"
+        },
+        {
+          "id": "AC3",
+          "criterion": "图未就绪时显示加载态并在 SSE 完成原地替换",
+          "check": "冷启动观测",
+          "evidence": "加载→出图的过渡截图"
+        },
+        {
+          "id": "AC4",
+          "criterion": "导出 PNG 分辨率 ≥ 2x 且文字不模糊",
+          "check": "导出后查看",
+          "evidence": "图片尺寸与目视"
+        }
       ],
       "artifacts": ["apps/web/src/components/learn/DiagramView.vue"],
       "hours": 8
@@ -1585,9 +2764,24 @@
         "确认后写 forcedInclude 并刷新"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "dry-run 预览中的耗时与分差与实际纳入后一致", "check": "对比预览与实际", "evidence": "两组数值" },
-        { "id": "AC2", "criterion": "取消纳入不产生任何写入", "check": "打开后取消", "evidence": "forcedInclude 为空" },
-        { "id": "AC3", "criterion": "暂缓项都带三种原因之一", "check": "断言", "evidence": "缺失数 0" }
+        {
+          "id": "AC1",
+          "criterion": "dry-run 预览中的耗时与分差与实际纳入后一致",
+          "check": "对比预览与实际",
+          "evidence": "两组数值"
+        },
+        {
+          "id": "AC2",
+          "criterion": "取消纳入不产生任何写入",
+          "check": "打开后取消",
+          "evidence": "forcedInclude 为空"
+        },
+        {
+          "id": "AC3",
+          "criterion": "暂缓项都带三种原因之一",
+          "check": "断言",
+          "evidence": "缺失数 0"
+        }
       ],
       "artifacts": ["apps/web/src/views/TierList.vue"],
       "hours": 5
@@ -1610,10 +2804,30 @@
         "三个 Tab：原页 / 关联真题 / 因果解释与调参"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "PPTX 与 PDF 同一套高亮代码，8 份样本高亮位置正确率 ≥ 90%", "check": "人工抽检 40 处", "evidence": "抽检记录" },
-        { "id": "AC2", "criterion": "窗口缩放后高亮不偏移", "check": "从 1440 缩到 900 宽", "evidence": "前后截图对比" },
-        { "id": "AC3", "criterion": "layoutMismatch 时退化为整页 + 块列表且不画框", "check": "构造失配样本", "evidence": "截图" },
-        { "id": "AC4", "criterion": "调参后可即时重算（1 秒内）", "check": "改 minutes 后观察", "evidence": "计划刷新时间" }
+        {
+          "id": "AC1",
+          "criterion": "PPTX 与 PDF 同一套高亮代码，8 份样本高亮位置正确率 ≥ 90%",
+          "check": "人工抽检 40 处",
+          "evidence": "抽检记录"
+        },
+        {
+          "id": "AC2",
+          "criterion": "窗口缩放后高亮不偏移",
+          "check": "从 1440 缩到 900 宽",
+          "evidence": "前后截图对比"
+        },
+        {
+          "id": "AC3",
+          "criterion": "layoutMismatch 时退化为整页 + 块列表且不画框",
+          "check": "构造失配样本",
+          "evidence": "截图"
+        },
+        {
+          "id": "AC4",
+          "criterion": "调参后可即时重算（1 秒内）",
+          "check": "改 minutes 后观察",
+          "evidence": "计划刷新时间"
+        }
       ],
       "artifacts": ["apps/web/src/components/EvidenceDrawer.vue"],
       "hours": 8
@@ -1635,9 +2849,24 @@
         "账号注销全量清理"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "导出 zip 包含图谱、讲义、题目、原始文件且可解压", "check": "下载并解压", "evidence": "目录树" },
-        { "id": "AC2", "criterion": "删除后 24 小时内各类资产残留为 0", "check": "调用验证接口", "evidence": "全部字段为 0" },
-        { "id": "AC3", "criterion": "删除后他人无法通过任何接口访问该课程", "check": "用另一账号请求", "evidence": "全部 404" }
+        {
+          "id": "AC1",
+          "criterion": "导出 zip 包含图谱、讲义、题目、原始文件且可解压",
+          "check": "下载并解压",
+          "evidence": "目录树"
+        },
+        {
+          "id": "AC2",
+          "criterion": "删除后 24 小时内各类资产残留为 0",
+          "check": "调用验证接口",
+          "evidence": "全部字段为 0"
+        },
+        {
+          "id": "AC3",
+          "criterion": "删除后他人无法通过任何接口访问该课程",
+          "check": "用另一账号请求",
+          "evidence": "全部 404"
+        }
       ],
       "artifacts": ["apps/api/src/routes/export.ts", "apps/api/src/routes/delete.ts"],
       "hours": 5
@@ -1659,8 +2888,18 @@
         "隐私说明与第三方供应商清单链接"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "关闭 AI 讲解后学习页隐藏讲义/听讲/图表三个视图", "check": "切换后进学习页", "evidence": "剩余两个 tab" },
-        { "id": "AC2", "criterion": "删除流程需二次确认且完成后回到课程列表", "check": "走一遍", "evidence": "截图序列" }
+        {
+          "id": "AC1",
+          "criterion": "关闭 AI 讲解后学习页隐藏讲义/听讲/图表三个视图",
+          "check": "切换后进学习页",
+          "evidence": "剩余两个 tab"
+        },
+        {
+          "id": "AC2",
+          "criterion": "删除流程需二次确认且完成后回到课程列表",
+          "check": "走一遍",
+          "evidence": "截图序列"
+        }
       ],
       "artifacts": ["apps/web/src/views/Settings.vue"],
       "hours": 4
@@ -1683,9 +2922,24 @@
         "换 context（新登录态）后进度仍一致"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "用例在 Chromium 与 WebKit 双引擎通过", "check": "pnpm test:e2e", "evidence": "两引擎报告" },
-        { "id": "AC2", "criterion": "全链路耗时 < 20 分钟（含真实模型调用可 mock，仅解析必须真实）", "check": "报告时长", "evidence": "耗时数值" },
-        { "id": "AC3", "criterion": "失败时产出 trace 与截图可直接定位", "check": "故意破坏一步", "evidence": "trace 文件路径" }
+        {
+          "id": "AC1",
+          "criterion": "用例在 Chromium 与 WebKit 双引擎通过",
+          "check": "pnpm test:e2e",
+          "evidence": "两引擎报告"
+        },
+        {
+          "id": "AC2",
+          "criterion": "全链路耗时 < 20 分钟（含真实模型调用可 mock，仅解析必须真实）",
+          "check": "报告时长",
+          "evidence": "耗时数值"
+        },
+        {
+          "id": "AC3",
+          "criterion": "失败时产出 trace 与截图可直接定位",
+          "check": "故意破坏一步",
+          "evidence": "trace 文件路径"
+        }
       ],
       "artifacts": ["e2e/full-learning-journey.spec.ts"],
       "hours": 8
@@ -1707,9 +2961,24 @@
         "8 门样本课各跑一次导入，只断言产出结构合法"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "axe critical 问题数为 0", "check": "扫描", "evidence": "报告" },
-        { "id": "AC2", "criterion": "预置课首屏 LCP < 2.5s", "check": "Lighthouse CI", "evidence": "数值" },
-        { "id": "AC3", "criterion": "8 门课导入均产出通过 schema 校验的图谱", "check": "批量脚本", "evidence": "8/8 结果" }
+        {
+          "id": "AC1",
+          "criterion": "axe critical 问题数为 0",
+          "check": "扫描",
+          "evidence": "报告"
+        },
+        {
+          "id": "AC2",
+          "criterion": "预置课首屏 LCP < 2.5s",
+          "check": "Lighthouse CI",
+          "evidence": "数值"
+        },
+        {
+          "id": "AC3",
+          "criterion": "8 门课导入均产出通过 schema 校验的图谱",
+          "check": "批量脚本",
+          "evidence": "8/8 结果"
+        }
       ],
       "artifacts": ["e2e/a11y.spec.ts", "e2e/smoke-8-courses.spec.ts"],
       "hours": 6
@@ -1732,12 +3001,36 @@
         "/eval 页渲染矩阵、ILP 差距、延迟、解析报表"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "8 门课全部跑完且报告完整", "check": "查看 JSON", "evidence": "8 行完整记录" },
-        { "id": "AC2", "criterion": "≥ 6 门达到'课程级可用'", "check": "判定结果", "evidence": "达标门数" },
-        { "id": "AC3", "criterion": "/eval 页可直接渲染该 JSON", "check": "访问页面", "evidence": "截图" },
-        { "id": "AC4", "criterion": "ILP 最优性差距 P95 < 10% 有实测数据", "check": "run eval:ilp", "evidence": "分布图与数值" }
+        {
+          "id": "AC1",
+          "criterion": "8 门课全部跑完且报告完整",
+          "check": "查看 JSON",
+          "evidence": "8 行完整记录"
+        },
+        {
+          "id": "AC2",
+          "criterion": "≥ 6 门达到'课程级可用'",
+          "check": "判定结果",
+          "evidence": "达标门数"
+        },
+        {
+          "id": "AC3",
+          "criterion": "/eval 页可直接渲染该 JSON",
+          "check": "访问页面",
+          "evidence": "截图"
+        },
+        {
+          "id": "AC4",
+          "criterion": "ILP 最优性差距 P95 < 10% 有实测数据",
+          "check": "run eval:ilp",
+          "evidence": "分布图与数值"
+        }
       ],
-      "artifacts": ["packages/eval/src/feasibility.ts", "data/reports/feasibility-matrix.json", "apps/web/src/views/Eval.vue"],
+      "artifacts": [
+        "packages/eval/src/feasibility.ts",
+        "data/reports/feasibility-matrix.json",
+        "apps/web/src/views/Eval.vue"
+      ],
       "hours": 10
     },
     {
@@ -1757,7 +3050,12 @@
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "3 次冷启动全部成功", "check": "手动", "evidence": "3 次结果" },
-        { "id": "AC2", "criterion": "断开 TTS 与图表服务后学习页仍可完成学习与练习", "check": "停服务", "evidence": "走查记录" },
+        {
+          "id": "AC2",
+          "criterion": "断开 TTS 与图表服务后学习页仍可完成学习与练习",
+          "check": "停服务",
+          "evidence": "走查记录"
+        },
         { "id": "AC3", "criterion": "I9/I10 违例数为 0", "check": "全量断言", "evidence": "统计" }
       ],
       "artifacts": ["qa_reports/GATE-03.md"],
@@ -1781,9 +3079,24 @@
         "修复回归 Bug 清单"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "生产环境 SSE 进度条连续增长无蹦字", "check": "线上走一遍", "evidence": "录屏" },
-        { "id": "AC2", "criterion": "并发 10 个导入不乱序、不互相踩内存", "check": "压测脚本", "evidence": "10 个 job 全部 done" },
-        { "id": "AC3", "criterion": "单课端到端成本 < ¥15", "check": "成本看板", "evidence": "数值" }
+        {
+          "id": "AC1",
+          "criterion": "生产环境 SSE 进度条连续增长无蹦字",
+          "check": "线上走一遍",
+          "evidence": "录屏"
+        },
+        {
+          "id": "AC2",
+          "criterion": "并发 10 个导入不乱序、不互相踩内存",
+          "check": "压测脚本",
+          "evidence": "10 个 job 全部 done"
+        },
+        {
+          "id": "AC3",
+          "criterion": "单课端到端成本 < ¥15",
+          "check": "成本看板",
+          "evidence": "数值"
+        }
       ],
       "artifacts": ["docker/nginx.conf", "docs/ops-runbook.md", "data/reports/loadtest.json"],
       "hours": 8
@@ -1804,9 +3117,24 @@
         "核对 examgraph.md 与实际实现的差异并更新文档"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "Demo 视频 ≤ 2 分钟且完整展示七步闭环", "check": "播放", "evidence": "视频文件" },
-        { "id": "AC2", "criterion": "PPT 中的数据与 /eval 导出 JSON 一致", "check": "逐项核对", "evidence": "核对表" },
-        { "id": "AC3", "criterion": "文档与实现的差异已全部记录并更新", "check": "diff", "evidence": "更新后的 examgraph.md" }
+        {
+          "id": "AC1",
+          "criterion": "Demo 视频 ≤ 2 分钟且完整展示七步闭环",
+          "check": "播放",
+          "evidence": "视频文件"
+        },
+        {
+          "id": "AC2",
+          "criterion": "PPT 中的数据与 /eval 导出 JSON 一致",
+          "check": "逐项核对",
+          "evidence": "核对表"
+        },
+        {
+          "id": "AC3",
+          "criterion": "文档与实现的差异已全部记录并更新",
+          "check": "diff",
+          "evidence": "更新后的 examgraph.md"
+        }
       ],
       "artifacts": ["demo/demo.mp4", "docs/final-report.md"],
       "hours": 6
