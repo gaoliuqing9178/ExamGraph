@@ -14,6 +14,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 
 import { databaseUrl, describeTarget } from './lib/db.js';
+import { missingEventPartitions } from './lib/event-partitions.js';
 
 /** §3.8 的 16 张表 */
 const EXPECTED_TABLES = [
@@ -86,6 +87,8 @@ try {
   check('至少有一个分区', partNames.length > 0, `分区数 ${partNames.length}`);
   const monthly = partNames.filter((n) => /^learning_events_\d{4}_\d{2}$/.test(n));
   check('存在按月命名的分区', monthly.length > 0, `按月分区 ${monthly.length} 个`);
+  const gaps = await missingEventPartitions(db);
+  check('滚动窗口内月份齐备', gaps.length === 0, gaps.map((p) => p.name).join(', '));
 
   console.log('\n--- 3. 外键级联（AC2）---');
   const fks = await db.execute(sql`

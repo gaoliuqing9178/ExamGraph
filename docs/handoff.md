@@ -1,6 +1,6 @@
 # ExamGraph 开发交接文档（Handoff）
 
-> 最后更新：2026-12-08 / TRACK-01 验收通过后
+> 最后更新：2026-12-08 / DB-01、TRACK-01 维护与按批验收协议
 > 面向：接手继续开发的 Agent 或工程师
 >
 > **先读 [`../AGENTS.md`](../AGENTS.md)** —— 那是工作契约（怎么干活、硬约束、必跑命令）。
@@ -29,8 +29,8 @@ pnpm install
 docker compose up -d
 docker compose ps          # 应看到 3 个 healthy
 
-# 全量检查（提交前必跑）
-pnpm lint && pnpm typecheck && pnpm test && pnpm check:boundaries && pnpm check:strict
+# 每批 feature 交付前的全量检查，含严格模式正向检查及四个反例
+pnpm verify
 
 # 合成 PPTX 夹具（改动 pptx-builder 后必须重跑）
 pnpm fixtures:build
@@ -136,7 +136,7 @@ drizzle-kit 不建模分区，`learning_events` 的 `PARTITION BY RANGE ("at")` 
 
 `feature_list.json` 未说明如何判定「错误路径正确」。当前用 `ZodError.issues[].path` 断言到具体字段。
 
-## 七、DB-01 已落地（下一个 feature 按 `feature_list.json` 的 day / dependsOn 顺序）
+## 七、DB-01 与月分区运维
 
 已交付（子代理 round 1 全 PASS，报告 `qa_reports/DB-01-round1.md`）：
 
@@ -144,14 +144,16 @@ drizzle-kit 不建模分区，`learning_events` 的 `PARTITION BY RANGE ("at")` 
 - `packages/db/drizzle/0000_*.sql`：drizzle-kit 生成 + 手工补的分区 DDL（见 §3 坑 11）
 - `apps/api/src/db.ts`：`createDb()` 工厂，import 无副作用
 - 根脚本：`pnpm db:reset`（无 dropdb 时的等价实现）/ `pnpm db:migrate` / `pnpm db:check` / `pnpm db:generate`
-- 测试：`packages/db` 43 条（38 条静态契约 + 5 条集成；Postgres 不可达时集成用例 skip）
+- 原交付的 38 条静态契约 + 5 条集成检查，维护后增补一条跨闰月、并发回填的回归用例。Postgres 不可达时集成用例 skip。
 
-**DB-01 遗留（不属于本 feature，需排期）**：
+### 滚动创建 `learning_events` 月分区
 
-1. 分区只覆盖 2026-01 ~ 2027-12 + default；2028 年起事件不再按月分区，需滚动建分区（default 里有数据时 `ATTACH PARTITION` 会被拒）
-2. `learning_events` 主键是 `(id, at)`（Postgres 强制分区键进主键），`id` 的唯一性靠 bigserial 序列而非约束
-3. `pnpm check:strict` 只跑正向，`--negative` 未接入 `verify`（INFRA-01 遗留）
-4. INFRA-01 / INFRA-02 / SCHEMA-01 三个 feature 的 QA 报告未经独立验收（AGENTS.md §3.5）
+- `pnpm db:migrate` 应用迁移后自动补齐从 2026-01 到当前月之后三个月的所有月份。边界与初始迁移相同，取北京时间每月 1 日 00:00，左闭右开。`pnpm db:check` 只读检查覆盖范围。
+- **持续运行的部署需要定时触发。** 在装有本仓库脚本依赖（含 `tsx`）的运维机上，按部署调整 `deploy/cron.d/examgraph-partitions` 中的仓库路径、运行用户和 `PATH`，配置 `DATABASE_URL`，将文件安装到 `/etc/cron.d/`。示例每天 03:17（调度器当地时间）执行 `pnpm db:partitions`。托管调度器或 Windows 任务计划程序可在仓库根运行同一命令。使用能建表、挂接分区并迁移行的数据库角色，监控非零退出码。
+- `pnpm db:partitions 2028-01` 可单独预建或回填某月。每个月独立提交。持锁期间父表和 DEFAULT 的读写会等待，耗时取决于积压量。只迁出该月的行，保留 `id` 和 `at`，随后执行 `ATTACH PARTITION`。窗口外的事件仍可写入 DEFAULT。等锁超过 5 秒或挂接失败时，本月事务回滚，重跑会跳过已经挂接的月份。有积压时在低峰运行。
+- `learning_events` 主键仍是 `(id, at)`。`id` 由 bigserial 序列分配。
+
+INFRA-01 的严格模式反向探针已接入 `verify`，在独立临时目录编译。INFRA-01 / INFRA-02 / SCHEMA-01 既有报告的独立验收仍待补（`AGENTS.md` §3.5）。
 
 ## 八、目录速查
 
@@ -165,7 +167,7 @@ packages/docparse/   PPTX/PDF 解析（占位）+ src/testing/ 合成夹具构�
 packages/{agent,media,eval}/  占位
 scripts/             check-boundaries / check-strict / make-fixtures /
                      verify-libreoffice / verify-s3 / export-json-schema /
-                     db-migrate / db-check / db-reset
+                     db-migrate / db-check / db-partitions / db-reset
 docker/              Dockerfile.libreoffice / init.sql / lo-healthcheck.sh
 data/fixtures/pptx/  6 个合成 PPTX 夹具 + TRACK-01 的 8 门真实样本（每门一个子目录）
 qa_reports/          验收报告
@@ -179,7 +181,13 @@ qa_reports/          验收报告
 
 **真实样本已到位（TRACK-01）**：`data/fixtures/pptx/<slug>/` 下 8 门课各一份课件 + `license.md`，
 清单与预期特征在 `data/fixtures/pptx/manifest.json`（守卫：`scripts/track01-manifest.test.ts`）。
-合成夹具仍然保留——真实样本不可控（许可、版本），合成夹具用于确定性单测。
+8 门课现有 4 份 PPTX 和 4 份 PDF。微观经济学 12 页，16 幅图取自 Richard Friberg 的供需章节。第 9 页比较短缺与过剩，第 12 页比较不同供给斜率下的均衡变化。[微观经济学样本说明](../data/fixtures/pptx/microeconomics/license.md)
+
+生理学使用夏威夷大学 PHYL 142L 复习范围和 Servier 图版编成的心血管节选。第 3、5、7、8、10、12 页可用于纯图 VLM 图注评测。逐页来源、改编说明和许可见[生理学样本说明](../data/fixtures/pptx/physiology/license.md)。其余样本的偏差以 manifest 的 `specDeviation` 为准，线代双人标注继续使用原笔记的第二章。
+
+后续选样线索：Pat Morin 的教材源文件可用于核对算法与示意图，Jim Hefferon 的教学页提供线代 Beamer 幻灯片。近代史的《中国近代史》扫描本已有国家图书馆书目号 `023031404024731`，本次未能从文件页核实扫描内容与授权，暂列候选。现行 OCR 样本仍在数据结构目录。[Open Data Structures](https://opendatastructures.org/) · [Linear Algebra 教学页](https://hefferon.net/linearalgebra/teaching.html) · [线代材料许可](https://hefferon.net/source.html) · [近代史扫描件目录](https://commons.wikimedia.org/wiki/File:NLC511-023031404024731-33035_中國近代史.pdf)
+
+合成夹具用于确定性单测。
 
 **测试要能容忍真实样本目录为空（skip 而非 fail）**。
 
@@ -188,7 +196,7 @@ qa_reports/          验收报告
 | 范围 | 条数 |
 |---|---|
 | packages/schema | 72 |
-| packages/db | 43（38 静态契约 + 5 集成） |
+| packages/db | 44（38 静态契约 + 6 集成） |
 | packages/docparse | 34 |
 | apps/api | 4 |
 | apps/web | 1 |

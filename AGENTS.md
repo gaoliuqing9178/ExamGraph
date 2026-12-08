@@ -25,24 +25,18 @@
 
 ## 3. 工作协议
 
-### 3.1 一次只做一个 feature
+### 3.1 每轮先由负责人审核范围
 
-按 `feature_list.json` 的 `day` 顺序推进，同一天内按 `dependsOn` 拓扑顺序。
+Agent 按 `feature_list.json` 的 `day`、`dependsOn`、工作量和能否一起验证，自行建议本轮做一个或多个 feature。开工前列出 ID、数量、顺序、选择理由和预期交付，交项目负责人人工审核。**负责人确认后才开始实现**；增减或替换 feature 时重新确认范围。
 
-### 3.2 每个 feature 的完整循环
+### 3.2 一轮开发与验收
 
-```text
-1. 读规格（该 feature 的 specRefs）+ feature_list.json 条目
-2. 写测试（先写，看到它失败）
-3. 实现到测试全绿
-4. pnpm verify（见 §4）
-5. 【强制】派子代理独立验收 —— 见 §3.5
-6. 按子代理报告修复 FAIL 项，重跑第 4–5 步直到全 PASS
-7. commit（message 前缀 = feature id）+ 写日报
-8. 下一个 feature
-```
-
-> **第 5 步不可跳过、不可由自己代劳。** 详见 §3.5。
+1. 精读获批清单中每项的 `specRefs`、`tasks`、`acceptance` 和依赖契约。
+2. 按依赖顺序开发，每项先写测试、看到失败，再实现到相关测试全绿。同批下游可以使用已实现的前置产物，独立验收留到批末。
+3. 本轮所有 feature 实现完成后，在同一候选版本上运行 `pnpm verify`（见 §4）。
+4. **整批送验一次**：派全新上下文的子代理独立运行测试、逐 feature 逐 AC 验收并写报告（见 §3.5）。
+5. 对 FAIL 修复、对 BLOCKED 解阻后重跑全量检查；让全新子代理复验受影响的 feature（含依赖方），各自追加下一轮报告。
+6. 归档每轮报告并更新索引。全部获批 feature 均 PASS 后按 §3.3 提交，写日报。下一批重新提请负责人审核。
 
 ### 3.3 提交规范
 
@@ -50,7 +44,7 @@
 git commit -m "PARSE-03: pptx 形状遍历（文本/表格/组合/图片）"
 ```
 
-一个 feature 至少一个 commit，可拆多个但都要带同一前缀。
+整批验收通过后，仍按 feature 提交。一个 feature 至少一个 commit，可拆多个但都要带同一前缀。
 
 ### 3.4 日报格式
 
@@ -58,44 +52,17 @@ git commit -m "PARSE-03: pptx 形状遍历（文本/表格/组合/图片）"
 ## 开发日报 · <feature_id> · <YYYY-MM-DD>
 
 **完成**：<一句话>
-**验收结果**：<子代理 round N 的判定> · AC1 ✅ / AC2 ❌（原因）/ …
+**验收结果**：<子代理 round N 的 PASS / FAIL / BLOCKED> · AC1 ✅ / AC2 ❌（原因）/ …
 **关键决策**：<规格没写死的选择：选了什么、为什么>
 **遗留问题**：<没有就写"无">
-**下一步**：<下一个 feature id>
+**下一步**：<复验动作或下一批建议>
 ```
 
-**日报里的验收结果是子代理的判定，不是你的自评。** 必须引用 `qa_reports/<FEATURE_ID>-round<N>.md`。
-未通过子代理验收的 AC 照实写 —— 带着未过的 AC 进下一个 feature 是最贵的错误。
+日报按本轮 ID 逐项引用 `qa_reports/<FEATURE_ID>-round<N>.md`。写清尚未通过的 AC 和下一步，以子代理的判定为准。
 
-### 3.5 【强制】子代理独立验收
+### 3.5 【强制】本轮完成后由子代理独立验收
 
-**每个 feature 写完代码后，必须派子代理做独立验收并编写 QA 报告。你不得自己代劳。**
-
-#### 为什么
-
-`qa_template.md` §3.3 的反作弊条款是给「父 Agent 检查子 Agent 报告」用的，验收方的职责是**让问题在开发前暴露**。
-
-如果你自己写代码、自己写测试、自己写 QA 报告 —— **你既是被测对象又是裁判**。这是结构性缺陷，不是执行不到位：
-
-- 你会不自觉地验证自己已经相信的东西
-- 你会跳过自己知道"应该没问题"的步骤
-- 你写的报告会自动倾向于证明自己做得对
-
-**验收方的工作是让问题暴露，不是让报告好看**（`qa_template.md` 第五部分）。
-
-#### 怎么做
-
-用 Agent 工具派一个**全新上下文**的子代理（`subagent_type: general-purpose`）。子代理不知道你写了什么、怎么想的 —— 这正是价值所在。
-
-**给子代理的 prompt 必须包含**：
-
-1. **目标**：独立验收 `<FEATURE_ID>`，判定每条 AC 是 PASS / FAIL / BLOCKED
-2. **必读文件**：`qa_template.md`（尤其第三部分判定细则）、`feature_list.json` 中该 feature 的 `acceptance`、规格对应章节
-3. **权限边界**：
-   - ✅ 可以：读任何文件、跑任何命令、写 `qa_reports/<FEATURE_ID>-round<N>.md`
-   - ❌ **禁止**：修改源码、修改测试断言（`qa_template.md` §3.3 —— 子 Agent 改了即判报告无效）
-4. **硬要求**：每条 AC 必须**亲自执行** `check` 里的命令并**原文粘贴输出**；禁止概括；禁止同一段输出复用到多个 AC
-5. **返回内容**：报告路径 + 每条 AC 的判定 + FAIL 项的复现步骤与解决方案
+本轮全部 feature 可送验时，给**未参与实现、全新上下文**的子代理（`subagent_type: general-purpose`）一张批次派工单。列出负责人已批准的范围、每个 ID 的报告轮次和共同的代码基线。子代理在这份基线上亲自运行全量检查，再按每个 feature 的 AC 留证和出报告。派工单和报告格式见 `qa_template.md` 第一、二部分。
 
 #### 可直接复用的 prompt 模板
 
@@ -105,11 +72,11 @@ git commit -m "PARSE-03: pptx 形状遍历（文本/表格/组合/图片）"
 你是 ExamGraph 项目的独立验收方。工作目录 H:\ExamGraph。
 
 ## 任务
-独立验收 feature `<FEATURE_ID>`（第 <N> 轮），逐条判定 acceptance，写验收报告。
+独立验收负责人批准的本批 <ID 列表和各自轮次>。候选代码基线：<基线标识与待提交变更范围>。按共同基线运行 pnpm verify，再对照各 feature 的 acceptance 逐条判定。
 
 ## 必读（先读再动手）
 1. `qa_template.md` —— 尤其第三部分「判定细则」（PASS 充分条件 / FAIL vs BLOCKED / 反作弊条款）
-2. `feature_list.json` —— 找到 id 为 `<FEATURE_ID>` 的条目，读它的 `acceptance` 与 `specRefs`
+2. `feature_list.json` —— 逐项读取本批各 ID 的 `acceptance`、`specRefs` 与依赖
 3. `examgraph.md` —— 精读 `specRefs` 列出的章节（这是唯一规格来源，冲突时以它为准）
 4. `AGENTS.md` —— §4 必跑命令、§5 硬约束
 
@@ -128,8 +95,8 @@ git commit -m "PARSE-03: pptx 形状遍历（文本/表格/组合/图片）"
 - 判定不确定时判 FAIL，并在「规格疑问」写清不确定点
 
 ## 交付
-1. 写 `qa_reports/<FEATURE_ID>-round<N>.md`，格式按 qa_template.md
-2. 返回：报告路径 + 每条 AC 的判定 + FAIL 项的复现步骤与解决方案
+1. 本批每个 feature 分别写 `qa_reports/<FEATURE_ID>-round<N>.md`，格式按 qa_template.md。
+2. 返回清单：每个 ID 的报告路径、各 AC 判定、FAIL 项复现与解决方案、BLOCKED 项所需条件。
 
 你的工作目标是**让问题暴露**，不是让报告好看。一份全是 PASS 但没有一行原始输出的报告等于没验收。
 ```
@@ -150,7 +117,7 @@ git commit -m "PARSE-03: pptx 形状遍历（文本/表格/组合/图片）"
 - **FAIL**：按报告的「通过/失败原因 + 复现步骤 + 解决方案」修复（**不要自己重写**，重写会丢信息），修复后**开 round+1 重新派子代理**，不得自己判定"这次应该行了"
 - **BLOCKED**：先解阻塞（补环境、补依赖 feature），解完再开新一轮，不得跳过
 - **同一条 AC 连续 3 轮 FAIL**：升级处理 —— 重新审视该 AC 本身是否可达成，或该 feature 是否应拆小；不得无脑打回
-- **PASS**：归档报告到 `qa_reports/`，才允许 commit
+- **PASS**：逐 feature 归档并更新 `qa_reports/INDEX.md`。本批全部通过才提交，只要还有 FAIL / BLOCKED 就保留未交付状态。
 
 #### 归档
 
@@ -174,7 +141,7 @@ INFRA-01 / INFRA-02 / SCHEMA-01 三个 feature 的 QA 报告由开发 Agent 自�
 pnpm verify
 ```
 
-等价于：`lint` + `typecheck` + `test` + `check:boundaries` + `check:strict`。
+依次执行 `lint`、`typecheck`、`test`、`check:boundaries`、`check:strict`、`check:strict --negative`。
 
 **改了 Zod schema 还要跑**：
 
@@ -195,14 +162,15 @@ pnpm schema:export && pnpm schema:check
 | `pnpm test`                           | 全量单测（9 个 workspace）        |
 | `pnpm build`                          | `pnpm -r build`，按拓扑顺序       |
 | `pnpm check:boundaries`               | 包边界（ADR-3）                   |
-| `pnpm check:strict`                   | 严格模式正/反向验证               |
+| `pnpm check:strict` / `pnpm check:strict --negative` | 严格模式正向检查 / 四种违规探针 |
 | `pnpm schema:export` / `schema:check` | JSON Schema 生成 / 一致性         |
 | `pnpm fixtures:build`                 | 重新生成合成 PPTX 夹具            |
 | `pnpm verify:libreoffice`             | PPTX→PDF + 视觉字形验证（需容器） |
 | `pnpm verify:s3`                      | S3 SDK 读写验证（需容器）         |
 | `pnpm bench:engine`                   | 引擎基准（引擎未实现时如实跳过）  |
 | `pnpm db:generate`                    | 由 `packages/db/src/schema.ts` 生成迁移 SQL |
-| `pnpm db:migrate`                     | 应用迁移（需 Postgres）           |
+| `pnpm db:migrate`                     | 应用迁移，补齐滚动月份（需 Postgres） |
+| `pnpm db:partitions [YYYY-MM]`        | 例行补分区，或回填指定月（含 DEFAULT 中的既有事件） |
 | `pnpm db:check`                       | 校验库结构与 §3.8 一致（只读）    |
 | `pnpm db:reset`                       | DROP + CREATE 库并重放 init.sql（⚠️ 会删库） |
 
@@ -216,7 +184,7 @@ pnpm schema:export && pnpm schema:check
 5. **不许自作主张加功能**。规格没写的不做，想做的先提。
 6. **密钥不入库**。一律环境变量，本地 `.env.local`（已 gitignore）。
 7. **不许改断言让测试变绿**。测试红了就修实现；判断断言本身写错时，在日报里说明并等确认。
-8. **【强制】验收必须由子代理执行**。写完代码后必须派全新上下文的子代理做独立验收并编写 QA 报告。
+8. **【强制】验收必须由子代理执行**。负责人批准的整批 feature 实现完成后，派全新上下文的子代理统一测试并逐 feature 编写 QA 报告。
    - **你不得自己写 QA 报告，不得自己判定自己写的代码 PASS。**
    - 不得用"我已经跑过测试了"代替子代理验收 —— 那是自查，不是验收。
    - 违反此条，该 feature 视为未完成，不允许 commit。
@@ -297,14 +265,14 @@ docker compose ps         # 应看到 3 个 healthy
 | 范围                                    | 条数 |
 | --------------------------------------- | ---- |
 | packages/schema                         | 72   |
-| packages/db（38 静态契约 + 5 集成）     | 43   |
+| packages/db（38 静态契约 + 6 集成）     | 44   |
 | packages/docparse                       | 34   |
 | 根 scripts/（含 AC3 变异测试）          | 20   |
 | apps/api                                | 4    |
 | apps/web                                | 1    |
 | packages/{engine,agent,media,eval} 占位 | 各 1 |
 
-`packages/db` 的 5 条集成用例需要 Postgres；连不上时 skip（不是 fail）。
+`packages/db` 的 6 条集成用例需要 Postgres；连不上时 skip（不是 fail）。
 
 ## 12. 合成夹具与真实样本（TRACK-01 样本已到位）
 
@@ -340,11 +308,12 @@ docker compose ps         # 应看到 3 个 healthy
 
 - `packages/db/src/schema.ts`（16 张表）+ `packages/db/drizzle/0000_*.sql`（**含手工补的分区 DDL，勿删目录重生成**）
 - `apps/api/src/db.ts`：`createDb()` 工厂，import 无副作用
-- `pnpm db:reset` / `db:migrate` / `db:check` / `db:generate`
+- `pnpm db:reset` / `db:migrate` / `db:partitions` / `db:check` / `db:generate`
 - 验收报告：`qa_reports/DB-01-round1.md`
 
-**遗留（需排期，不属 DB-01）**：`learning_events` 分区只覆盖 2026-01 ~ 2027-12 + default，需滚动建分区；
-`pnpm check:strict` 的 `--negative` 未接入 `verify`；INFRA-01 / INFRA-02 / SCHEMA-01 的 QA 报告未经独立验收。
+**交付后维护**：迁移后会补齐 `learning_events` 的月份。部署时安排每日 `pnpm db:partitions`，保持未来三个月的覆盖。回填、锁等待及定时任务安装见 [`docs/handoff.md` §七](docs/handoff.md#七db-01-与月分区运维)。`verify` 现在同时检查严格模式的正例和反例。
+
+**待补验收**：INFRA-01 / INFRA-02 / SCHEMA-01 的既有 QA 报告仍待子代理独立复核。
 
 ### TRACK-01 已交付
 
@@ -357,7 +326,7 @@ docker compose ps         # 应看到 3 个 healthy
 **遗留（需排期，不属 TRACK-01）**：
 
 1. AC5 的结构性缺陷：A 的结果在 B 完成标注前已存在于同一工作区，规范 §8 第 1 条无法由工具强制（改进方向见 `data/fixtures/annotation/track01-round1-result.md` §4）
-2. §9.4 形态偏离：2 门 PPTX + 6 门 PDF，其中微观经济 / 生理学是 1904 / 1897 年英文公有领域专著（已由负责人裁决「接受并记入偏差」）
+2. §9.4 当前为 4 门 PPTX、4 门 PDF。微观经济学 12 页含 16 幅供需图，生理学 13 页含 6 张纯图页。两者均为开放材料改编的英文节选。数据结构、线代、法理学仍为 PDF，概率论缺配套 PDF，近现代史有文本层；唯一 OCR 样本由数据结构承担。各课详情见 `data/fixtures/pptx/manifest.json`。
 3. §9.1 主金标仍缺配套 PDF 份（计网只有 144 页 PPTX 的第 1 章）—— 归 TRACK-02
 
-下一个 feature 按 `feature_list.json` 的 `day` 顺序 + `dependsOn` 拓扑推进。
+下一批 feature 由 Agent 按 `day`、`dependsOn` 和工作量提出清单，交负责人确认（§3.1）。

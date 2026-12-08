@@ -39,15 +39,16 @@
       "todo": "未开始",
       "in_progress": "进行中",
       "blocked": "被阻塞，需在报告中写明阻塞点",
-      "review": "已提交待验收",
+      "review": "本轮实现完成，已送独立验收",
       "done": "全部 AC PASS 且验收报告归档"
     },
+    "batchWorkflow": "Agent 按 day、dependsOn 和工作量提出本轮 feature 清单与数量，项目负责人批准后实施。全部实现完成后统一送全新子代理测试，逐 feature、逐 AC 出具独立验收报告。",
     "definitionOfFeatureDone": [
       "本 feature 全部 acceptance 项 PASS，且每项都有可复现的证据",
-      "pnpm lint && pnpm typecheck 通过",
+      "本轮共同代码基线上的 pnpm verify 通过",
       "本 feature 新增/修改的逻辑有对应测试，且全量测试未被破坏",
       "未修改其他 feature 的公开契约（schema 字段、API 路径、包导出），如需修改须在报告中声明并等待确认",
-      "qa_template.md 的验收报告已填写完整并归档到 qa_reports/"
+      "本轮实现完成后，由未参与开发的子代理按 qa_template.md 逐 feature 独立测试、填写报告并归档到 qa_reports/"
     ],
     "codeConventions": {
       "lang": "TypeScript strict",

@@ -2,44 +2,41 @@
 
 > 用途：父 Agent 依据本模板向子 Agent 派发验收任务；子 Agent 依据本模板回传验收报告。
 > 配套文件：`examgraph.md`（v2.0 规格）、`feature_list.json`（可验收单元清单）。
-> 版本：qa-v1.0｜2026-12-07
+> 版本：qa-v1.1｜2026-12-08
 
 ---
 
 ## 第一部分 · 派工单（父 Agent 填写并发送给子 Agent）
 
-> 使用规则：每次只派一个 feature。一个子 Agent 不得同时验收两个 feature——跨 feature 的上下文会让它不自觉地"顺手看一眼别的"，从而漏掉本 feature 的边界用例。
+> Agent 先提出本轮 feature 的数量、ID 和依赖顺序，由负责人审核。获批的 feature 全部实现后，父 Agent 才把整批交给未参与实现的全新子 Agent。整批使用同一份候选代码，全量检查执行一次，每个 feature 单独判 AC、留证、写报告。
 
 ```markdown
 # 验收派工单
 
 ## 元信息
-- feature_id: <如 PARSE-03>
-- feature_title: <从 feature_list.json 抄录>
-- 派工时间: <YYYY-MM-DD HH:mm>
-- 父 Agent: <orchestrator>
-- 子 Agent 代号: <如 qa-parse-03-round1>
-- 轮次: <round 1 / round 2 …>
-- 代码基线: <commit sha>
+- 负责人已批准的范围：<ID、标题、依赖顺序；每项分别注明已有报告之后的轮次>
+- 派工时间：<YYYY-MM-DD HH:mm>
+- 父 Agent / 独立验收子 Agent：<代号>
+- 本批共同基线：<候选提交，或 HEAD + 可辨识的待提交变更>
 
 ## 你的身份与权限
 你是独立验收方，不是开发方。你的任务是**证伪**，不是确认。
-- 允许：读全部源码、跑全部测试与命令、启动服务、构造输入、读取数据库、查看日志、访问产物文件。
-- 禁止：修改 `src/` 下任何文件、修改测试断言使其通过、修改 feature_list.json、跳过 AC。
+- 允许：读源码和规格，执行检查、启动服务、构造输入、查看日志和产物，写本批逐项报告。
+- 禁止：修改源码、测试断言或规格，跳过任何 AC。
 - 若发现本 feature 的验收项本身写错了（与 examgraph.md 冲突），不要自行修改，在报告的「规格疑问」中提出。
 
 ## 必读材料（按顺序）
-1. `examgraph.md` 中 feature_list.json 里本 feature 的 `specRefs` 字段列出的章节（例如 §5.3 §3.2）
-2. `feature_list.json` 中本 feature 的完整条目（summary / tasks / acceptance / artifacts）
-3. 本 feature 依赖的其他 feature 的公开契约（schema 字段、API 路径、包导出）
+1. `feature_list.json` 中本批各 ID 的完整条目（specRefs / summary / tasks / acceptance / artifacts）
+2. `examgraph.md` 中各条目引用的规格章节，以及依赖方的公开契约（schema 字段、API 路径、包导出）
+3. `AGENTS.md` §3–5 和本模板第三部分
 
 ## 验收范围
-仅限本 feature 的 acceptance 列表。逐条编号执行，一条不漏。
+逐项列出获批清单中每个 feature 的全部 AC，用二元组区分相同编号。
 
-| AC | 判定标准 | 复现要求 |
-|----|----------|----------|
-| AC1 | <抄录 criterion> | <抄录 check> |
-| AC2 | ... | ... |
+| feature_id | AC | 判定标准 | 复现要求 |
+|------------|----|----------|----------|
+| <ID> | AC1 | <抄录 criterion> | <抄录 check> |
+| <ID> | AC2 | ... | ... |
 
 ## 必须提供的证据（每条 AC 单独）
 1. **实际执行的命令**（逐字抄录，可直接复制运行）
@@ -53,16 +50,13 @@
 - "根据实现，应该会……"
 - 未附输出的 "已运行并通过"
 
-## 附加检查（每次必做，不计入 feature AC 但影响总体判定）
-- [ ] `pnpm lint` 无错误
-- [ ] `pnpm typecheck` 无错误
-- [ ] `pnpm test` 全量通过（本 feature 的改动没有破坏其他模块）
-- [ ] 未修改本 feature 声明之外的公开契约（schema 字段 / API 路径 / 包导出）
-- [ ] 未在代码中写入任何密钥、明文连接串
-- [ ] `packages/*` 未直接 `import 'node:fs'` 等 Node 内置（ADR-3 约束）
+## 批次附加检查（影响总体判定）
+- [ ] 验收方在共同基线执行 `pnpm verify`，保留 lint、typecheck、test、边界及 strict 正反例各阶段的结果。涉及 Zod 时按 `AGENTS.md` §4 另查导出一致性。
+- [ ] 对照获批范围检查公开契约（schema 字段 / API 路径 / 包导出）、密钥和 ADR-3 的包边界。
+- [ ] 同一基线的全量检查原文可在一份报告的「附加检查」归档，其他报告引用其路径和小节。每条 AC 仍须单独执行其 `check` 并给出独立证据。
 
 ## 输出要求
-按「第二部分」的模板填写，保存到 `qa_reports/<feature_id>-round<N>.md`，并在回复中给出该文件路径 + 一段不超过 5 行的结论摘要。
+对本批每个 feature 按「第二部分」单独保存 `qa_reports/<feature_id>-round<N>.md`。回复列出全部报告路径和逐项判定，并指出影响其他 feature 的失败或阻塞。
 ```
 
 ---
@@ -71,7 +65,7 @@
 
 > 这是硬格式。五个必填字段一个都不能空；空字段视为报告无效，父 Agent 必须打回重做。
 
-```markdown
+````markdown
 # 验收报告 · <FEATURE_ID>
 
 ## 一、基本信息
@@ -83,7 +77,7 @@
 | 轮次 | round <N> |
 | **本期项目进展日期** | **<YYYY-MM-DD>**（本次验收所对应的项目进度日，如 T7 对应 2026-12-13） |
 | 报告生成时间 | <YYYY-MM-DD HH:mm> |
-| 代码基线 | <commit sha> |
+| 代码基线 | <与本批派工单相同的基线> |
 | 验收方 | <子 Agent 代号> |
 | 判定 | **PASS** / **FAIL** / **BLOCKED** |
 
@@ -121,7 +115,7 @@
 > 每步给出**完整命令**（含工作目录），不要写"运行测试"这种无法执行的描述。
 
 ```bash
-# 环境：Node 22 / pnpm 9 / Windows 11 或 Ubuntu 22.04
+# 环境：Node 22 / pnpm 11 / Windows 11 或 Ubuntu 22.04
 cd H:/ExamGraph
 pnpm install
 pnpm --filter @examgraph/docparse build
@@ -185,16 +179,13 @@ cd H:/ExamGraph && pnpm --filter @examgraph/docparse test -- pptx-order
 
 **判定**：FAIL（隐藏页未被跳过）
 
-## 七、附加检查
+## 七、批次附加检查
 
 | 检查项 | 结果 | 证据 |
 |--------|------|------|
-| pnpm lint | 通过 | 0 errors, 0 warnings |
-| pnpm typecheck | 通过 | 0 errors |
-| pnpm test 全量 | 通过 | 218 passed |
-| 未越界修改契约 | 通过 | `git diff --stat` 仅含 docparse 目录 |
-| 无密钥入库 | 通过 | 扫描结果为空 |
-| 包边界约束 | 失败 | `order.ts:3` 出现 `import fs from 'node:fs'` |
+| `pnpm verify` | <判定> | <本批完整输出及退出码，或同基线报告的路径和小节> |
+| 本 feature 的公开契约 | <判定> | <对照获批范围检查的结果> |
+| 无密钥入库 | <判定> | <命令及输出，凭据须脱敏> |
 
 ## 八、规格疑问（可选）
 
@@ -206,8 +197,8 @@ cd H:/ExamGraph && pnpm --filter @examgraph/docparse test -- pptx-order
 
 ## 九、结论摘要（不超过 5 行）
 
-<一段话，让不看全文的人也能知道：能不能进下一阶段、卡在哪、下一步谁做什么。>
-```
+<一段话说明判定、阻塞点和下一步动作。>
+````
 
 ---
 
@@ -230,7 +221,7 @@ cd H:/ExamGraph && pnpm --filter @examgraph/docparse test -- pptx-order
 | 代码有缺陷、输出不符预期 | FAIL |
 | 测试存在但断言与 AC 不对应 | FAIL |
 | 依赖服务未启动、密钥缺失、网络不通，且已尝试按 README 排除 | BLOCKED |
-| 前置 feature 未完成导致无法执行 | BLOCKED（须在报告中点名是哪个 feature） |
+| 缺少前置实现或产物，导致 `check` 无法执行 | BLOCKED（点名前置 feature 和缺少的产物）。同批前置实现已就绪时，按依赖顺序继续验收。 |
 | 需要人工凭据的 AC（双人标注独立性等）凭据缺失，或声明人就是开发 Agent | FAIL（不是 BLOCKED，见 §3.5） |
 | 验收方自己不确定 | FAIL，并在「规格疑问」写清不确定点 |
 
@@ -276,7 +267,9 @@ cd H:/ExamGraph && pnpm --filter @examgraph/docparse test -- pptx-order
 
 ## 第四部分 · 汇总规则（父 Agent 使用）
 
-### 4.1 单 feature 归档
+### 4.1 批次送验，逐 feature 归档
+
+父 Agent 按获批清单核对报告是否齐全，在 `INDEX.md` 中逐 feature 登记轮次和判定。所有 feature 均 PASS 且批次附加检查通过，方可提交并结束本轮。修复改动影响同批依赖方时，也要为依赖方追加报告。
 
 ```text
 qa_reports/
@@ -326,4 +319,4 @@ Gate 报告额外要求：
 
 ## 第五部分 · 一句话原则
 
-> **验收方的工作是让问题在开发前暴露，不是让报告好看。一份全是 PASS 但没有一行原始输出的报告，等于没验收。**
+> **验收方在整批提交前找出问题。每项 PASS 都要有可复现的证据。**

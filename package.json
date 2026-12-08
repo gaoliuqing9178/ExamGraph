@@ -17,7 +17,7 @@
     "bench:engine": "pnpm --filter @examgraph/engine bench",
     "check:boundaries": "tsx scripts/check-boundaries.ts",
     "check:strict": "tsx scripts/check-strict.ts",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:boundaries && pnpm check:strict",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:boundaries && pnpm check:strict && pnpm check:strict --negative",
     "fixtures:build": "tsx scripts/make-fixtures.ts",
     "verify:libreoffice": "tsx scripts/verify-libreoffice.ts",
     "verify:s3": "tsx scripts/verify-s3.ts",
@@ -26,6 +26,7 @@
     "db:generate": "pnpm --filter @examgraph/db generate",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:check": "tsx scripts/db-check.ts",
+    "db:partitions": "tsx scripts/db-partitions.ts",
     "db:reset": "tsx scripts/db-reset.ts",
     "track01:kappa": "tsx scripts/track01-kappa.ts"
   },

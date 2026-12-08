@@ -18,6 +18,7 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { loadEnv } from '../../../../scripts/lib/env.js';
+import { maintainEventPartitions } from '../../../../scripts/lib/event-partitions.js';
 
 const TEST_DB = 'examgraph_db01_test';
 const MIGRATIONS_FOLDER = fileURLToPath(new URL('../../drizzle', import.meta.url));
@@ -265,5 +266,38 @@ describe.skipIf(!reachable)('迁移到最终结构（集成，需 Postgres）', 
       SELECT tableoid::regclass::text AS part FROM learning_events WHERE node_id = 'n-part'
     `);
     expect(res.rows[0]?.['part']).toBe('learning_events_2026_12');
+  });
+
+  it('AC3 · 并发回填闰月时保留原事件，月界之后的行仍在 DEFAULT', async () => {
+    const conn = db!;
+    await conn.execute(sql`INSERT INTO users (id, email) VALUES ('u-roll', 'roll@example.test')`);
+    await conn.execute(sql`INSERT INTO courses (id, user_id, name, license, status)
+      VALUES ('c-roll', 'u-roll', '课程', '', 'ready')`);
+    await conn.execute(sql`INSERT INTO nodes
+      (id, course_id, chapter_id, title, node_type, difficulty, minutes, weight, evidence, terms)
+      VALUES ('n-roll', 'c-roll', 'ch', '节点', 'concept', 1, 5, '{}', '[]', '[]')`);
+    const inserted = await conn.execute(sql`INSERT INTO learning_events
+      (user_id, node_id, mode, action, seconds, at) VALUES
+      ('u-roll', 'n-roll', 'read', 'open', 0, '2028-02-01 00:00:00+08'),
+      ('u-roll', 'n-roll', 'read', 'view', 5, '2028-02-29 23:59:59.999999+08'),
+      ('u-roll', 'n-roll', 'read', 'view', 1, '2028-03-01 00:00:00+08')
+      RETURNING tableoid::regclass::text AS part`);
+    expect(inserted.rows.map((r) => r.part)).toEqual(Array(3).fill('learning_events_default'));
+
+    const events = sql`SELECT row_to_json(e)::text AS payload, tableoid::regclass::text AS part
+      FROM learning_events AS e WHERE node_id = 'n-roll' ORDER BY at`;
+    const before = await conn.execute(events);
+    await Promise.all([
+      maintainEventPartitions(conn, '2028-02'),
+      maintainEventPartitions(conn, '2028-02'),
+    ]);
+    await maintainEventPartitions(conn, '2028-02');
+    const after = await conn.execute(events);
+    expect(after.rows.map((r) => r.payload)).toEqual(before.rows.map((r) => r.payload));
+    expect(after.rows.map((r) => r.part)).toEqual([
+      'learning_events_2028_02',
+      'learning_events_2028_02',
+      'learning_events_default',
+    ]);
   });
 });

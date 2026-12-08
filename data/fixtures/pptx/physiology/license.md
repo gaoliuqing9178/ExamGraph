@@ -1,66 +1,28 @@
-# 许可与来源 · 生理学
+# 来源与许可 · 生理学
 
-- **文件**：`practical-physiology-ch5-8.pdf`（PDF；108 页 / 3,486,273 字节 / 51 幅插图，明细见 `../manifest.json`）
-- **课程**：生理学 —— Albert F. Blaisdell《A Practical Physiology: A Text-Book for Higher Schools》
-  **第 V–VIII 章**（Food and Drink / Digestion / The Blood and Its Circulation / Respiration）
-- **来源**：Project Gutenberg 电子书 #10453
-- **来源链接**：<https://www.gutenberg.org/ebooks/10453>（按 Gutenberg ToU 要求链**落地页**，不深链具体文件；本仓库自托管副本）
-- **作者 / 署名**：Albert F. Blaisdell, M.D.（1847–1927）
-- **许可**：**Public Domain** —— Gutenberg 页面元数据 `dc.rights` = `"Public domain in the USA."`；
-  前言署 "Boston, August, 1897"（1897 年出版）；作者 1927 年去世，「生命 + 70 年」辖区自 1998 年起进入公有领域，
-  中国「生命 + 50 年」亦已满足
-- **改动**：**切片 + 格式转换** —— 从 Gutenberg 的 HTML 包（`pg10453-h.zip`）按章节锚点 `<a id="ch05">` … `<a id="ch09">`
-  切出第 V–VIII 章（止于第 IX 章之前），切片与 `images/` 同目录后用**无头 Chrome**（`--headless=new --print-to-pdf`；
-  PDF `Producer` 为 `Skia/PDF m158`）打印为 PDF；文字内容未改写
-- **入库日期**：2026-12-08
-- **用途**：ExamGraph TRACK-01 评测样本（本地解析 / 验收测试）
+- **课件** `phyl142l-heart-circulation.pptx`（*PHYL 142L | Heart and circulation*）
+- **课程来源** [University of Hawaiʻi OER Pressbooks · *Anatomy and Physiology 2 Lab Manual*](https://pressbooks.oer.hawaii.edu/anatomyandphysiology2lab/)。参考 Sheryl Shook 的 [*Chapter 3. Cardiovascular Anatomy*](https://pressbooks.oer.hawaii.edu/anatomyandphysiology2lab/chapter/chapter-3-cardiovascular-anatomy/)（© 2019），以及 Marissa Sumida 的 [*PHYL 142L Study Guide*](https://pressbooks.oer.hawaii.edu/anatomyandphysiology2lab/front-matter/phyl-142l-study-guide/)、*Heart Structures List* 和 *Circulatory System Structures List*（后二者见第 3 章末尾署名）。上述章文与清单采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。仅参考心脏模型、循环系统模型复习范围及第 3 章的解剖结构术语。教材的其他图、实验与解剖操作材料均未使用。
+- **改编说明** ExamGraph 独立制作的英文复习节选。保留课程编号、教材标题及章名，按复习顺序选图排版，新增心脏结构、血流、心动周期和正常传导的解释及逐图自检备注。原始 PNG 等比缩放显示，未裁切、重绘或调色。这不是学校发布的原始幻灯片。
+- **许可** 课程节选、ExamGraph 新增内容及下表图版均采用 [CC BY 4.0 国际](https://creativecommons.org/licenses/by/4.0/)。Servier 网站的文字、标识及网站其他内容未纳入课件。图版适用 [Servier Medical Art 的图像许可](https://smart.servier.com/terms-of-use/)。该许可允许复制、改编和再分发（含商业使用），未限制平台 AI 摄取、解析或图注生成。分发图版或改编内容时应保留署名与许可链接并注明改动。
+- **入库日期** 2026-12-08
 
-## 公有领域声明
+## 逐图署名与核对
 
-```text
-"A Practical Physiology: A Text-Book for Higher Schools" by Albert F. Blaisdell
-(1847-1927), originally published 1897. Public domain in the United States
-(published before 1929) and in life+70 jurisdictions (author died 1927); also
-public domain in China (life + 50 years).
+以下所有图版均由 **Servier Medical Art** 提供，适用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。对应页的图片替代文本及备注保留来源。表中的页码为演示显示顺序。
 
-Source: Project Gutenberg eBook #10453 (https://www.gutenberg.org/ebooks/10453).
-Changes made: chapters V-VIII were sliced out of the Project Gutenberg HTML and
-printed to PDF with headless Chrome (Chromium --print-to-pdf); no textual
-modification.
-```
+| 页码 | 图版及权利方页面 | 原始 PNG | SHA-256 |
+| --- | --- | --- | --- |
+| 1、3 | [Heart](https://smart.servier.com/smart_image/heart/) | [coeur.png](https://smart.servier.com/wp-content/uploads/2016/10/coeur.png) | `81dd8bf54c02b3d160de0db89a7e52de44238265d158225f7b95e524634c7622` |
+| 5 | [Heart sections](https://smart.servier.com/smart_image/heart-sections/) | [coupe_coeur1.png](https://smart.servier.com/wp-content/uploads/2016/10/coupe_coeur1.png) | `c7e8477933cc51f90e26d221287b484c76688a8987deb5dc8c3e6b186251fe37` |
+| 7 | [Aorta](https://smart.servier.com/smart_image/aorta-anatomical-diagram/) | [aorte2.png](https://smart.servier.com/wp-content/uploads/2016/10/aorte2.png) | `db333eaffbfd721cfcfe776720748c049cfb3768f7db6e222a3ed438dd55939b` |
+| 8 | [Heart vascularization](https://smart.servier.com/smart_image/heart-vascularization/) | [Coeur_vascularisation.png](https://smart.servier.com/wp-content/uploads/2016/10/Coeur_vascularisation.png) | `ae010f40d4cecd1524f4f517218f8109d55207471e5135808d6772abc9f7df45` |
+| 10 | [The cardiac cycle](https://smart.servier.com/smart_image/the-cardiac-cycle/) | [coeur_02.png](https://smart.servier.com/wp-content/uploads/2016/10/coeur_02.png) | `aa93c978d10bafffee9e1fd42448f292ff7b6b3f7b0f4e6939fc6d01eb4ae043` |
+| 12 | [Heart conduction](https://smart.servier.com/smart_image/heart-conduction/) | [coeur_13.png](https://smart.servier.com/wp-content/uploads/2016/10/coeur_13.png) | `a3a34aee5a77a0db32cb6c7927ea3f17839a40ab9b8864ff6b3f45e31df5480a` |
 
-## 生成式 AI 条款核查（round 1 的 FAIL 项，此处逐条留证）
+## 取得与转换方法
 
-round 1 验收失败的直接原因是 OpenStax 样本含「不得用于训练大语言模型 / 不得被生成式 AI 产品摄取」条款。
-本样本的核查结果：
+1. 在新建空目录中用 `curl -fL -o <文件名> <原始 PNG 链接>` 逐一下载上表六图，并核对 SHA-256。也可按显示页的图片关系从交付 PPTX 的 `ppt/media/` 提取，容器中的六份 PNG 与上游下载内容逐字节一致。
+2. 本次使用 Python 3.13、`python-pptx 1.0.2` 与 Pillow。新建 16:9 演示文稿（13⅓ × 7½ 英寸）。选用白底空白布局，按上表把原图插入第 3、5、7、8、10、12 页。使用原像素尺寸计算比例，居中等比放入宽 10.30 英寸、高 6.90 英寸的区域。图页仅放一个嵌入图片对象，讲解与署名写入备注，占位符或可见文字均不添加到图页。第 1 页复用外观心脏图。
+3. 第 2、4、6、9、11 页分别放置可编辑的解剖结构、肺循环与体循环、主动脉与冠脉、心动周期、电传导复习文本。第 13 页汇总来源与许可。对应原文和逐页讲稿可以用 `python-pptx` 读取交付物各页形状的 `text` 和 `notes_slide.notes_text_frame.text`，便于复做或替换图版。
 
-1. Gutenberg 页面元数据只有 `dc.rights = "Public domain in the USA."`，**无附加素材分层许可**（不像 OpenStax 把图片单列为 CC BY-NC-SA）。
-2. 对随包下载的 HTML（含完整 Project Gutenberg License 全文）做关键词扫描：
-   `machine learning` / `artificial intelligence` / `generative` / `large language` / `training of` / `noncommercial`
-   **命中数全部为 0**。
-3. PG License 中唯一的限制是**不得滥用 Project Gutenberg 商标**（`Project Gutenberg™` 为注册商标），
-   与内容使用无关；本仓库不把样本标称为 Gutenberg 官方发行物。
-
-## 与 §9.4 的形态偏差（须在验收报告中确认）
-
-§9.4 期望生理学是「PPTX，大量截图与解剖图」，验证目的是「纯图片页的 VLM 图注质量」。本样本是 **1897 年公有领域英文教科书的 PDF**：
-
-- ✅ 可满足：**插图密度高** —— 108 页含 51 幅插图（实验装置图、食物成分图表等），
-  已用 `pdftoppm` 渲染第 7 页（`Fig. 45.—Graphic Chart of the Composition of Food Materials.`）肉眼核验，**非破图占位**；
-  可支撑「图片块抽取 + VLM 图注」的验证目的。
-- ❌ 缺失：**PPTX 形态**；插图为 19 世纪木刻/线图风格，与现代解剖截图的视觉特征差异较大（VLM 图注难度分布不同）；
-  也没有真正的「纯图片页」（每页都带正文）。
-- 原因：调研未找到许可达标的生理学**课件**（OpenStax《Anatomy and Physiology》2e 为 CC BY-NC-SA 不可用，
-  1e 虽有 CC BY 4.0 但带 AI 摄取禁令；其余公开源在本机网络不可达）。
-
-## 已知风险与备注
-
-1. **出版者未本地核验**：Gutenberg 的 HTML 未保留版权页出版者信息，故本文件不写出版者（不引用未核验的二手说法）。
-2. **Gutenberg 站点 ToU 限制的是「访问」而非「内容」**：站点声明面向人类用户，自动化批量抓取可能被封 IP。
-   本项目只下载一次并自托管副本，不在 CI 中联网抓取。
-3. 整书超出 TRACK-01 的 ≤5 MB 约束，故按章切片：整书 HTML→PDF 实测 **386 页 / 10,476,135 B**
-   （注意口径：这是本项目自行打印出的整书 PDF 大小；Gutenberg 页面列出的 HTML zip 为 6.0 MB，两者不是同一口径）；
-   **必须先切 HTML 再打印**——
-   若先整书转 PDF 再用 poppler 抽页，体积会异常膨胀（微观经济学样本实测抽 92 页膨胀到 45.6 MB）。
-4. 转换后的 PDF 保留了 Gutenberg HTML 的页眉页脚与插图编号（`Fig. NN`），便于来源可追溯。
-5. 本文件不构成法律意见。
+交付 PPTX 共 13 页、910,740 字节，SHA-256 为 `4178a4fd9bb68375b667ffac5597aeb6503df4155985960b75f6356a711d240e`。含 7 处幻灯片图片引用、6 个独立 PNG 和 13 个有实质讲稿的备注页。第 **3、5、7、8、10、12** 页均为可见图像且没有文本框，各自附有不在投影片上显示的看图提示与来源。其余 7 页有可提取的英文文本。§9.4 的纯图页需求由正常人体解剖插画和生理示意图覆盖，图像风格限于图谱插画，没有临床照片或课件截图。

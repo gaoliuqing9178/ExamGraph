@@ -1,60 +1,35 @@
 # 许可与来源 · 微观经济学
 
-- **文件**：`principles-of-economics-ch4-19.pdf`（PDF；92 页 / 1,615,975 字节 / 6 幅插图，明细见 `../manifest.json`）
-- **课程**：微观经济学 —— Frank A. Fetter《The Principles of Economics, with Applications to Practical Problems》**第 4–19 章**
-- **来源**：Project Gutenberg 电子书 #40077
-- **来源链接**：<https://www.gutenberg.org/ebooks/40077>（按 Gutenberg ToU 要求链**落地页**，不深链具体文件；本仓库自托管副本）
-- **作者 / 署名**：Frank A. Fetter（1863–1949）
-- **许可**：**Public Domain** —— Gutenberg 页面元数据 `dc.rights` = `"Public domain in the USA."`；
-  原书 1904 年由 The Century Co. 出版（版权页 "Copyright, 1904, by The Century Co."）；作者 1949 年去世，
-  「生命 + 70 年」辖区自 2020 年起进入公有领域，中国「生命 + 50 年」亦已满足
-- **改动**：**切片 + 格式转换** —— 从 Gutenberg 的 HTML 包（`pg40077-h.zip`）按 `<h2>CHAPTER N</h2>` 切出第 4–19 章
-  （整书 HTML 含 `CHAPTER I` 与 `CHAPTER 2`–`CHAPTER 57` 共 57 章，切片止于第 19 章），切片与 `images/` 同目录后用**无头 Chrome**（`--headless=new --print-to-pdf`；
-  PDF `Producer` 为 `Skia/PDF m158`）打印为 PDF；文字内容未改写
-- **入库日期**：2026-12-08
-- **用途**：ExamGraph TRACK-01 评测样本（本地解析 / 验收测试）
+`friberg-supply-and-demand.pptx` 是英文课程节选，采用 Richard Friberg（Stockholm School of Economics）的《Microeconomics: An Open Introduction》第 2 章 “Supply and demand”（Routledge，第 1 版，印刷页 8–29）。来源标识为 `routledge-friberg-9781003623854-2`。出版社网页记载 2025 年首次上线，开放版版权页标记 “First published 2026” 和 “© 2026 Richard Friberg”。
 
-## 公有领域声明
+- [出版社第 2 章（DOI 10.4324/9781003623854-2）](https://doi.org/10.4324/9781003623854-2) · [出版社正式开放版全书](https://doi.org/10.4324/9781003623854) · [出版社提交的章节许可元数据](https://api.crossref.org/works/10.4324/9781003623854-2)
+- [出版社第 2 章 PDF（实际使用的输入）](https://api.taylorfrancis.com/content/chapters/oa-mono/download?identifierName=doi&identifierValue=10.4324%2F9781003623854-2&type=chapterpdf) · [含版权页的出版社开放预览 PDF](https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.4324%2F9781003623854&type=googlepdf)
 
-```text
-"The Principles of Economics, with Applications to Practical Problems" by
-Frank A. Fetter (1863-1949), originally published 1904 by The Century Co.
-Public domain in the United States (published before 1929) and in life+70
-jurisdictions (author died 1949); also public domain in China (life + 50 years).
+## 署名、许可与使用范围
 
-Source: Project Gutenberg eBook #40077 (https://www.gutenberg.org/ebooks/40077).
-Changes made: chapters 4-19 were sliced out of the Project Gutenberg HTML and
-printed to PDF with headless Chrome (Chromium --print-to-pdf); no textual
-modification.
-```
+> Richard Friberg, *Microeconomics: An Open Introduction*, Chapter 2, “Supply and demand,” Routledge, © 2026 Richard Friberg. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted by ExamGraph. Original figures were cropped from the published chapter and rearranged. Slide headings, explanations, and speaker notes were added by ExamGraph.
 
-## 生成式 AI 条款核查（round 1 的 FAIL 项，此处逐条留证）
+开放版版权页原文为 “The Open Access version of this book, available at www.taylorfrancis.com, has been made available under a Creative Commons Attribution (CC-BY) 4.0 International license.” 同页明确将第三方材料排除，除非其署名行另有授权。章节元数据也对正式出版版标注 CC BY 4.0。逐图核对了原版图题及相邻图注，入选的 16 幅供需模型图没有标出其他权利人或第三方图源。图 2.11、2.12、2.13、2.16 图注附教学视频链接，PPTX 只收录书中的图版，没有收录视频。节选排除了 Illustration 2.1（Pexels / Mark Dalton）、图 2.1 和图 2.14（带外部数据来源的行情图），也未使用封面和外部媒体。
 
-round 1 验收失败的直接原因是 OpenStax 样本含「不得用于训练大语言模型 / 不得被生成式 AI 产品摄取」条款。
-本样本的核查结果：
+[CC BY 4.0 法律文本](https://creativecommons.org/licenses/by/4.0/legalcode.en)允许按署名和改动标注条件复制、再分发和改编，无 NC、SA、ND 或额外的 AI 使用限制。该节选可按这些条件进行平台 LLM/VLM 的文本、图片输入和分析。分发时保留版权、来源、许可和改动说明。幻灯片页脚保留版权和许可链接，图注链接到原章节，备注列有原书页码、图号和改编声明。
 
-1. Gutenberg 页面元数据只有 `dc.rights = "Public domain in the USA."`，**无附加素材分层许可**（不像 OpenStax 把图片单列为 CC BY-NC-SA）。
-2. 对随包下载的 HTML（含完整 Project Gutenberg License 全文）做关键词扫描：
-   `machine learning` / `artificial intelligence` / `generative` / `large language` / `training of` / `noncommercial`
-   **命中数全部为 0**。
-3. PG License 中唯一的限制是**不得滥用 Project Gutenberg 商标**（`Project Gutenberg™` 为注册商标），
-   与内容使用无关；本仓库不把样本标称为 Gutenberg 官方发行物。
+## 页码对照
 
-## 与 §9.4 的形态偏差（须在验收报告中确认）
+| PPTX 页 | 原书图号及印刷页 | 内容 |
+| --- | --- | --- |
+| 1–2 | 2.2、2.3（11–12） | 草莓需求曲线及自身价格变化引起的沿曲线移动 |
+| 3 | 2.4、2.5（13） | `compare`：收入上升时正常品与劣等品的需求曲线向相反方向移动 |
+| 4 | 2.6、2.7（14–15） | `compare`：替代品与互补品自身价格上升时，对草莓需求的相反影响 |
+| 5–7 | 2.8、2.9、2.10（17–19） | 需求曲线的形状、草莓供给曲线、投入品涨价导致供给曲线向内移 |
+| 8–9 | 2.11、2.12、2.13（20–21） | 草莓市场均衡（€6、4 升）。`compare`：低于均衡的短缺与高于均衡的过剩 |
+| 10–11 | 2.15、2.16（25） | `compare`：钯市场仅需求外移，与需求外移叠加供给内移。第二种情况中均衡数量的变化方向取决于两种位移的大小 |
+| 12 | 2.17、2.18（26–27） | `compare`：供给曲线陡峭或平坦时，需求外移对均衡价格和数量的不同影响 |
 
-§9.4 期望微观经济学是「PPTX，图表多（供需曲线）」。本样本是 **1904 年公有领域英文教科书的 PDF**：
+## 取得、转换与复核
 
-- ✅ 可满足：确实含供需曲线图 —— 例如第 10 页（印刷页 `[Pg 36]`）为「Buyers' Demand Curve / Sellers' Supply Curve」坐标图，
-  已用 `pdftoppm` 渲染肉眼核验，**非破图占位**；可支撑「图表类课件能否生成 `compare`」这一验证目的。
-- ❌ 缺失：**PPTX 形态**；插图总量仅 6 幅（92 页），远少于现代课件的「图表多」。
-- 原因：调研未找到许可达标且可下载的微观经济学**课件**（OpenStax 两版分别因 AI 摄取禁令与 CC BY-NC-SA 图片被排除；
-  Marshall《Principles of Economics》不在 Gutenberg；archive.org / HathiTrust / Wikimedia Commons 在本机网络不可达）。
+1. 下载上面的章节 PDF 到独立的新空目录。记录的原件为 22 个 PDF 页和 5,203,459 bytes，SHA-256 为 `c5c8db5a34c352518857b72e3f082c1ca8f932d6209ba36fdf9dd3ffa1d619ee`。原书印刷页 8 是 PDF 第 1 页，故按“印刷页 − 7”获取 PDF 页码。
+2. 用 PyMuPDF 1.27.2.3 的 `page.get_image_info()` 获取图片边界。每页按边界的 `y0` 从小到大对应上表图号。对每个 `info['bbox']` 调用 `page.get_pixmap(matrix=fitz.Matrix(4, 4), clip=fitz.Rect(info['bbox']), alpha=False, annots=False)`，输出 PNG 到另一个新空目录。只导出对应图框，保留曲线、坐标与图内原标注。由可信目录用 `python -I` 读取下载文件。
+3. 用 python-pptx 1.0.2 新建 16:9 幻灯片，按上表页序插入 PNG，第 3、4、9、12 页并排放两幅图，其他页各放一幅。标题、图注、解说为原生可选中文字，发言稿写入 notes body 占位符。对应讲解、逐图引用和顺序可从交付件用 `slide_text.py` 提取。此方法可复现所选素材及结构，重新封包的 ZIP 时间戳可能改变二进制散列。
+4. 交付件 SHA-256 为 `73f36e7e091b5675b4e0dd00463bece5db783dd86e9d571e77ba568d4fd4c706`。文件为 1,645,854 bytes。`ppt/presentation.xml` 的 `p:sldId` 共 12 个。`ppt/slides/slideN.xml` 内 `a:blip` 逐页为 `1, 1, 2, 2, 1, 1, 1, 1, 2, 1, 1, 2`，合计 16。`ppt/media` 有 16 个 PNG。`ppt/notesSlides/notesSlideN.xml` 有 12 个实际包条目，12 个均有实质讲稿。全部 12 页均有 `<a:t>` 可选文字。
 
-## 已知风险与备注
-
-1. **PD 的地域性**：Fetter 1949 年去世，在「生命 + 80 / 100 年」辖区（墨西哥、哥伦比亚等）可能仍受保护；
-   美国、欧盟、中国均已进入公有领域。若对外分发，请按目标法域复核。
-2. **Gutenberg 站点 ToU 限制的是「访问」而非「内容」**：站点声明面向人类用户，自动化批量抓取可能被封 IP。
-   本项目只下载一次并自托管副本，不在 CI 中联网抓取。
-3. 转换后的 PDF 保留了 Gutenberg HTML 的页眉页脚与 `[Pg NN]` 印刷页锚点，便于来源可追溯。
-4. 本文件不构成法律意见。
+剩余差异为英文单章节选，PPTX 由原书图版和新增解说编排而成。图版内部文字保留在图片中，无法作为 PPTX 原生文本提取。图中的供需曲线是出版教材用于比较静态分析的模型图，行情数据属于本节选排除的材料。

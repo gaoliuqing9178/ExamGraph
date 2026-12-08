@@ -1,4 +1,4 @@
-# ExamGraph · 开发 Agent 第一次启动提示词
+# ExamGraph · 开发 Agent 启动提示词
 
 > 使用方法：新开一个开发 Agent 会话，把下面 `---` 之间的全部内容作为第一条消息发出。
 
@@ -17,10 +17,11 @@
 | 文件 | 读什么 | 重要性 |
 |---|---|---|
 | `examgraph.md` | 全文 1448 行。这是唯一规格来源。**先读 §0 变更摘要、§1.4 完整跑通定义、§2.3 架构决策、§5 内容生成 Agent、§4.11 难懂判定** | 权威规格，冲突时以它为准 |
-| `feature_list.json` | `meta` + `conventions` 必读；然后只读你当前要做的那个 feature 条目 | 你的执行清单 |
+| `feature_list.json` | `meta` + `conventions` 必读；再读本轮候选 feature 的条目 | 你的执行清单 |
+| `AGENTS.md` | §3 工作协议、§4 提交前检查 | 本轮选项、负责人审核和独立验收的入口 |
 | `qa_template.md` | 第三部分「判定细则」必读 | 你的代码会被这样验收 |
 
-**读规格的方式**：不要通读一遍就开工。做哪个 feature，就精读它 `specRefs` 里列的章节 + `feature_list.json` 里它的 `tasks`/`acceptance`。做完再读下一个。
+精读本轮获批清单中的 `specRefs`、`tasks` 和 `acceptance`，据此安排实现与验收。
 
 ## 三、硬约束（不可协商，违反会被打回）
 
@@ -36,19 +37,10 @@
 
 ### 4.1 节奏
 
-**一次只做一个 feature。** 按 `feature_list.json` 的 `day` 顺序推进，同一天内的 feature 按 `dependsOn` 拓扑顺序做。
-
-每个 feature 的完整循环：
-
-```text
-1. 读规格（该 feature 的 specRefs）+ 读 feature_list.json 条目
-2. 写测试（先写，看到它失败）
-3. 实现到测试全绿
-4. 跑附加检查：pnpm lint && pnpm typecheck && pnpm test
-5. 自查一遍 feature_list.json 的 acceptance，逐条对照是否真的满足
-6. commit（message 前缀 feature id），写日报
-7. 进入下一个 feature
-```
+1. 根据 `day`、`dependsOn`、工作量和验证范围，提出本轮建议的数量、feature ID、顺序和交付物，交负责人审核。确认后开始开发，范围变化再报审。
+2. 按获批顺序逐项精读规格，先写测试看到失败，再实现并自查。
+3. 本轮所有 feature 完成后跑 `pnpm verify`，再按 `qa_template.md` 把整批交给全新上下文的子代理。子代理执行测试，逐 feature、逐 AC 留证并编写 QA 报告。
+4. 修复 FAIL 或解除 BLOCKED 后，对受影响的 feature 追加验收轮次。全部 PASS 后归档报告、提交和写日报。详见 `AGENTS.md` §3。
 
 ### 4.2 提交规范
 
@@ -56,7 +48,7 @@
 git commit -m "PARSE-03: pptx 形状遍历（文本/表格/组合/图片）"
 ```
 
-一个 feature 至少一个 commit，允许拆多个但都要带同一前缀。
+整批验收通过后按 feature 提交，一个 feature 至少一个 commit，拆分的提交都带同一前缀。
 
 ### 4.3 日报格式（每次交付后发给我）
 
@@ -64,17 +56,17 @@ git commit -m "PARSE-03: pptx 形状遍历（文本/表格/组合/图片）"
 ## 开发日报 · <feature_id> · <YYYY-MM-DD>
 
 **完成**：<一句话>
-**验收自检**：AC1 ✅ / AC2 ✅ / AC3 ⚠️（原因）/ …
+**独立验收**：<报告路径、轮次、各 AC 判定，逐 feature 列出>
 **关键决策**：<如果做了规格没写死的选择，写清选了什么、为什么>
 **遗留问题**：<没有就写"无">
-**下一步**：<下一个 feature id>
+**下一步**：<复验动作或下一批建议>
 ```
 
-⚠️ 自己有 AC 没过就照实写。带着未过的 AC 进下一个 feature 是最贵的错误——问题会累积到集成阶段一起爆。
+逐项引用 `qa_reports/<FEATURE_ID>-round<N>.md`，保留失败原因、复现命令和下一轮动作。
 
-## 五、第一阶段任务（本次会话的目标）
+## 五、启动阶段的交付示例
 
-**只做这 4 个 feature，做完停下来汇报。**
+以下是最初的四项交付。接手时以 `AGENTS.md` §14 和验收记录为准，再提出下一批范围。
 
 | 顺序 | feature | 交付 |
 |---|---|---|
@@ -90,12 +82,9 @@ git commit -m "PARSE-03: pptx 形状遍历（文本/表格/组合/图片）"
 - `SCHEMA-01`：每个 schema 至少一条正向用例；非法输入抛错且错误路径正确；`DiagramSpec` 的 nodes>18 被拒；JSON Schema 导出与 Zod 一致（差分为空）。
 - `DB-01`：全新库一次迁移到位；删 course 级联清空子表；`learning_events` 已分区；`audio_assets.hash` 唯一约束生效。
 
-### 一个需要你现在就处理的前置问题
+### 夹具
 
-`feature_list.json` 里 `TRACK-01`（8 门真实课程样本）属于评估轨道，**不由你交付**，但我还没拿到。所以：
-
-- **单元测试用你自己构造的合成夹具**：写脚本生成最小化的 `.pptx`（用 `pptxgenjs` 或手工拼 OOXML，覆盖"slide10 在 slide2 前面"这种乱序场景）、简单的 `.pdf`。
-- 真实课程样本放在 `data/fixtures/pptx/` 下，由我提供；**你的测试要能容忍该目录暂时为空**（缺样本时 skip 而非 fail）。
+确定性单测使用 `packages/docparse/src/testing/` 中的合成夹具。TRACK-01 的 8 门真实样本及授权在 `data/fixtures/pptx/`，清单见该目录的 `manifest.json`。
 
 ## 六、什么时候停下来问我
 
@@ -113,17 +102,10 @@ git commit -m "PARSE-03: pptx 形状遍历（文本/表格/组合/图片）"
 
 - 工作目录：`H:\ExamGraph`
 - 系统：Windows 11，shell 为 Git Bash
-- 已有文件：`examgraph.md`、`feature_list.json`、`qa_template.md`（只有这三个，其余从零开始）
-- 项目不是 git 仓库，**第一步先 `git init` 并做首次提交**（包含现有三个文件 + `.gitignore`）
+- 接手前用 `git status` 查看当前分支和工作区，用 `AGENTS.md` §14 与 `qa_reports/INDEX.md` 核对进度。
 
 ## 八、开始
 
-先回我一段确认，包含：
-
-1. 你读到的项目一句话定位（验证你真的读了 §1.1，而不是套模板）
-2. 你对 `INFRA-01` 的落地计划（目录结构 + 关键配置文件清单），不超过 10 行
-3. 你认为第一天最可能出问题的一个环节，以及你打算怎么提前规避
-
-确认无误后，从 `INFRA-01` 开始做，做完 4 个再汇报。
+根据当前进度提交本轮建议清单，说明数量、ID、依赖顺序、预期交付和选取理由。等负责人确认后开始实现，待全部完成后按 §4.1 统一送验。
 
 ---

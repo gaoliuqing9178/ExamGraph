@@ -1,0 +1,3 @@
+# /etc/cron.d/examgraph-partitions  (部署步骤见 docs/handoff.md §七)
+PATH=/usr/local/bin:/usr/bin:/bin
+17 3 * * * examgraph cd /srv/examgraph && pnpm db:partitions
