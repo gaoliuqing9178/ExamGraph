@@ -306,13 +306,17 @@ docker compose ps         # 应看到 3 个 healthy
 
 `packages/db` 的 5 条集成用例需要 Postgres；连不上时 skip（不是 fail）。
 
-## 12. 合成夹具（TRACK-01 真实样本未到位）
+## 12. 合成夹具与真实样本（TRACK-01 样本已到位）
 
 `packages/docparse/src/testing/pptx-builder.ts` 是**纯函数**，只依赖 fflate，输出字节确定（固定 mtime）。
 
 6 个夹具：`minimal` / `out-of-order`（slide10 在 slide2 前）/ `mixed-shapes` / `notes-heavy` / `empty-slide` / `cjk-fonts`。
 
-真实样本应放 `data/fixtures/pptx/`（由负责人提供）。**测试要能容忍该目录为空 —— 缺样本时 skip 而非 fail。**
+**真实样本（TRACK-01）**：`data/fixtures/pptx/<slug>/` 下 8 门课各一份课件 + `license.md`，
+清单在 `data/fixtures/pptx/manifest.json`；守卫 `scripts/track01-manifest.test.ts`（27 条）会校验文件存在、
+字节数一致、≤5 MB、OCR 降级样本唯一。**改动样本或 manifest 时必须同步**。
+
+**测试要能容忍真实样本目录为空 —— 缺样本时 skip 而非 fail。** 合成夹具继续用于确定性单测。
 
 ## 13. 常见陷阱速查
 

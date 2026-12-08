@@ -1,0 +1,151 @@
+{
+  "feature": "TRACK-01",
+  "acceptance": "AC5",
+  "annotator": "B",
+  "annotatorRole": "负责人（独立标注，填于 docs/annotation-guide.md 附录 A 的「标注者 B」列）",
+  "material": "data/fixtures/pptx/linear-algebra/notes.pdf",
+  "chapter": "第二章 矩阵（笔记 P8–P19）",
+  "guide": "docs/annotation-guide.md",
+  "labels": [
+    {
+      "id": 1,
+      "target": "零矩阵",
+      "prerequisite": "矩阵的定义",
+      "label": "related",
+      "reason": "零矩阵是矩阵的特例，检查元素是否全为 0 即可识别。"
+    },
+    {
+      "id": 2,
+      "target": "n 阶方阵",
+      "prerequisite": "矩阵的定义",
+      "label": "related",
+      "reason": "n 阶方阵只是按形状划出的特例，行数和列数都等于 n 即可。"
+    },
+    {
+      "id": 3,
+      "target": "单位阵",
+      "prerequisite": "n 阶方阵",
+      "label": "related",
+      "reason": "单位阵是主对角线全为 1、其余元素全为 0 的特殊方阵。"
+    },
+    {
+      "id": 4,
+      "target": "矩阵的数乘",
+      "prerequisite": "矩阵的加法",
+      "label": "soft",
+      "reason": "加法的逐元素思路有助于理解数乘，但数乘只将每个元素乘以标量，不做矩阵加法。"
+    },
+    {
+      "id": 5,
+      "target": "矩阵的乘法",
+      "prerequisite": "矩阵的定义",
+      "label": "hard",
+      "reason": "判断能否相乘、计算乘积元素，都需要用到矩阵的行列结构。"
+    },
+    {
+      "id": 6,
+      "target": "矩阵可交换",
+      "prerequisite": "矩阵的乘法",
+      "label": "hard",
+      "reason": "判断两个给定矩阵是否可交换，要用矩阵乘法比较 AB 与 BA。"
+    },
+    {
+      "id": 7,
+      "target": "方阵的幂",
+      "prerequisite": "矩阵的乘法",
+      "label": "hard",
+      "reason": "方阵的高次幂由同一方阵反复相乘得到，求值需要矩阵乘法。"
+    },
+    {
+      "id": 8,
+      "target": "与单位阵相乘的性质（AE = EA = A）",
+      "prerequisite": "单位阵",
+      "label": "hard",
+      "reason": "单位阵对角线上为 1、其余位置为 0，使乘积求和只保留原矩阵的对应元素。"
+    },
+    {
+      "id": 9,
+      "target": "矩阵的转置",
+      "prerequisite": "矩阵的乘法",
+      "label": "soft",
+      "reason": "乘积的转置性质把两种运算联系起来，但求单个矩阵的转置只需互换行列。"
+    },
+    {
+      "id": 10,
+      "target": "对称矩阵（Aᵀ = A）",
+      "prerequisite": "矩阵的转置",
+      "label": "hard",
+      "reason": "按 Aᵀ = A 判定对称性，需要比较矩阵和它的转置。"
+    },
+    {
+      "id": 11,
+      "target": "反对称矩阵",
+      "prerequisite": "矩阵的转置",
+      "label": "hard",
+      "reason": "按 Aᵀ = −A 判定反对称性，需要比较矩阵的转置和它的负矩阵。"
+    },
+    {
+      "id": 12,
+      "target": "分块矩阵的乘法",
+      "prerequisite": "矩阵的乘法",
+      "label": "hard",
+      "reason": "结果的每个子块由若干对子块相乘再相加得到，子块之间仍用普通矩阵乘法。"
+    },
+    {
+      "id": 13,
+      "target": "分块矩阵的转置",
+      "prerequisite": "矩阵的转置",
+      "label": "hard",
+      "reason": "分块转置既要交换子块的行列位置，也要对每个子块做普通转置。"
+    },
+    {
+      "id": 14,
+      "target": "方阵的行列式",
+      "prerequisite": "n 阶方阵",
+      "label": "hard",
+      "reason": "行列式只对方阵定义，须先确认行数和列数相等才能求值。"
+    },
+    {
+      "id": 15,
+      "target": "伴随矩阵",
+      "prerequisite": "行列式按行展开（第一章）",
+      "label": "soft",
+      "reason": "按行展开可帮助计算代数余子式中的行列式，但也可用消元等方法，不必按行展开。"
+    },
+    {
+      "id": 16,
+      "target": "伴随矩阵",
+      "prerequisite": "方阵的行列式",
+      "label": "hard",
+      "reason": "构造伴随矩阵需要求代数余子式，而每个余子式都要对删去指定行、列后的方阵求行列式。"
+    },
+    {
+      "id": 17,
+      "target": "用伴随矩阵求逆矩阵",
+      "prerequisite": "伴随矩阵",
+      "label": "hard",
+      "reason": "当 det(A) ≠ 0 时，求逆公式 A⁻¹ = adj(A)/det(A) 直接用到伴随矩阵。"
+    },
+    {
+      "id": 18,
+      "target": "逆矩阵的定义（AB = BA = E）",
+      "prerequisite": "矩阵的乘法",
+      "label": "hard",
+      "reason": "验证 B 是否为 A 的逆矩阵，要用矩阵乘法检验 AB = BA = E。"
+    },
+    {
+      "id": 19,
+      "target": "初等方阵",
+      "prerequisite": "初等变换",
+      "label": "hard",
+      "reason": "初等方阵由单位阵经一次初等行或列变换得到，构造时需要执行该变换。"
+    },
+    {
+      "id": 20,
+      "target": "对角形矩阵",
+      "prerequisite": "数量矩阵",
+      "label": "related",
+      "reason": "数量矩阵是主对角线元素全相等的特殊对角形矩阵，而一般对角形矩阵不要求它们相等。"
+    }
+  ]
+}

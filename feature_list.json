@@ -180,7 +180,8 @@
         { "id": "AC1", "criterion": "8 份样本与授权文件齐备", "check": "ls data/fixtures/pptx/*/", "evidence": "每目录含课件文件与 license.md" },
         { "id": "AC2", "criterion": "每份样本 ≤ 5MB 且可被 LibreOffice 打开", "check": "soffice --headless --convert-to pdf 逐份执行", "evidence": "8/8 转换成功" },
         { "id": "AC3", "criterion": "manifest 中声明的特征与人工清点一致", "check": "抽 3 门课手工核对页数与备注数", "evidence": "核对结果写入报告" },
-        { "id": "AC4", "criterion": "标注规范可被第二人独立执行", "check": "让另一人按规范标注同一章 20 个节点", "evidence": "Cohen's κ ≥ 0.70" }
+        { "id": "AC4", "criterion": "标注规范完备且机器可判（判定边界 / 流程 / κ 阈值 / 仲裁 / 禁止事项齐备，双人标注结果可机器复算）", "check": "逐节核对 docs/annotation-guide.md 的 §3 §5 §6 §7 §8；执行 `pnpm track01:kappa`", "evidence": "五节齐备 + 脚本输出 p₀ / pₑ / κ 三个数与 20 行标签对照表" },
+        { "id": "AC5", "criterion": "第二人按规范独立标注同一章 20 个节点，Cohen's κ ≥ 0.70（人工凭据 AC，判定口径见 qa_template.md §3.5）", "check": "读 data/fixtures/annotation/track01-round1-result.md 的独立性凭据章节（声明人 / 声明日期 / 声明原文）；执行 `pnpm track01:kappa` 读 κ", "evidence": "κ ≥ 0.70，且凭据含声明人（≠ 开发 Agent）、声明日期与「标注前未打开标注者 A 结果文件」的原文" }
       ],
       "artifacts": ["data/fixtures/pptx/", "docs/annotation-guide.md"],
       "hours": 6

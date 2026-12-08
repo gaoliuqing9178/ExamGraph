@@ -166,17 +166,21 @@ scripts/             check-boundaries / check-strict / make-fixtures /
                      verify-libreoffice / verify-s3 / export-json-schema /
                      db-migrate / db-check / db-reset
 docker/              Dockerfile.libreoffice / init.sql / lo-healthcheck.sh
-data/fixtures/pptx/  6 个合成 PPTX 夹具（TRACK-01 真实样本到位前的替代）
+data/fixtures/pptx/  6 个合成 PPTX 夹具 + TRACK-01 的 8 门真实样本（每门一个子目录）
 qa_reports/          验收报告
 ```
 
-## 九、合成夹具（TRACK-01 未到位）
+## 九、合成夹具与真实样本
 
 `packages/docparse/src/testing/pptx-builder.ts` 是**纯函数**，只依赖 fflate，输出字节确定（固定 mtime）。
 
 6 个夹具覆盖：minimal / out-of-order（slide10 在 slide2 前）/ mixed-shapes / notes-heavy / empty-slide / cjk-fonts。
 
-真实样本应放 `data/fixtures/pptx/`，由负责人提供。**测试要能容忍该目录为空（skip 而非 fail）**。
+**真实样本已到位（TRACK-01）**：`data/fixtures/pptx/<slug>/` 下 8 门课各一份课件 + `license.md`，
+清单与预期特征在 `data/fixtures/pptx/manifest.json`（守卫：`scripts/track01-manifest.test.ts`）。
+合成夹具仍然保留——真实样本不可控（许可、版本），合成夹具用于确定性单测。
+
+**测试要能容忍真实样本目录为空（skip 而非 fail）**。
 
 ## 十、测试现状
 
@@ -188,6 +192,6 @@ qa_reports/          验收报告
 | apps/api | 4 |
 | apps/web | 1 |
 | packages/{engine,docparse,agent,media,eval} 占位 | 各 1 |
-| 根（scripts/，含 AC3 变异测试） | 20 |
+| 根（scripts/，含 AC3 变异测试） | 20 + 27（track01-manifest 守卫） |
 
 所有守卫都做过**变异测试**（把 bug 塞回去确认测试会红），不是只会报绿的摆设。
