@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "章节",
+  "properties": {
+    "id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "order": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "title": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "order"
+  ],
+  "title": "Chapter",
+  "type": "object"
+}

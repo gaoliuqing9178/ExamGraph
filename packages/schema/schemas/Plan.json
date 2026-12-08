@@ -1,0 +1,520 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "排期结果",
+  "properties": {
+    "changes": {
+      "additionalProperties": false,
+      "properties": {
+        "added": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "moved": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "removed": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "moved",
+        "added",
+        "removed"
+      ],
+      "type": "object"
+    },
+    "defer": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "explain": {
+            "additionalProperties": false,
+            "properties": {
+              "confidence": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "gain": {
+                "type": "number"
+              },
+              "minutes": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "prereqs": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "minutes": {
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "nodeId": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "nodeId",
+                    "minutes"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "risk": {
+                "type": "string"
+              },
+              "signals": {
+                "additionalProperties": false,
+                "properties": {
+                  "exam": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "homework": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "outline": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "scope": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "scope",
+                  "exam",
+                  "homework",
+                  "outline"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "gain",
+              "minutes",
+              "prereqs",
+              "signals",
+              "confidence"
+            ],
+            "type": "object"
+          },
+          "nodeId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "low_ratio",
+              "long_chain",
+              "low_signal"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "reason",
+          "explain"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "design": {
+      "additionalProperties": false,
+      "properties": {
+        "audioQueue": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "diagramQueue": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "judgments": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "confusion": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "diagram": {
+                "enum": [
+                  "required",
+                  "optional",
+                  "none"
+                ],
+                "type": "string"
+              },
+              "factors": {
+                "additionalProperties": false,
+                "properties": {
+                  "chainDepth": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "difficulty": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "penalty": {
+                    "maximum": 0.5,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "relationLoad": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "timeCost": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "unmastered": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "difficulty",
+                  "chainDepth",
+                  "timeCost",
+                  "unmastered",
+                  "relationLoad",
+                  "penalty"
+                ],
+                "type": "object"
+              },
+              "modes": {
+                "items": {
+                  "enum": [
+                    "read",
+                    "listen",
+                    "visual",
+                    "practice",
+                    "recall"
+                  ],
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "nodeId": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "nodeId",
+              "confusion",
+              "factors",
+              "diagram",
+              "modes"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "summary": {
+          "additionalProperties": false,
+          "properties": {
+            "diagramRequired": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "listenFirst": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "totalNodes": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "totalNodes",
+            "diagramRequired",
+            "listenFirst"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "judgments",
+        "diagramQueue",
+        "audioQueue",
+        "summary"
+      ],
+      "type": "object"
+    },
+    "expected": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "type": "number"
+        },
+        "before": {
+          "type": "number"
+        },
+        "feasible": {
+          "type": "boolean"
+        },
+        "target": {
+          "type": "number"
+        },
+        "threshold": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "before",
+        "after",
+        "target",
+        "threshold",
+        "feasible"
+      ],
+      "type": "object"
+    },
+    "sprint": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "tasks": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "audioStatus": {
+            "enum": [
+              "ready",
+              "pending",
+              "none"
+            ],
+            "type": "string"
+          },
+          "confusion": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "day": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "diagram": {
+            "enum": [
+              "required",
+              "optional",
+              "none"
+            ],
+            "type": "string"
+          },
+          "explain": {
+            "additionalProperties": false,
+            "properties": {
+              "confidence": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "gain": {
+                "type": "number"
+              },
+              "minutes": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "prereqs": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "minutes": {
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "nodeId": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "nodeId",
+                    "minutes"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "risk": {
+                "type": "string"
+              },
+              "signals": {
+                "additionalProperties": false,
+                "properties": {
+                  "exam": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "homework": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "outline": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "scope": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "scope",
+                  "exam",
+                  "homework",
+                  "outline"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "gain",
+              "minutes",
+              "prereqs",
+              "signals",
+              "confidence"
+            ],
+            "type": "object"
+          },
+          "floor": {
+            "type": "boolean"
+          },
+          "gain": {
+            "type": "number"
+          },
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "prereq",
+              "core",
+              "practice"
+            ],
+            "type": "string"
+          },
+          "lectureStatus": {
+            "enum": [
+              "ready",
+              "pending",
+              "degraded"
+            ],
+            "type": "string"
+          },
+          "minutes": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "modes": {
+            "items": {
+              "enum": [
+                "read",
+                "listen",
+                "visual",
+                "practice",
+                "recall"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "nodeId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "stability": {
+            "enum": [
+              "robust",
+              "borderline"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nodeId",
+          "day",
+          "minutes",
+          "kind",
+          "gain",
+          "floor",
+          "explain",
+          "modes",
+          "confusion",
+          "diagram",
+          "lectureStatus",
+          "audioStatus"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "tasks",
+    "sprint",
+    "defer",
+    "expected",
+    "warnings",
+    "design"
+  ],
+  "title": "Plan",
+  "type": "object"
+}

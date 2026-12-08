@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "TTS 音色配置",
+  "properties": {
+    "id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "pitch": {
+      "type": "number"
+    },
+    "provider": {
+      "enum": [
+        "azure",
+        "volcengine"
+      ],
+      "type": "string"
+    },
+    "rate": {
+      "maximum": 1.2,
+      "minimum": 0.9,
+      "type": "number"
+    },
+    "style": {
+      "type": "string"
+    },
+    "voiceName": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "provider",
+    "voiceName",
+    "rate"
+  ],
+  "title": "VoiceProfile",
+  "type": "object"
+}

@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "二次判定产出",
+  "properties": {
+    "audioQueue": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "diagramQueue": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "judgments": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "confusion": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "diagram": {
+            "enum": [
+              "required",
+              "optional",
+              "none"
+            ],
+            "type": "string"
+          },
+          "factors": {
+            "additionalProperties": false,
+            "properties": {
+              "chainDepth": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "difficulty": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "penalty": {
+                "maximum": 0.5,
+                "minimum": 0,
+                "type": "number"
+              },
+              "relationLoad": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "timeCost": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "unmastered": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "difficulty",
+              "chainDepth",
+              "timeCost",
+              "unmastered",
+              "relationLoad",
+              "penalty"
+            ],
+            "type": "object"
+          },
+          "modes": {
+            "items": {
+              "enum": [
+                "read",
+                "listen",
+                "visual",
+                "practice",
+                "recall"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "nodeId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "confusion",
+          "factors",
+          "diagram",
+          "modes"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "summary": {
+      "additionalProperties": false,
+      "properties": {
+        "diagramRequired": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "listenFirst": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "totalNodes": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "totalNodes",
+        "diagramRequired",
+        "listenFirst"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "judgments",
+    "diagramQueue",
+    "audioQueue",
+    "summary"
+  ],
+  "title": "PlanDesign",
+  "type": "object"
+}

@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "课件页：含块列表与页面尺寸",
+  "properties": {
+    "blocks": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "bbox": {
+            "additionalProperties": false,
+            "properties": {
+              "x0": {
+                "type": "number"
+              },
+              "x1": {
+                "type": "number"
+              },
+              "y0": {
+                "type": "number"
+              },
+              "y1": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x0",
+              "y0",
+              "x1",
+              "y1"
+            ],
+            "type": "object"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "fontSize": {
+            "type": "number"
+          },
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "keyTerms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "text",
+              "table",
+              "image",
+              "formula",
+              "chart",
+              "note"
+            ],
+            "type": "string"
+          },
+          "latex": {
+            "type": "string"
+          },
+          "order": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "role": {
+            "enum": [
+              "title",
+              "body",
+              "note"
+            ],
+            "type": "string"
+          },
+          "speech": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "bbox",
+          "order"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "docId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "hasTextLayer": {
+      "type": "boolean"
+    },
+    "height": {
+      "exclusiveMinimum": 0,
+      "type": "number"
+    },
+    "kind": {
+      "enum": [
+        "pdf",
+        "pptx"
+      ],
+      "type": "string"
+    },
+    "page": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "width": {
+      "exclusiveMinimum": 0,
+      "type": "number"
+    }
+  },
+  "required": [
+    "docId",
+    "page",
+    "kind",
+    "width",
+    "height",
+    "hasTextLayer",
+    "blocks"
+  ],
+  "title": "DocPage",
+  "type": "object"
+}

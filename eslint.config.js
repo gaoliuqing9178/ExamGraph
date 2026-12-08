@@ -12,6 +12,8 @@ export default tseslint.config(
       '**/coverage/**',
       '**/.tmp/**',
       'qa_reports/**',
+      // 外部工具的运行时目录（含 telemetry 脚本），非本项目交付物，未被 git 跟踪
+      '.github/**',
       'pnpm-lock.yaml',
     ],
   },

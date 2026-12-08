@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "学习事件",
+  "properties": {
+    "action": {
+      "enum": [
+        "open",
+        "view",
+        "audio_play",
+        "audio_end",
+        "diagram_view",
+        "practice",
+        "complete"
+      ],
+      "type": "string"
+    },
+    "at": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "courseId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "read",
+        "listen",
+        "visual",
+        "practice",
+        "recall"
+      ],
+      "type": "string"
+    },
+    "nodeId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "seconds": {
+      "minimum": 0,
+      "type": "number"
+    },
+    "userId": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "userId",
+    "courseId",
+    "nodeId",
+    "mode",
+    "action",
+    "seconds",
+    "at"
+  ],
+  "title": "LearningEvent",
+  "type": "object"
+}

@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "今日任务卡",
+  "properties": {
+    "audioStatus": {
+      "enum": [
+        "ready",
+        "pending",
+        "none"
+      ],
+      "type": "string"
+    },
+    "confusion": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "day": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "diagram": {
+      "enum": [
+        "required",
+        "optional",
+        "none"
+      ],
+      "type": "string"
+    },
+    "explain": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "gain": {
+          "type": "number"
+        },
+        "minutes": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "prereqs": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "minutes": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "nodeId": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "nodeId",
+              "minutes"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "risk": {
+          "type": "string"
+        },
+        "signals": {
+          "additionalProperties": false,
+          "properties": {
+            "exam": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            "homework": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            "outline": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            "scope": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          "required": [
+            "scope",
+            "exam",
+            "homework",
+            "outline"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "gain",
+        "minutes",
+        "prereqs",
+        "signals",
+        "confidence"
+      ],
+      "type": "object"
+    },
+    "floor": {
+      "type": "boolean"
+    },
+    "gain": {
+      "type": "number"
+    },
+    "id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "prereq",
+        "core",
+        "practice"
+      ],
+      "type": "string"
+    },
+    "lectureStatus": {
+      "enum": [
+        "ready",
+        "pending",
+        "degraded"
+      ],
+      "type": "string"
+    },
+    "minutes": {
+      "exclusiveMinimum": 0,
+      "type": "number"
+    },
+    "modes": {
+      "items": {
+        "enum": [
+          "read",
+          "listen",
+          "visual",
+          "practice",
+          "recall"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "nodeId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "stability": {
+      "enum": [
+        "robust",
+        "borderline"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "nodeId",
+    "day",
+    "minutes",
+    "kind",
+    "gain",
+    "floor",
+    "explain",
+    "modes",
+    "confusion",
+    "diagram",
+    "lectureStatus",
+    "audioStatus"
+  ],
+  "title": "PlanTask",
+  "type": "object"
+}

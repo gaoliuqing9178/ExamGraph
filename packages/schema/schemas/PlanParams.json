@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "排期参数（13 项，全部必填）",
+  "properties": {
+    "bufferRatio": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "confusionThreshold": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "diagramBudget": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "margin": {
+      "minimum": 0,
+      "type": "number"
+    },
+    "minChunk": {
+      "exclusiveMinimum": 0,
+      "type": "number"
+    },
+    "pFloor": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "pPost": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "softDiscount": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "softMode": {
+      "enum": [
+        "discount",
+        "promote"
+      ],
+      "type": "string"
+    },
+    "splitThreshold": {
+      "exclusiveMinimum": 0,
+      "type": "number"
+    },
+    "stabilityBoost": {
+      "exclusiveMinimum": 0,
+      "type": "number"
+    },
+    "swapRounds": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "target": {
+      "anyOf": [
+        {
+          "const": 60,
+          "type": "number"
+        },
+        {
+          "const": 80,
+          "type": "number"
+        },
+        {
+          "const": 90,
+          "type": "number"
+        }
+      ]
+    }
+  },
+  "required": [
+    "target",
+    "pPost",
+    "pFloor",
+    "margin",
+    "softMode",
+    "softDiscount",
+    "bufferRatio",
+    "minChunk",
+    "splitThreshold",
+    "stabilityBoost",
+    "swapRounds",
+    "confusionThreshold",
+    "diagramBudget"
+  ],
+  "title": "PlanParams",
+  "type": "object"
+}

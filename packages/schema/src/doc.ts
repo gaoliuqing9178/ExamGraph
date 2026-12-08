@@ -1,0 +1,88 @@
+/**
+ * §3.2 课件抽象：DocPage 与 DocBlock。
+ *
+ * v1.1 的 Evidence 只能表达 PDF 的「行」；PPTX 的天然单元是形状，
+ * 因此泛化为「页 + 块」（C2 变更）。
+ */
+import { z } from 'zod';
+
+/** 课件类型 */
+export const DocKindSchema = z.enum(['pdf', 'pptx']);
+export type DocKind = z.infer<typeof DocKindSchema>;
+
+/**
+ * 归一化坐标，原点左上，取值 0~1。
+ * 规格只写「归一化 0~1」，未说明是否允许越界；
+ * 解析端算出的 bbox 可能因形状跨页而略超出，这里不裁剪也不拒绝，
+ * 由渲染层 clamp —— 避免 schema 拒掉解析器的合法中间产物。`[选定]`
+ */
+export const BBoxSchema = z.object({
+  x0: z.number(),
+  y0: z.number(),
+  x1: z.number(),
+  y1: z.number(),
+});
+export type BBox = z.infer<typeof BBoxSchema>;
+
+export const BlockKindSchema = z.enum(['text', 'table', 'image', 'formula', 'chart', 'note']);
+export type BlockKind = z.infer<typeof BlockKindSchema>;
+
+export const BlockRoleSchema = z.enum(['title', 'body', 'note']);
+export type BlockRole = z.infer<typeof BlockRoleSchema>;
+
+/**
+ * 块 id 的稳定性约定（§3.2）：
+ * - pdf 为 "L<行号>"，如 "L12"
+ * - pptx 为形状 id "sp3" 或表格单元格 "sp5!r2c1"
+ *
+ * 规格未规定是否强制该格式。强制会让解析器的 id 约定变成硬契约，
+ * 未来改 id 规则（如加文档前缀）就成了破坏性变更，因此只要求非空字符串。`[选定]`
+ */
+export const DocBlockSchema = z.object({
+  id: z.string().min(1),
+  kind: BlockKindSchema,
+  /** 文本内容；image 先为空，由 VLM 回填 caption */
+  text: z.string(),
+  bbox: BBoxSchema,
+  /** 阅读顺序，由规则确定性推断（§3.2 的 5 条规则） */
+  order: z.number().int().min(0),
+  role: BlockRoleSchema.optional(),
+  /** 归一化到页高的比例，用于标题识别 */
+  fontSize: z.number().optional(),
+  /** 仅 image：VLM 生成的一句话图注 */
+  caption: z.string().optional(),
+  /** 仅 image：VLM 提取的关键术语 */
+  keyTerms: z.array(z.string()).optional(),
+  /** 仅 formula：VLM 转写的 LaTeX */
+  latex: z.string().optional(),
+  /** 仅 formula：口语化读法，供 TTS 用，如 "c 等于 w 乘以 p" */
+  speech: z.string().optional(),
+});
+export type DocBlock = z.infer<typeof DocBlockSchema>;
+
+export const DocPageSchema = z.object({
+  docId: z.string().min(1),
+  /** 1-based */
+  page: z.number().int().min(1),
+  kind: DocKindSchema,
+  /** pt，用于 LibreOffice 转换后的比例校验 */
+  width: z.number().positive(),
+  height: z.number().positive(),
+  hasTextLayer: z.boolean(),
+  blocks: z.array(DocBlockSchema),
+});
+export type DocPage = z.infer<typeof DocPageSchema>;
+
+/**
+ * 证据：页 + 块引用。
+ * 展示用 quote 由 blocks 文本拼接，永不接受模型自由书写（§3.2）。
+ *
+ * `blocks` 允许为空数组：图表降级、讲义降级等路径可能只有页级证据。
+ * 规格未要求至少一块。`[选定]`
+ */
+export const EvidenceSchema = z.object({
+  docId: z.string().min(1),
+  page: z.number().int().min(1),
+  blocks: z.array(z.string().min(1)),
+});
+export type Evidence = z.infer<typeof EvidenceSchema>;

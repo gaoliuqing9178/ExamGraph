@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "证据：页 + 块引用",
+  "properties": {
+    "blocks": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "docId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "page": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "docId",
+    "page",
+    "blocks"
+  ],
+  "title": "Evidence",
+  "type": "object"
+}

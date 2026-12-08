@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "图表边",
+  "properties": {
+    "arrow": {
+      "enum": [
+        "normal",
+        "none",
+        "both"
+      ],
+      "type": "string"
+    },
+    "from": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "style": {
+      "enum": [
+        "solid",
+        "dashed"
+      ],
+      "type": "string"
+    },
+    "to": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "from",
+    "to",
+    "style",
+    "arrow"
+  ],
+  "title": "DiagramEdge",
+  "type": "object"
+}

@@ -9,3 +9,6 @@ examgraph.md
 feature_list.json
 qa_template.md
 docs/
+
+# 外部工具运行时目录
+.github/

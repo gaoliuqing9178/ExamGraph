@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "讲义（每知识点一份）",
+  "properties": {
+    "contentHash": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "memoryHook": {
+      "type": "string"
+    },
+    "nodeId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "outline": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "blocks": {
+                  "items": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "docId": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "page": {
+                  "maximum": 9007199254740991,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "docId",
+                "page",
+                "blocks"
+              ],
+              "type": "object"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "formula": {
+            "type": "string"
+          },
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "speech": {
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "evidence"
+        ],
+        "type": "object"
+      },
+      "maxItems": 6,
+      "minItems": 3,
+      "type": "array"
+    },
+    "pitfalls": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 4,
+      "minItems": 2,
+      "type": "array"
+    },
+    "selfCheck": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "type": "array"
+    },
+    "sourceCoverage": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "verified",
+        "degraded"
+      ],
+      "type": "string"
+    },
+    "tldr": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "workedExample": {
+      "additionalProperties": false,
+      "properties": {
+        "answer": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "blocks": {
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "docId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "page": {
+                "maximum": 9007199254740991,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "docId",
+              "page",
+              "blocks"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "stem": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "formula": {
+                "type": "string"
+              },
+              "text": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "type": "object"
+          },
+          "maxItems": 6,
+          "minItems": 3,
+          "type": "array"
+        }
+      },
+      "required": [
+        "stem",
+        "steps",
+        "answer",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "nodeId",
+    "contentHash",
+    "tldr",
+    "outline",
+    "pitfalls",
+    "selfCheck",
+    "sourceCoverage",
+    "status"
+  ],
+  "title": "Lecture",
+  "type": "object"
+}

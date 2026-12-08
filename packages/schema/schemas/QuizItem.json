@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "题目（基础形状）",
+  "properties": {
+    "answerKey": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "chapterId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "courseId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "blocks": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "docId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "page": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "docId",
+          "page",
+          "blocks"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "explanation": {
+      "type": "string"
+    },
+    "id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "nodeId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "numericTolerance": {
+      "exclusiveMinimum": 0,
+      "type": "number"
+    },
+    "options": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "text"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "qtype": {
+      "enum": [
+        "single_choice",
+        "true_false",
+        "numeric_fill"
+      ],
+      "type": "string"
+    },
+    "stem": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "trustTier": {
+      "enum": [
+        "human_verified",
+        "template_generated",
+        "ai_dual_verified"
+      ],
+      "type": "string"
+    },
+    "usage": {
+      "enum": [
+        "diagnostic",
+        "inline",
+        "selfcheck"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "courseId",
+    "chapterId",
+    "nodeId",
+    "qtype",
+    "stem",
+    "answerKey",
+    "explanation",
+    "evidence",
+    "trustTier",
+    "usage"
+  ],
+  "title": "QuizItem",
+  "type": "object"
+}

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "真题及其分摊",
+  "properties": {
+    "allocations": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "nodeId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "share": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "nodeId",
+          "share",
+          "confidence"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "examId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "qtype": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "questionNo": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string"
+    },
+    "totalScore": {
+      "minimum": 0,
+      "type": "number"
+    },
+    "year": {
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "examId",
+    "questionNo",
+    "qtype",
+    "totalScore",
+    "text",
+    "allocations"
+  ],
+  "title": "ExamQuestion",
+  "type": "object"
+}

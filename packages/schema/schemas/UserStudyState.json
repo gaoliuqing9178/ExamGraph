@@ -1,0 +1,434 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "用户学习状态（schemaVersion = 2）",
+  "properties": {
+    "courseId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "dailyBudget": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minutes": {
+            "maximum": 9007199254740991,
+            "minimum": 30,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "minutes"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "done": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "edits": {
+      "additionalProperties": false,
+      "properties": {
+        "addedEdges": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "confidence": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "evidence": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "blocks": {
+                      "items": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "docId": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "page": {
+                      "maximum": 9007199254740991,
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "docId",
+                    "page",
+                    "blocks"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "origin": {
+                "enum": [
+                  "llm",
+                  "rule",
+                  "golden",
+                  "user"
+                ],
+                "type": "string"
+              },
+              "source": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "target": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "hard",
+                  "soft",
+                  "related"
+                ],
+                "type": "string"
+              },
+              "why": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "source",
+              "target",
+              "type",
+              "confidence",
+              "why",
+              "evidence",
+              "origin"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "diagramOverride": {
+          "additionalProperties": {
+            "enum": [
+              "force_on",
+              "force_off"
+            ],
+            "type": "string"
+          },
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "edges": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "const": "confirm",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "const": "delete",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "const": "reverse",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "const": "setType",
+                    "type": "string"
+                  },
+                  "type": {
+                    "enum": [
+                      "hard",
+                      "soft",
+                      "related"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "action",
+                  "type"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "forcedInclude": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "nodes": {
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "minutes": {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              "weight": {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "edges",
+        "addedEdges",
+        "nodes",
+        "forcedInclude",
+        "diagramOverride"
+      ],
+      "type": "object"
+    },
+    "nodeStates": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "p": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "source": {
+            "enum": [
+              "default",
+              "quiz",
+              "manual",
+              "completed"
+            ],
+            "type": "string"
+          },
+          "updatedAt": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "p",
+          "source",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "propertyNames": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "params": {
+      "additionalProperties": false,
+      "properties": {
+        "bufferRatio": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "confusionThreshold": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "diagramBudget": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "margin": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "minChunk": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "pFloor": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "pPost": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "softDiscount": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "softMode": {
+          "enum": [
+            "discount",
+            "promote"
+          ],
+          "type": "string"
+        },
+        "splitThreshold": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "stabilityBoost": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "swapRounds": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "const": 60,
+              "type": "number"
+            },
+            {
+              "const": 80,
+              "type": "number"
+            },
+            {
+              "const": 90,
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "progress": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "audioMs": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "mode": {
+            "enum": [
+              "read",
+              "listen",
+              "visual",
+              "practice",
+              "recall"
+            ],
+            "type": "string"
+          },
+          "scrollY": {
+            "type": "number"
+          },
+          "sectionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "type": "object"
+      },
+      "propertyNames": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "schemaVersion": {
+      "const": 2,
+      "type": "number"
+    },
+    "target": {
+      "anyOf": [
+        {
+          "const": 60,
+          "type": "number"
+        },
+        {
+          "const": 80,
+          "type": "number"
+        },
+        {
+          "const": 90,
+          "type": "number"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "courseId",
+    "target",
+    "dailyBudget",
+    "nodeStates",
+    "done",
+    "edits",
+    "params",
+    "progress"
+  ],
+  "title": "UserStudyState",
+  "type": "object"
+}

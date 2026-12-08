@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "音频资产（按内容哈希全局缓存）",
+  "properties": {
+    "durationMs": {
+      "minimum": 0,
+      "type": "number"
+    },
+    "format": {
+      "const": "mp3",
+      "type": "string"
+    },
+    "hash": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "nodeId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "segments": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "endMs": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "sentenceId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "startMs": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sentenceId",
+          "startMs",
+          "endMs",
+          "text"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "ready",
+        "failed"
+      ],
+      "type": "string"
+    },
+    "storageKey": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "voiceProfileId": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "hash",
+    "nodeId",
+    "voiceProfileId",
+    "storageKey",
+    "format",
+    "durationMs",
+    "segments",
+    "status"
+  ],
+  "title": "AudioAsset",
+  "type": "object"
+}

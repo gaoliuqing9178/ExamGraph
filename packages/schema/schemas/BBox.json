@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "归一化坐标（原点左上，0~1）",
+  "properties": {
+    "x0": {
+      "type": "number"
+    },
+    "x1": {
+      "type": "number"
+    },
+    "y0": {
+      "type": "number"
+    },
+    "y1": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "x0",
+    "y0",
+    "x1",
+    "y1"
+  ],
+  "title": "BBox",
+  "type": "object"
+}

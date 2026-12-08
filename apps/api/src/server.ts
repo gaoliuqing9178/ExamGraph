@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 
 import Fastify from 'fastify';
 
-import { SCHEMA_PACKAGE } from '@examgraph/schema';
+import { SCHEMA_VERSION } from '@examgraph/schema';
 
 export const API_VERSION = '0.1.0';
 
@@ -31,7 +31,7 @@ async function main(): Promise<void> {
   const port = Number(process.env['PORT'] ?? 3000);
   const host = process.env['HOST'] ?? '0.0.0.0';
   await app.listen({ port, host });
-  app.log.info({ pkg: SCHEMA_PACKAGE }, 'examgraph api 已启动');
+  app.log.info({ schemaVersion: SCHEMA_VERSION }, 'examgraph api 已启动');
 }
 
 const isEntry =

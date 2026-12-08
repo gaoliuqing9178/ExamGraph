@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "老师划的范围信号",
+  "properties": {
+    "id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "matches": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "emphasis": {
+            "enum": [
+              "in",
+              "key"
+            ],
+            "type": "string"
+          },
+          "nodeId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "emphasis",
+          "confidence"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "rawText": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "rawText",
+    "matches"
+  ],
+  "title": "ScopeSignal",
+  "type": "object"
+}

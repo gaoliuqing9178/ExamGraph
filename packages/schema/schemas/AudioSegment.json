@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "逐句时间轴",
+  "properties": {
+    "endMs": {
+      "minimum": 0,
+      "type": "number"
+    },
+    "sentenceId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "startMs": {
+      "minimum": 0,
+      "type": "number"
+    },
+    "text": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "sentenceId",
+    "startMs",
+    "endMs",
+    "text"
+  ],
+  "title": "AudioSegment",
+  "type": "object"
+}

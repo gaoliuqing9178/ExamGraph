@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "难懂度打分因子",
+  "properties": {
+    "chainDepth": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "difficulty": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "penalty": {
+      "maximum": 0.5,
+      "minimum": 0,
+      "type": "number"
+    },
+    "relationLoad": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "timeCost": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "unmastered": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    }
+  },
+  "required": [
+    "difficulty",
+    "chainDepth",
+    "timeCost",
+    "unmastered",
+    "relationLoad",
+    "penalty"
+  ],
+  "title": "ConfusionFactors",
+  "type": "object"
+}

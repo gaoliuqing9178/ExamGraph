@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "任务解释卡",
+  "properties": {
+    "confidence": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "gain": {
+      "type": "number"
+    },
+    "minutes": {
+      "minimum": 0,
+      "type": "number"
+    },
+    "prereqs": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "minutes": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "nodeId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "minutes"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "risk": {
+      "type": "string"
+    },
+    "signals": {
+      "additionalProperties": false,
+      "properties": {
+        "exam": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "homework": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "outline": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "scope": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "scope",
+        "exam",
+        "homework",
+        "outline"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "gain",
+    "minutes",
+    "prereqs",
+    "signals",
+    "confidence"
+  ],
+  "title": "ExplainCard",
+  "type": "object"
+}
