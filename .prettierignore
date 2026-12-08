@@ -3,3 +3,9 @@ dist/
 coverage/
 pnpm-lock.yaml
 qa_reports/
+
+# 规格与验收文件：由负责人维护，格式化工具不得改动
+examgraph.md
+feature_list.json
+qa_template.md
+docs/
