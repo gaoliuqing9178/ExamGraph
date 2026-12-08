@@ -11,6 +11,8 @@
 | INFRA-02 | — | 2026-12-08 / T1 | 无报告（开发 Agent 自评） | — | — | 补派子代理独立验收 |
 | TRACK-01 | 1 | 2026-12-08 / T1 | FAIL | AC1,AC4 | OpenStax 两门样本含「禁止生成式 AI 摄取」条款且图片为 CC BY-NC-SA；AC4（双人标注独立性）无法由工具验证 | 换掉微观经济/生理学两门样本；AC4 拆为 AC4（规范完备，机器可判）+ AC5（κ ≥ 0.70，需独立凭据）；补录负责人声明后开 round 2 |
 | TRACK-01 | 2 | 2026-12-08 / T1 | PASS | — | — | 已归档；可进下一个 feature |
+| PARSE-02 | 1 | 2026-12-08 / T2 | PASS | — | — | 验收方指出守卫缺口（rels 顺序与 sldIdLst 同序时挡不住错误实现）→ 补 2 条 rels 乱序守卫后开 round 2 |
+| PARSE-02 | 2 | 2026-12-08 / T2 | PASS | — | — | 已归档；规格 §5.3 第 3 步措辞待负责人裁决（见下） |
 
 ## 说明
 
@@ -24,5 +26,17 @@
 - TRACK-01 round 2（`qa_reports/TRACK-01-round2.md`）AC1–AC5 全 PASS。验收方在 §八 提出两项需负责人裁决的残余风险，
   裁决结果：**AC5 凭据强度「接受现状」**（声明由负责人本人给出，按 §3.5 口径成立；结构性缺陷「A 的结果在 B 标注前已存在于
   同一工作区」记为遗留）；**§9.4 形态偏离「接受并记入偏差」**（6/8 为 PDF，其中微观/生理为 1904/1897 年英文公有领域专著）。
+- PARSE-02 round 1（`qa_reports/PARSE-02-round1.md`）AC1–AC3 全 PASS，验收方指出「rels 文件顺序」这一错误实现
+  在原夹具下不会被挡住（合成夹具的 rels 与 `sldIdLst` 同序）。补 2 条 rels 乱序守卫测试后，round 2
+  （`qa_reports/PARSE-02-round2.md`）在同一批 AC 上全量复验仍全 PASS。
+- PARSE-02 两轮共同提出、**待负责人裁决**的规格疑问：`examgraph.md` §5.3 第 3 步与 `feature_list.json` 的 PARSE-02 summary
+  字面写「按 `ppt/_rels/presentation.xml.rels` 的顺序取 slideN」，但实测 144 页真实课件的 rels 文件顺序与 `sldIdLst`
+  在 144/144 个位置都不同，按字面实现会整体打乱页序、违反 AC1。实现取 `sldIdLst` + rels 的 rId→Target 映射。
+  非阻塞遗留：`p:sld/@show` 只认 `"0"` 不认 `"false"`（规格字面只写 `show="0"`）；`isHiddenSlide` 整页解析，
+  144 页约 600 ms。
+- **round 3 未执行（负责人特批）**：round 2 之后本批仅修订措辞 —— `examgraph.md` §5.3 第 3 步与
+  `feature_list.json` 的 PARSE-02 summary/tasks（按负责人裁决），以及 `src/pptx/order.ts` 与
+  `src/__tests__/pptx-order.test.ts` 各一处文件头注释；无行为变更。修订后 `pnpm verify` 退出码 0、
+  docparse 51 条测试通过、包边界 0 违规。提交基线以 round 2 的验收结论为准。
 
 

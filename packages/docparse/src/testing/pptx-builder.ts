@@ -46,6 +46,8 @@ export interface SlideSpec {
   shapes: ShapeSpec[];
   /** 备注页文本（notesSlide） */
   notes?: string;
+  /** 隐藏页：<p:sld show="0">，解析端必须跳过（PARSE-02 AC2） */
+  hidden?: boolean;
 }
 
 export interface PptxSpec {
@@ -159,11 +161,12 @@ function shapeXml(shape: ShapeSpec): string {
 
 function slideXml(slide: SlideSpec): string {
   const shapes = slide.shapes.map(shapeXml).join('');
+  const show = slide.hidden === true ? ' show="0"' : '';
   return (
     XML_DECL +
     `<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ` +
     `xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ` +
-    `xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">` +
+    `xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"${show}>` +
     `<p:cSld><p:spTree>` +
     `<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>` +
     `<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/>` +
@@ -304,7 +307,16 @@ const ROOT_RELS =
   `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
   `<Relationship Id="${rId(1)}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>` +
   `<Relationship Id="${rId(2)}" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>` +
+  `<Relationship Id="${rId(3)}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>` +
   `</Relationships>`;
+
+/** docProps/app.xml：PARSE-02 用它交叉校验幻灯片总数（<Slides> 含隐藏页） */
+const APP_PROPS = (slides: number): string =>
+  XML_DECL +
+  `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" ` +
+  `xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">` +
+  `<Application>ExamGraph Fixture Builder</Application><Slides>${slides}</Slides>` +
+  `</Properties>`;
 
 const CORE_PROPS = (title: string): string =>
   XML_DECL +
@@ -419,6 +431,7 @@ export function buildPptx(spec: PptxSpec): Uint8Array {
   }
   put('_rels/.rels', ROOT_RELS);
   put('docProps/core.xml', CORE_PROPS(title));
+  put('docProps/app.xml', APP_PROPS(spec.slides.length));
 
   // ---- [Content_Types].xml ----
   const overrides = [
@@ -427,6 +440,7 @@ export function buildPptx(spec: PptxSpec): Uint8Array {
     `<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>`,
     `<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>`,
     `<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>`,
+    `<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>`,
     ...spec.slides.map(
       (s) =>
         `<Override PartName="/ppt/slides/slide${s.fileIndex}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`,

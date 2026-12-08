@@ -223,11 +223,11 @@
       "level": "L0",
       "dependsOn": ["SCHEMA-01"],
       "specRefs": ["§5.3"],
-      "summary": "PPTX 解包与页序还原。必须严格按 presentation.xml.rels 的顺序取 slide，不得按文件名字典序。",
+      "summary": "PPTX 解包与页序还原。必须严格按 p:sldIdLst 的顺序取 slide（r:id 经 presentation.xml.rels 查 Target），不得按 rels 条目顺序或文件名字典序。",
       "tasks": [
         "fflate 解 zip，读 ppt/presentation.xml 的 sldSz 作为归一化基准",
-        "解析 ppt/_rels/presentation.xml.rels 拿到 rId → slide 路径的有序映射",
-        "按该顺序遍历 slide，跳过 show=0 的隐藏页",
+        "解析 ppt/_rels/presentation.xml.rels 拿到 rId → slide 路径的映射（映射本身无序，演示顺序来自 p:sldIdLst）",
+        "按 p:sldIdLst 顺序遍历 slide，跳过 show=0 的隐藏页",
         "解析 docProps/app.xml 交叉校验幻灯片总数"
       ],
       "acceptance": [

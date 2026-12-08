@@ -829,8 +829,9 @@ export interface Step<I, O> {
 ```text
 1. fflate.unzip → 得到 XML 与 media 二进制
 2. 读 ppt/presentation.xml 的 sldSz（cx, cy）作为归一化基准
-3. 按 ppt/_rels/presentation.xml.rels 的顺序取 slideN（**不是**按文件名字典序，否则页序会乱，
-   这是最常见的坑：slide10.xml 会排在 slide2.xml 前面）
+3. 按 ppt/presentation.xml 的 p:sldIdLst 顺序取 slideN（每项 r:id 到 ppt/_rels/presentation.xml.rels 查 Target）。
+   **不是**按 rels 文件里 Relationship 条目的出现顺序，也不是按文件名字典序（否则页序会乱，
+   这是最常见的坑：slide10.xml 会排在 slide2.xml 前面；真实课件里 rels 条目顺序与演示顺序往往完全无关）
 4. 对每张 slide：
    a. 跳过 show="0"（隐藏页）
    b. 遍历 p:spTree 的子元素：
