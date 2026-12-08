@@ -334,6 +334,7 @@ docker compose ps         # 应看到 3 个 healthy
 | INFRA-02 docker compose 三依赖      | ✅ done       |
 | SCHEMA-01 §3 全部 Zod + JSON Schema | ✅ done       |
 | DB-01 §3.8 的 16 张表 Drizzle 迁移  | ✅ done（子代理 round 1 全 PASS） |
+| TRACK-01 8 门样本 + 授权 + 标注规范 | ✅ done（子代理 round 2 全 PASS） |
 
 ### DB-01 已交付
 
@@ -344,5 +345,19 @@ docker compose ps         # 应看到 3 个 healthy
 
 **遗留（需排期，不属 DB-01）**：`learning_events` 分区只覆盖 2026-01 ~ 2027-12 + default，需滚动建分区；
 `pnpm check:strict` 的 `--negative` 未接入 `verify`；INFRA-01 / INFRA-02 / SCHEMA-01 的 QA 报告未经独立验收。
+
+### TRACK-01 已交付
+
+- `data/fixtures/pptx/<slug>/`：8 门课各一份 ≤5 MB 样本 + `license.md`；清单与预期特征在 `manifest.json`
+- `docs/annotation-guide.md`：hard/soft/related 判定边界 + 双人标注流程 + κ 阈值（**保持空白表单**，结果不在规范内）
+- `data/fixtures/annotation/`：双人标注结果、κ = 0.8980、负责人独立性声明
+- `pnpm track01:kappa`（κ 复算，< 0.70 时退出码非 0）+ `scripts/track01-manifest.test.ts`（27 条守卫）
+- 验收报告：`qa_reports/TRACK-01-round1.md`（FAIL）→ `qa_reports/TRACK-01-round2.md`（AC1–AC5 全 PASS）
+
+**遗留（需排期，不属 TRACK-01）**：
+
+1. AC5 的结构性缺陷：A 的结果在 B 完成标注前已存在于同一工作区，规范 §8 第 1 条无法由工具强制（改进方向见 `data/fixtures/annotation/track01-round1-result.md` §4）
+2. §9.4 形态偏离：2 门 PPTX + 6 门 PDF，其中微观经济 / 生理学是 1904 / 1897 年英文公有领域专著（已由负责人裁决「接受并记入偏差」）
+3. §9.1 主金标仍缺配套 PDF 份（计网只有 144 页 PPTX 的第 1 章）—— 归 TRACK-02
 
 下一个 feature 按 `feature_list.json` 的 `day` 顺序 + `dependsOn` 拓扑推进。

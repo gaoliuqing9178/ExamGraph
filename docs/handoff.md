@@ -1,6 +1,6 @@
 # ExamGraph 开发交接文档（Handoff）
 
-> 最后更新：2026-12-08 / DB-01 验收通过后
+> 最后更新：2026-12-08 / TRACK-01 验收通过后
 > 面向：接手继续开发的 Agent 或工程师
 >
 > **先读 [`../AGENTS.md`](../AGENTS.md)** —— 那是工作契约（怎么干活、硬约束、必跑命令）。
@@ -14,8 +14,9 @@
 | INFRA-02 | ✅ done | `0ebb49e` |
 | SCHEMA-01 | ✅ done | 本次提交 |
 | DB-01 | ✅ done（子代理 round 1 全 PASS） | 本次提交 |
+| TRACK-01 | ✅ done（子代理 round 2 全 PASS） | `d9f4521` |
 
-三个已完成 feature 的 AC 全部 PASS，验收报告在 `qa_reports/`。
+已完成 feature 的验收报告在 `qa_reports/`（TRACK-01 经历了 round 1 FAIL → round 2 全 PASS）。
 INFRA-01 / INFRA-02 / SCHEMA-01 的报告由开发 Agent 自写，**未经独立验收**（AGENTS.md §3.5）；DB-01 是第一个走完独立验收的 feature。
 
 ## 二、环境与命令
