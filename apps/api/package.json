@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@examgraph/agent": "workspace:*",
+    "@examgraph/db": "workspace:*",
     "@examgraph/engine": "workspace:*",
     "@examgraph/schema": "workspace:*",
     "@fastify/rate-limit": "11.3.0",

@@ -1,6 +1,6 @@
 # ExamGraph 开发交接文档（Handoff）
 
-> 最后更新：2026-12-08 / T1 结束时
+> 最后更新：2026-12-08 / DB-01 验收通过后
 > 面向：接手继续开发的 Agent 或工程师
 >
 > **先读 [`../AGENTS.md`](../AGENTS.md)** —— 那是工作契约（怎么干活、硬约束、必跑命令）。
@@ -13,9 +13,10 @@
 | INFRA-01 | ✅ done | `2991a97` + `28fffb9` |
 | INFRA-02 | ✅ done | `0ebb49e` |
 | SCHEMA-01 | ✅ done | 本次提交 |
-| DB-01 | ⬜ todo | — |
+| DB-01 | ✅ done（子代理 round 1 全 PASS） | 本次提交 |
 
 三个已完成 feature 的 AC 全部 PASS，验收报告在 `qa_reports/`。
+INFRA-01 / INFRA-02 / SCHEMA-01 的报告由开发 Agent 自写，**未经独立验收**（AGENTS.md §3.5）；DB-01 是第一个走完独立验收的 feature。
 
 ## 二、环境与命令
 
@@ -89,6 +90,20 @@ pnpm schema:export && pnpm schema:check
 
 含 telemetry 脚本，**未被 git 跟踪，不是本项目交付物**。已在 eslint/prettier 的 ignores 里，不要动它。
 
+### 11. 0000 迁移里的分区 DDL 是手工补写的
+
+drizzle-kit 不建模分区，`learning_events` 的 `PARTITION BY RANGE ("at")` 与 24 个月份分区 + default 分区
+是**手工加进 `packages/db/drizzle/0000_*.sql`** 的。
+
+- ❌ 不要删掉 `packages/db/drizzle/` 重新 `pnpm db:generate` —— 分区会丢，且 snapshot 不会告诉你
+- ✅ 改 `learning_events` 结构时照常 `pnpm db:generate`，它只产出增量迁移（已验证无漂移：`No schema changes`）
+- 守卫：`packages/db/src/__tests__/migration.test.ts` 断言父表 `relkind = 'p'` 且存在 `learning_events_2026_12`
+
+### 12. drizzle 把 pg 错误包了一层
+
+`db.execute()` 抛的是 `DrizzleQueryError`，原始 SQLSTATE 在 `err.cause.code`（不是 `err.code`）。
+断言唯一约束冲突要写 `rejects.toMatchObject({ cause: { code: '23505' } })`。
+
 ## 四、架构约束（违反会被打回）
 
 1. **技术栈锁定**：Vue 3 + TS strict + Node 22 + Fastify + Postgres 16 + Drizzle + pg-boss + Vitest + Playwright。
@@ -111,45 +126,45 @@ pnpm schema:export && pnpm schema:check
 
 ## 六、规格疑问（待确认，影响后续接口形状）
 
-### ⚠️ Q1 · `Plan.sprint` 的类型（优先确认）
+### ✅ Q1 · `Plan.sprint` 的类型（已裁决）
 
-§4.1 写 `sprint: string[]`，但同节 `PlanTask` 有完整结构。当前按字面实现为 `string[]`（节点 id 列表），另导出 `SprintTaskSchema` 备用。
-
-**若 sprint 应为 `PlanTask[]`，属破坏性变更。** DB-01 的 `plans.payload` 会直接存这个结构，越早定越好。
+**负责人裁决：保持 `string[]`（节点 id 列表）**，`SprintTaskSchema` 继续备用。DB-01 的 `plans.payload`
+按此落库（jsonb，类型来自 `Plan`）。若日后要改成 `PlanTask[]`，属破坏性变更，须重新走 schema 变更流程。
 
 ### Q2 · AC2 的验收方式需补充
 
 `feature_list.json` 未说明如何判定「错误路径正确」。当前用 `ZodError.issues[].path` 断言到具体字段。
 
-## 七、DB-01 的起点（下一步）
+## 七、DB-01 已落地（下一个 feature 按 `feature_list.json` 的 day / dependsOn 顺序）
 
-`feature_list.json` 的 DB-01 要求：
+已交付（子代理 round 1 全 PASS，报告 `qa_reports/DB-01-round1.md`）：
 
-- 16 张表（§3.8）：users / courses / documents / doc_pages / nodes / edges / lectures / diagrams / audio_assets / quiz_items / plans / user_node_state / learning_events / jobs / job_events / diagram_judgments
-- `learning_events` 按 `at` 做 range 分区（按月）
-- 删 course 级联清理所有子表
-- `audio_assets.hash` 唯一约束
-- 产物：`packages/db/src/schema.ts`、`packages/db/drizzle/*.sql`、`apps/api/src/db.ts`
+- `packages/db/src/schema.ts`：§3.8 的 16 张表，列**严格按规格列出的关键列**（负责人裁决，不补 schema 里的额外字段）
+- `packages/db/drizzle/0000_*.sql`：drizzle-kit 生成 + 手工补的分区 DDL（见 §3 坑 11）
+- `apps/api/src/db.ts`：`createDb()` 工厂，import 无副作用
+- 根脚本：`pnpm db:reset`（无 dropdb 时的等价实现）/ `pnpm db:migrate` / `pnpm db:check` / `pnpm db:generate`
+- 测试：`packages/db` 43 条（38 条静态契约 + 5 条集成；Postgres 不可达时集成用例 skip）
 
-**已就绪的前置**：
+**DB-01 遗留（不属于本 feature，需排期）**：
 
-- `docker compose up -d` 后 postgres 在 `localhost:5432`，凭据见 `.env.example`
-- `packages/schema` 的 31 个 Zod schema 可直接用作 JSONB 列的类型来源
-- 宿主机**没有** `psql`/`dropdb`/`aws` CLI，验证脚本要走 Node 客户端（`pg`）
-
-**注意**：`feature_list.json` 的 DB-01 artifacts 提到 `packages/db`，但 INFRA-01 只建了 8 个工作区（不含 `packages/db`）。新增工作区需同步 `pnpm-workspace.yaml`（`packages/*` 通配已覆盖）与 `tsconfig.base.json` 的 paths。
+1. 分区只覆盖 2026-01 ~ 2027-12 + default；2028 年起事件不再按月分区，需滚动建分区（default 里有数据时 `ATTACH PARTITION` 会被拒）
+2. `learning_events` 主键是 `(id, at)`（Postgres 强制分区键进主键），`id` 的唯一性靠 bigserial 序列而非约束
+3. `pnpm check:strict` 只跑正向，`--negative` 未接入 `verify`（INFRA-01 遗留）
+4. INFRA-01 / INFRA-02 / SCHEMA-01 三个 feature 的 QA 报告未经独立验收（AGENTS.md §3.5）
 
 ## 八、目录速查
 
 ```
 apps/web/            Vue 3 SPA（Vite）
-apps/api/            Fastify 服务入口（当前只有 GET /health）
+apps/api/            Fastify 服务入口（当前只有 GET /health）+ src/db.ts
 packages/schema/     31 个 Zod schema + schemas/*.json（唯一事实来源）
+packages/db/         §3.8 的 16 张表（Drizzle）+ drizzle/ 迁移
 packages/engine/     纯函数引擎（占位，待 ENGINE-*）
 packages/docparse/   PPTX/PDF 解析（占位）+ src/testing/ 合成夹具构建器
 packages/{agent,media,eval}/  占位
 scripts/             check-boundaries / check-strict / make-fixtures /
-                     verify-libreoffice / verify-s3 / export-json-schema
+                     verify-libreoffice / verify-s3 / export-json-schema /
+                     db-migrate / db-check / db-reset
 docker/              Dockerfile.libreoffice / init.sql / lo-healthcheck.sh
 data/fixtures/pptx/  6 个合成 PPTX 夹具（TRACK-01 真实样本到位前的替代）
 qa_reports/          验收报告
@@ -168,8 +183,9 @@ qa_reports/          验收报告
 | 范围 | 条数 |
 |---|---|
 | packages/schema | 72 |
+| packages/db | 43（38 静态契约 + 5 集成） |
 | packages/docparse | 34 |
-| apps/api | 2 |
+| apps/api | 4 |
 | apps/web | 1 |
 | packages/{engine,docparse,agent,media,eval} 占位 | 各 1 |
 | 根（scripts/，含 AC3 变异测试） | 20 |

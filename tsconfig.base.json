@@ -23,6 +23,7 @@
     "resolveJsonModule": true,
     "paths": {
       "@examgraph/schema": ["./packages/schema/src/index.ts"],
+      "@examgraph/db": ["./packages/db/src/index.ts"],
       "@examgraph/engine": ["./packages/engine/src/index.ts"],
       "@examgraph/docparse": ["./packages/docparse/src/index.ts"],
       "@examgraph/agent": ["./packages/agent/src/index.ts"],

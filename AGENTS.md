@@ -201,6 +201,10 @@ pnpm schema:export && pnpm schema:check
 | `pnpm verify:libreoffice`             | PPTX→PDF + 视觉字形验证（需容器） |
 | `pnpm verify:s3`                      | S3 SDK 读写验证（需容器）         |
 | `pnpm bench:engine`                   | 引擎基准（引擎未实现时如实跳过）  |
+| `pnpm db:generate`                    | 由 `packages/db/src/schema.ts` 生成迁移 SQL |
+| `pnpm db:migrate`                     | 应用迁移（需 Postgres）           |
+| `pnpm db:check`                       | 校验库结构与 §3.8 一致（只读）    |
+| `pnpm db:reset`                       | DROP + CREATE 库并重放 init.sql（⚠️ 会删库） |
 
 ## 5. 硬约束（违反会被打回）
 
@@ -232,8 +236,9 @@ pnpm schema:export && pnpm schema:check
 
 ```text
 apps/web/                Vue 3 SPA（Vite）
-apps/api/                Fastify 服务（当前只有 GET /health）
+apps/api/                Fastify 服务（当前只有 GET /health）+ src/db.ts
 packages/schema/         31 个 Zod schema + schemas/*.json —— 唯一事实来源
+packages/db/             §3.8 的 16 张表（Drizzle）+ drizzle/ 迁移 SQL
 packages/engine/         纯函数规划引擎（占位，待 ENGINE-*）
 packages/docparse/       PPTX/PDF 解析（占位）+ src/testing/ 合成夹具构建器
 packages/agent/          确定性工作流编排（占位，待 AGENT-*）
@@ -269,14 +274,15 @@ docker compose ps         # 应看到 3 个 healthy
 | `DiagramNode.label ≤ 18 字` | 不在 schema 层，交给 §5.10 校验器                        |
 | `PlanParams`                | 13 项全部必填（`PLAN_PARAM_DEFAULTS` 供调用方填充）      |
 | 备注页测试断言              | 从夹具源码自动提取期望字符，不手抄                       |
+| `Plan.sprint`               | 保持 `string[]`（节点 id 列表），`SprintTaskSchema` 备用；DB-01 的 `plans.payload` 按此落库 |
+| §3.8 表的列范围            | 严格只建规格列出的「关键列」，不补 schema 里的额外字段（nodes 无 summary/pageSpan、quiz_items 无 usage/explanation） |
+| `diagrams` 主键             | `(node_id, seq)`，依据 §3.8 备注「同节点多图时加 seq」   |
+| `learning_events` 主键      | `(id, at)` —— Postgres 强制分区键必须进主键              |
 
 ## 10. 待确认的规格疑问
 
-### ⚠️ `Plan.sprint` 的类型（DB-01 之前必须定）
-
-§4.1 写 `sprint: string[]`，但同节 `PlanTask` 有完整结构。当前按字面实现为节点 id 列表，另导出 `SprintTaskSchema` 备用。
-
-**若应为 `PlanTask[]` 属破坏性变更**，而 DB-01 的 `plans.payload` 会直接存它。
+当前无。`Plan.sprint` 已裁决（见 §9）；SCHEMA-01 遗留的 Q2（「错误路径正确」的判定方式）仍按
+`ZodError.issues[].path` 断言，若要改判定方式再提。
 
 ## 11. 测试文化
 
@@ -291,11 +297,14 @@ docker compose ps         # 应看到 3 个 healthy
 | 范围                                    | 条数 |
 | --------------------------------------- | ---- |
 | packages/schema                         | 72   |
+| packages/db（38 静态契约 + 5 集成）     | 43   |
 | packages/docparse                       | 34   |
 | 根 scripts/（含 AC3 变异测试）          | 20   |
-| apps/api                                | 2    |
+| apps/api                                | 4    |
 | apps/web                                | 1    |
 | packages/{engine,agent,media,eval} 占位 | 各 1 |
+
+`packages/db` 的 5 条集成用例需要 Postgres；连不上时 skip（不是 fail）。
 
 ## 12. 合成夹具（TRACK-01 真实样本未到位）
 
@@ -320,18 +329,16 @@ docker compose ps         # 应看到 3 个 healthy
 | INFRA-01 pnpm workspaces 八工作区   | ✅ done       |
 | INFRA-02 docker compose 三依赖      | ✅ done       |
 | SCHEMA-01 §3 全部 Zod + JSON Schema | ✅ done       |
-| DB-01 12+ 张表 Drizzle 迁移         | ⬜ **下一个** |
+| DB-01 §3.8 的 16 张表 Drizzle 迁移  | ✅ done（子代理 round 1 全 PASS） |
 
-### DB-01 的起点
+### DB-01 已交付
 
-`feature_list.json` 要求：
+- `packages/db/src/schema.ts`（16 张表）+ `packages/db/drizzle/0000_*.sql`（**含手工补的分区 DDL，勿删目录重生成**）
+- `apps/api/src/db.ts`：`createDb()` 工厂，import 无副作用
+- `pnpm db:reset` / `db:migrate` / `db:check` / `db:generate`
+- 验收报告：`qa_reports/DB-01-round1.md`
 
-- 16 张表（§3.8）：users / courses / documents / doc_pages / nodes / edges / lectures / diagrams / audio_assets / quiz_items / plans / user_node_state / learning_events / jobs / job_events / diagram_judgments
-- `learning_events` 按 `at` 做 range 分区（按月）
-- 删 course 级联清理所有子表
-- `audio_assets.hash` 唯一约束
-- 产物：`packages/db/src/schema.ts`、`packages/db/drizzle/*.sql`、`apps/api/src/db.ts`
+**遗留（需排期，不属 DB-01）**：`learning_events` 分区只覆盖 2026-01 ~ 2027-12 + default，需滚动建分区；
+`pnpm check:strict` 的 `--negative` 未接入 `verify`；INFRA-01 / INFRA-02 / SCHEMA-01 的 QA 报告未经独立验收。
 
-**注意**：`packages/db` 工作区**尚未创建**（INFRA-01 只建了 8 个）。新增工作区需同步 `tsconfig.base.json` 的 `paths`（`pnpm-workspace.yaml` 的 `packages/*` 通配已覆盖）。
-
-AC4「重复插入同一 hash 抛唯一约束错误」—— 验证脚本用 `pg` 客户端，不依赖宿主机是否装了 `psql`。
+下一个 feature 按 `feature_list.json` 的 `day` 顺序 + `dependsOn` 拓扑推进。
