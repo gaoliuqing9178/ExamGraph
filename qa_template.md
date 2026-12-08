@@ -87,9 +87,7 @@
 
 | AC | 判定 | 一句话说明 |
 |----|------|-----------|
-| AC1 | PASS | — |
-| AC2 | FAIL | 输出顺序与 PowerPoint 不一致 |
-| AC3 | PASS | — |
+| <AC 编号> | <本轮判定> | <该 AC 的实际行为与证据位置> |
 
 > 总判定规则（不可协商）：
 > - 全部 AC 为 PASS 且附加检查全过 → `PASS`
@@ -102,11 +100,11 @@
 > FAIL 或 BLOCKED 时必填，逐条对应失败的 AC，写清楚"实际发生了什么"与"期望发生什么"，二者必须可对比。
 > PASS 时可写一句"全部 AC 达成"。
 
-### AC2 失败
-- **期望**：按 `presentation.xml.rels` 顺序输出 slide，slide10 应排在第 10 位
-- **实际**：slide10 排在第 2 位，输出序列为 `[1, 10, 11, 2, 3, ...]`
-- **定位**：`packages/docparse/src/pptx/order.ts:34`，使用了 `fs.readdir` 后 `.sort()`，按字典序而非关系文件顺序
-- **影响范围**：所有页数 ≥ 10 的课件，页序全错；其余功能不受影响
+### AC1 失败（填写示例）
+- **期望**：按 `p:sldIdLst` 的 `r:id` 顺序，用 rels 查 Target。`out-of-order` 夹具的顺序为 `[10, 2, 1]`。
+- **实际**：<粘贴本次输出的序列>
+- **定位**：<实际错误的文件、行号及排序依据>
+- **影响范围**：<哪些演示顺序会受影响>
 - **严重级别**：P0（图谱证据会指向错误页面，属阻断级）
 
 ## 四、复现步骤
@@ -118,22 +116,22 @@
 # 环境：Node 22 / pnpm 11 / Windows 11 或 Ubuntu 22.04
 cd H:/ExamGraph
 pnpm install
-pnpm --filter @examgraph/docparse build
 
-# 1. 用乱序样本复现页序问题
-node -e "
-const {readSlides} = require('./packages/docparse/dist/pptx/index.js');
-readSlides('data/fixtures/pptx/order-shuffled/sample.pptx')
-  .then(s => console.log(s.map(p => p.title)));
+# 用实际模块和夹具复现页序
+pnpm exec tsx -e "
+import { readFileSync } from 'node:fs';
+import { unzipPptx } from './packages/docparse/src/pptx/unzip.ts';
+import { readSlideOrder } from './packages/docparse/src/pptx/order.ts';
+const pkg = unzipPptx(readFileSync('data/fixtures/pptx/out-of-order.pptx'));
+console.log(readSlideOrder(pkg).slides.map(s => s.path));
 "
 
-# 实际输出：['封面','第10页','第11页','第2页','第3页', ...]
-# 期望输出：['封面','第2页','第3页', ... , '第10页','第11页']
+# 填入本次实际输出。该夹具的期望路径依次指向 slide10.xml、slide2.xml、slide1.xml。
 ```
 
 **复现稳定性**：<每次必现 / 3 次中出现 2 次 / 偶发，条件为……>
 
-**最小复现数据**：`data/fixtures/pptx/order-shuffled/sample.pptx`（已随仓库提供，2.1 MB）
+**最小复现数据**：`data/fixtures/pptx/out-of-order.pptx`
 
 ## 五、解决方案
 
@@ -149,7 +147,7 @@ readSlides('data/fixtures/pptx/order-shuffled/sample.pptx')
   const pres = parsePresentation(await zip.read('ppt/presentation.xml'));
   const ordered = pres.sldIdLst.map(id => rels[pres.sldIdToRid[id]]);
   ```
-- 回归风险：需同时兼容"rels 中缺失某个 rId"的畸形文件，缺失时追加到末尾并告警
+- 回归风险：需同时兼容"rels 中缺失某个 rId"的畸形文件，记录真实错误或降级结果，避免猜测缺失页的目标
 - 预计工作量：2 小时
 
 **验收复跑清单**（修复后需重新执行的 AC）
@@ -170,14 +168,10 @@ cd H:/ExamGraph && pnpm --filter @examgraph/docparse test -- pptx-order
 **真实输出**
 
 ```text
- ✓ src/__tests__/pptx-order.test.ts (3 tests) 412ms
-   ✓ 按 rels 顺序还原页序
-   ✗ 跳过隐藏页  →  expected 5 to be 4
- Test Files  1 failed (1)
-      Tests  1 failed | 2 passed (3)
+<粘贴本轮命令的原始输出，包含出错断言的实际与期望页序、Test Files 和 Tests 汇总>
 ```
 
-**判定**：FAIL（隐藏页未被跳过）
+**判定**：<按本轮输出填写；本例说明的是 AC1 页序>
 
 ## 七、批次附加检查
 
@@ -191,9 +185,9 @@ cd H:/ExamGraph && pnpm --filter @examgraph/docparse test -- pptx-order
 
 > 当你认为 feature_list.json 的验收项与 examgraph.md 冲突、或验收项本身无法被机器判定时填写。不要自行修改规格。
 
-- 疑问：`PARSE-03` 的 AC4 要求"每页至少一个块"，但纯图片页在 VLM 未接入时可能产出 0 块。
-- 建议：改为"每页至少一个块，或该页被标记为 `parseStatus='image_only'`"。
-- 需裁决方：启动物理 Agent / 项目负责人。
+- 疑问：<两处冲突的规格小节、feature/AC、公开契约或实际样本>
+- 建议：<可复现的输入、冲突带来的影响、建议的最小调整>
+- 需裁决方：项目负责人。既有裁决查 `docs/handoff.md`。
 
 ## 九、结论摘要（不超过 5 行）
 
@@ -282,7 +276,7 @@ qa_reports/
 ```markdown
 | feature_id | 轮次 | 进展日期 | 判定 | 未过 AC | 阻塞点 | 下次动作 |
 |---|---|---|---|---|---|---|
-| PARSE-03 | 1 | 2026-12-08 / T2 | FAIL | AC1,AC2 | 页序按字典序排序 | 开发修复后 round2 |
+| <feature_id> | <轮次> | <日期 / 排期日> | <本轮判定> | <实际未过 AC> | <实测阻塞点或无> | <下次动作> |
 ```
 
 ### 4.2 打回规则

@@ -1,23 +1,24 @@
 # ExamGraph 开发交接文档（Handoff）
 
-> 最后更新：2026-12-08 / DB-01、TRACK-01 维护与按批验收协议
+> 最后更新：2026-12-09 / [开源复用选型与实测](upstream-reuse.md)；已裁决和待裁决的规格问题见[第十一节](#十一规格与清单的冲突)
 > 面向：接手继续开发的 Agent 或工程师
 >
 > **先读 [`../AGENTS.md`](../AGENTS.md)** —— 那是工作契约（怎么干活、硬约束、必跑命令）。
-> 本文只记录**踩过的坑与环境怪癖**，是经验不是规格。
+> 本文记录环境经验、已采用的解释及待裁决事项。产品契约以 `examgraph.md` 为准。
 
 ## 一、当前状态
 
 | feature | 状态 | commit |
 |---|---|---|
-| INFRA-01 | ✅ done | `2991a97` + `28fffb9` |
-| INFRA-02 | ✅ done | `0ebb49e` |
-| SCHEMA-01 | ✅ done | 本次提交 |
-| DB-01 | ✅ done（子代理 round 1 全 PASS） | 本次提交 |
+| INFRA-01 | 已实现，开发自查，独立验收待补 | `2991a97` + `28fffb9` |
+| INFRA-02 | 已实现，开发自查，独立验收待补 | `0ebb49e` |
+| SCHEMA-01 | ✅ done（仍待独立复核） | `738719f` |
+| DB-01 | ✅ done（子代理 round 1 全 PASS） | `982d301` |
 | TRACK-01 | ✅ done（子代理 round 2 全 PASS） | `d9f4521` |
+| PARSE-02 | ✅ done（子代理 round 2 全 PASS） | `f6716ff` |
 
 已完成 feature 的验收报告在 `qa_reports/`（TRACK-01 经历了 round 1 FAIL → round 2 全 PASS）。
-INFRA-01 / INFRA-02 / SCHEMA-01 的报告由开发 Agent 自写，**未经独立验收**（AGENTS.md §3.5）；DB-01 是第一个走完独立验收的 feature。
+INFRA-01/02 在索引中没有归档报告，SCHEMA-01 有自评报告，三项均待独立复核。DB-01 是首个独立验收的 feature。PARSE-02 的两轮已验证读出页尺寸，形状坐标留在 PARSE-03；轮次和措辞修订的基线区分见验收索引。TRACK-01 round 2 之后在 `52c71c8` 更换了两门样本，现行 manifest 记录的是维护后的 4 PPTX/4 PDF。
 
 ## 二、环境与命令
 
@@ -132,9 +133,9 @@ drizzle-kit 不建模分区，`learning_events` 的 `PARTITION BY RANGE ("at")` 
 **负责人裁决：保持 `string[]`（节点 id 列表）**，`SprintTaskSchema` 继续备用。DB-01 的 `plans.payload`
 按此落库（jsonb，类型来自 `Plan`）。若日后要改成 `PlanTask[]`，属破坏性变更，须重新走 schema 变更流程。
 
-### Q2 · AC2 的验收方式需补充
+### Q2 · SCHEMA-01 AC2 的错误路径
 
-`feature_list.json` 未说明如何判定「错误路径正确」。当前用 `ZodError.issues[].path` 断言到具体字段。
+清单已写明通过 `ZodError.issues[].path` 逐项断言 `docId` 与 `nodes`。2026-12-08 核对中发现的跨 feature 问题集中在[第十一节](#十一规格与清单的冲突)。
 
 ## 七、DB-01 与月分区运维
 
@@ -163,7 +164,7 @@ apps/api/            Fastify 服务入口（当前只有 GET /health）+ src/db.
 packages/schema/     31 个 Zod schema + schemas/*.json（唯一事实来源）
 packages/db/         §3.8 的 16 张表（Drizzle）+ drizzle/ 迁移
 packages/engine/     纯函数引擎（占位，待 ENGINE-*）
-packages/docparse/   PPTX/PDF 解析（占位）+ src/testing/ 合成夹具构建器
+packages/docparse/   PPTX 解包与可见页序已交付，形状/PDF 解析待开发；含合成夹具构建器
 packages/{agent,media,eval}/  占位
 scripts/             check-boundaries / check-strict / make-fixtures /
                      verify-libreoffice / verify-s3 / export-json-schema /
@@ -197,10 +198,71 @@ qa_reports/          验收报告
 |---|---|
 | packages/schema | 72 |
 | packages/db | 44（38 静态契约 + 6 集成） |
-| packages/docparse | 34 |
+| packages/docparse | 51（PARSE-02 归档基线） |
 | apps/api | 4 |
 | apps/web | 1 |
-| packages/{engine,docparse,agent,media,eval} 占位 | 各 1 |
+| packages/{engine,agent,media,eval} 占位 | 各 1 |
 | 根（scripts/，含 AC3 变异测试） | 20 + 27（track01-manifest 守卫） |
 
-所有守卫都做过**变异测试**（把 bug 塞回去确认测试会红），不是只会报绿的摆设。
+上述数量取自既有交付记录。本次维护只做文档静态核对，没有运行 feature 检查或验收。
+
+## 十一、规格与清单的冲突
+
+2026-12-08 以 `f6716ff` 为起点，对照 69 个 feature 的依赖、任务、验收与产物，覆盖规格 §1–11、已发布 Zod/JSON Schema、16 张业务表、实际样本和归档裁决。执行时查 `feature_list.json` 的对应 ID，涉及公开接口的未决问题查本节。既有报告只说明当时基线；新增的验收描述留到相应开发批次取证。[产品规格](../examgraph.md) · [执行清单](../feature_list.json) · [历史报告索引](../qa_reports/INDEX.md)
+
+### 当前解析批次
+
+| 问题 | 开发与验收采用的口径 | 依据 |
+|---|---|---|
+| D1 · PARSE-04 AC2 备注顺序，负责人已确认 | 单个备注块留在 `DocPage.blocks`，`kind` 和 `role` 同为 `note`，专用 `order=-1`。正文从 0 连续编号，朗读过滤备注，证据可按页和块 ID 找回原文。当前 Zod 第 48 行和导出仍为 `minimum: 0`，实现在这里仍会失败。PARSE-04 必须同时更新 Zod 与所有引用它的导出，分别验证合法备注、正文误用 -1、备注误用非负数、任意块用 -2。旧数据有非负备注时须在读取边界规范化。 | [§3.2、§5.3](../examgraph.md#32-课件抽象docpage-与-docblock) · [Zod](../packages/schema/src/doc.ts) · [导出](../packages/schema/schemas/DocBlock.json) |
+| PARSE-04 AC3 备注进入抽取 | T2 在 docparse 用确定性函数拼接正文、备注、页号与块 ID。以 `notes-heavy` 源数据验证保真，单独检查无备注页。T6 的 AGENT-03 运行**实际 S3 入口**，在 LLMClient 边界捕获 `request.user`，对比删除备注前后。这样能发现解析侧正确但调用方忘记传备注的回归。跨包新增公开导出仍走 §6。 | [§5.4](../examgraph.md#54-全阶段表s1s12) · [夹具真值](../packages/docparse/src/testing/fixtures.ts) |
+| PARSE-03 AC4 空页 | 可见空页保留原页位置，`blocks: []`。有 `p:pic` 的纯图页应有真实 `image` 块，即使图注失败仍可引用。唯一性只在页内检查。PARSE-06 按 y 分桶、桶内 x，连续 order 只检查可阅读块。 | [empty-slide 与 mixed-shapes](../packages/docparse/src/testing/fixtures.ts) |
+| 专项样本与跨格式集成 | 当前 4 份 PPTX、4 份 PDF。扫描 PDF 取 `ocrDegradationSample`（数据结构），线代 PDF 无法验证 OMML。生理学有 6 个已标注纯图页，PARSE-10 需要补授权独立图例至至少 10 幅。按原格式分列真值，补充或转换的样本标清来源；8 门矩阵仍逐课实跑。200 张 PPTX 上分别验精确率、召回率 ≥98%，块总数相近不足以证明原文抽对。 | [样本与偏差](../data/fixtures/pptx/manifest.json) · [§9.2–9.4](../examgraph.md#92-离线核心指标) |
+
+### 本轮其他负责人裁决
+
+- **D2 的空页证据分支（AGENT-05）**。起始页为空或不能佐证时，只在同文档、该节点的页幅内找真实块。成功则降置信度并告警，整段无据则标待补并从交付图谱排除。S5 增加同页幅有据、全无依据、他文档同号页三种对照。[§5.6](../examgraph.md#56-确定性校验与剪环s5)
+- **D3 的答前投影（API-01、WEB-05/09）**。`GET /courses/:id/quiz` 保留现有路径和 `usage/chapter`，返回的每项省略 `answerKey`、`explanation`、`numericTolerance`，前端可按 `nodeId` 筛选。后者包含显式及默认容差，防止通过默认公式还原答案绝对值。完整题留在服务端，提交 `{itemId, answer}` 后由 `/grade` 返回判分与解析。[§7.1](../examgraph.md#71-接口清单)
+- **D3 的数值容差（ENGINE-09、AGENT-08、TRACK-02）**。显式绝对容差优先。缺省时在入库前填 `max(0.01, |标准答案| × 0.01)`，随后运行现有强化校验。标准答案为 0 时取 0.01，为 −200 时取 2；比较包含等号。[§5.11](../examgraph.md#511-题库分级与双通道校验s9) · [现有题型校验](../packages/schema/src/quiz.ts)
+
+- **PPTX 抽取准确率（PARSE-03）**。在 200 张真实可见幻灯片上分别验精确率、召回率，两项均 ≥98%。每份课件另验计数偏差 <10%，人工计数为零的对照要求实际也为零。
+- **解析失败页率（PARSE-11、TRACK-03）**。每个应处理的可见源页计一次。partial 单列，能交付该页有效内容则可用，无法交付才进入失败分子。正常空白页按成功计，CI 与可行性矩阵用同一分母。[§9.4](../examgraph.md#94-多课程可行性矩阵大部分课程能不能用)
+
+### 已同步的跨模块口径
+
+| 范围 | 交付时的分工与边界 |
+|---|---|
+| INFRA / SCHEMA / DB | 本地 SILO 提供 S3 接口，中文字形取位图证据。ADR-3 检查三个可移植包，含 fs/path。JSON Schema 用 Zod v4 即时导出比对，不可表示的跨字段语义留给运行时。D1 的类型/常量组合能用 JSON Schema 表达，须用正反例验证独立块和页内块。图表在 18 节点/30 边处仍合法。§3.8 列 16 张表，已裁决的两个复合主键写回规格。 |
+| PARSE-05/07–11、AGENT-02 | 公式和图片先经注入的 vision 调用，T6 再验生产路由；真实图注质量仍需实跑。失配函数先用已知尺寸，真实转换在 PARSE-08。渲染失败只显示文本，比例失配显示整页和块列表，扫描页提示整页定位。PARSE-11 交付 8 行数据，TRACK-03 验 `/eval` 实际消费。 |
+| ENGINE-01–11 | 零净预算保留 Done，范围外信号先乘 0.1 再归一化。微测 1/1 的计算值是 1.6/3，0.53 只用于显示。学习会话从原子任务派生，`Plan.sprint` 保留节点 ID。ENGINE-06 排在实际二次判定之后；固定种子验证输入与结果，性能单独计时。 |
+| AGENT / API / WEB | §5.4 阶段表统一为 S1 解析、S2 切章、S3 抽取、S4 推边、S5 校验、S6 对齐、S7 权重、S8 讲义、S9 题库、S10 TTS、S11 图表、S12 结算。S5 检查 `hard ∪ soft` 的 DAG。S8 段级命中阈值 0.3，整篇覆盖率低于 0.6 才定向重写。S9 在 AGENT-08 有生产及盲验归属；T7 诊断用已有授权题，判分归服务端。API-01 提前承接 state、取题、判分及事件，API-03 承接计划与预览。 |
+| WEB / MEDIA | §6.1 的 11 条路由含 `:jobId` 和 `:nodeId`。五个 tab 的加载、降级与实际音频/图表生成分阶段取证。TTS 失败仍能进入学习，音频分片最终失败走节点级降级。图表和音频路由分别由 AGENT-09、MEDIA-03 衔接。主线预生成属 L1，任意节点变体和多音色属 L2。 |
+| TRACK / QA / GATE / OPS | TRACK-02 补同课 6–8 章、120–180 页的 PPTX/PDF 与解析等价性。公开题分摊、学习题、≥50 题的映射评估分开计数。T7 验真实图谱和微测，T9 验完成/自检/重排；默认档完整 DoD、逐课 12 分钟门槛、ILP、人工评估和删除另有归属。替身可证明流程，实测时延、质量和人工结果须有各自证据。 |
+
+此次只调整已有 ID 的文档分工。PARSE-06 的阅读顺序列 T3，PARSE-11 的回归矩阵列 T4，ENGINE-06 的双基准列 T5。默认完整模式包含视觉转写/图注质量；压缩档可将模型增强延至 L1。最终 OPS 与 L1 完整门禁相连。原清单的 442 小时是原估算；S9、跨设备持久化、隐私及人工评估的补项尚未重估工时。TRACK-01 已归档的范围仍是样本和标注规范。
+
+### 仍需负责人裁决
+
+下列编号指向具体的接口或产品取舍。建议供负责人选择，当前 schema、数据库、对外路由均沿用已有版本。相关 feature 提案中应引用对应编号。
+
+| 编号与最早受影响项 | 原文冲突及待决选择 | 建议和需要留存的证据 |
+|---|---|---|
+| D2 · PARSE-01/04/08/09、WEB-15 | §5.3 要逐页 partial 和渲染失败提示，`DocPage` 与 `CourseGraph.docs` 无对应字段，§7.1 只列布局和位图。FR-03 要扫描 OCR，§5.2 的第三路图片伪页未给上传 `DocKind`。空页证据回退已单独裁决。 | 确认扫描页识别方式、独立图片是否开放上传、逐页诊断与私有 PDF 的读取契约。备注 bbox 为必填数值但无正文位置，须明确占位表示及隐藏页与渲染页号映射。 |
+| D4 · ENGINE-08/10、API-01/03、WEB-04/07/08/11 | §3.7 用 `LearnMode` 存实际视图，包含 recall 却没有原页；没懂、自检失败和听到 90% 的反馈缺少可重放事件。设置页有考试日期/范围原文，state 无对应字段。每条边只能存一个 action，连续反向和改类型的组合未定义。 | 确认五视图的持久化与旧进度映射、反馈动作/去重/有效期、今日已开始任务 ID、范围更新触发和编辑叠加语义。确定 state 读回、增量合并及 dry-run 输入/环路径的表示。客户端反馈不能靠现有 `view` 动作猜测，判定按 `factors.penalty` 核对。[用户与事件契约](../packages/schema/src/user.ts) |
+| D5 · DB-01 下游、AGENT-07、API-01/03 | §3.8 只建关键列的裁决已生效。仅从现有表还原不了 `CourseGraph` 的章节、summary/pageSpan、输入信号，题目的 usage/explanation，用户编辑与跨设备进度。§7 要登录、课程列表和恢复，但未给身份来源、列表及状态读取契约。 | 确认经授权的完整载荷事实源，以及与关系索引的一致性。建议用 `plans.payload.design` 回放该次判定，`diagram_judgments` 用作当前索引。确定会话、列表和恢复读取方式，明确既有根 `/health` 与 `/api/v1` 身份要求的边界。用第二台设备从服务端读回作证。 |
+| D6 · MEDIA-03、API-04、WEB-16 | §5.8 全局音频哈希与 §8.2 私有删除需同时成立。`audio_assets.hash` 唯一，只关联一个 `node_id` 且随之级联删除。课程又无软删字段，§7.1 未列删除验证与账号注销路径。 | 建议区分哈希内容与私有节点引用，最后一项引用解除才清理物理音频。确认软删状态、所有者验证凭据、注销和硬删期限。两门课复用同一音频时，删除其中一门仍应能播放另一门的音频。[DB 表定义](../packages/db/src/schema.ts) |
+| D7 · AGENT-01/07、API-02、WEB-03/12 | §5.4 分批交付，§7.2 的 `done` 与 checkpoint 缺后续资产/用量恢复约定。讲义 GET 只写 `Lecture`，原清单写未就绪 202。图谱就绪后 15 秒要有首屏，此时用户可能还没有正式主线。首段音频需提前可播，§5.8 又描述整段拼接后通知。 | 确认图谱发布、S12、job 的完成时点，刷新时如何恢复完整快照或重放；确定无主线时首批对象、待就绪响应、分片授权读取。区分已提交 checkpoint 的去重与供应商已扣费但尚未本地提交的窗口，后者需真实幂等支持。 |
+| D8 · ENGINE-02–08、AGENT-07、TRACK-03 | §4.5 既把 S 全列主线，又把装不下的已选节点退到最多 8 个冲刺位。预算缩水可能低于锁定时长；自检失败需留计划但可能无预算。预算提高能令低收益的强制闭包变得可行，I5 未保证此时收益差在 1% 内。§4.7 称 S8 后按题量重估，但题量可能到 S9 才有。 | 建议主线按能实际装箱且前置满足的节点，定义碎片/受阻后继、冲刺溢出及无最后入选节点的归宿。确认锁定优先级、I5 的 1% 基数与适用域、掌握阈值、`pPost≤pFloor`、无年份/空分布以及无题估时。ILP 使用与贪心相同的有效边、净预算、Done 与强制集合，另列 OPT=0。§5.6 对同向重边同时写最高 confidence 与 `hard>soft>related`，两者意见相反时要确定优先级。 |
+| D9 · ENGINE-10、MEDIA-04、AGENT-09 | §3.5 要 `compare.edges=[]`，§5.10 C3 要无孤立节点；负责人本轮明确将对比表豁免问题保留待定。sequence 缺时间顺序来源。全为连接词时，C2 的分母为 0。§4.10 的全低分不制图、§4.11 的 optional/手动优先和 §11.2 的 L1 预生成需确定同时生效的范围。 | 建议 compare 验列分组与空边、其余按 kind 验拓扑。明确全例外标签、无边课程 `relationLoad`、force_on 数超过预算的排序、force_off 和 optional 的触发条件。确定降级表格/步骤、标签 N/M 及生成出处如何由当前 `DiagramSpec` 提供给前端。 |
+| D10 · AGENT-08、API-02、WEB-08 | §3.4 对 `Lecture` 强制 3–6 段、2–4 个误区、3 个自问；§5.7 完全失败时仍要用有限原文生成有证据的大纲，并允许手动编辑。段术语集合为空时命中比的分母为 0，§7.1 只有获取和重写。 | 确认短材料的降级结构、无术语段的判定和编辑保存方式。推荐优先展示可回查的真实内容；如需按 degraded 放宽基数，先定兼容契约，再改共享类型。[讲义 schema](../packages/schema/src/lecture.ts) |
+| D11 · GATE、TRACK-02/03、OPS | §9.4 未覆盖中间区间，例如 15 节点、0 失败页、全部有讲义。触发低覆盖提示的课程是否计入 6/8 也未说明。§1.3 要 T4 前校准，§11.1 列 T6。§9.3 的招募/实验排期早于完整媒体可用。 | 推荐明确「可用／需提示／不可用」的互斥决策顺序与计数，保留 8/8 首讲义时限；明确 T4 可测项、T6 管线项及人工试验实际日期。L0 降级演示、L1 完整 DoD、L2 可选能力分别留证。既有单章计网样本不能证明完整主金标，正式预置课需按 §8.1 核实许可及署名。 |
+
+开工前对照当项 `specRefs`、生产方与消费方、现行 schema/导出和实际夹具。若 `check` 依赖未来功能，在本项验证自己能产出的数据，把真实入口的取证交给消费方并补上依赖。必须修改已定接口时，先按 AGENTS.md §6 取得裁决，再同步规格、清单和实现批次。历史 QA 报告保留原措辞和当时证据。
+
+## 十二、开源复用交接（2026-12-09）
+
+复用选型、固定源码版本、许可、实测结果和分批接入位置集中在[开源选型记录](upstream-reuse.md)。本轮实际运行了 `pptxtojson@3.0.2` 的 Node 22 隔离探针；四份真实 PPTX 均解析到末页。原始 `mixed-shapes` 会中断整课，隐藏页仍被返回，有正文的形状也可能标为 `shape`。对比组坐标引入平移与缩放后，两组子形状的页内坐标与 OOXML 真值一致。请保留原件和 PARSE-02 的 `SlideRef.path`，按页复用计算。上述结果不代表 FR-02 的 98% 指标已经测过。
+
+WEB-15 的包级候选 `@tato30/vue-pdf@2.3.1` 确有 `#overlay`，但当前 Node 22.12 下限低于其 PDF.js 依赖要求的 22.13。MEDIA-01 可以借鉴 speakAI 的 Azure 事件接线，MEDIA-03/WEB-12 要自己处理中文句级毫秒、分片偏移与本地倍速。OCR 首选对照 Docling Rust 在本地输出的 PDF provenance，Marker 的代码许可与模型条款须分开处理。本次只对 PPTX 做了实跑，其他候选依据源码和发布包清单。
+
+建议负责人单独审核下一批 PARSE-03 → PARSE-04（2 项），分别交付带来源 ID 的可见页块和可引用的老师备注。生产依赖、OCR 容器、厂商调用与公开契约变更按各自批次确认。D2 的扫描诊断/私有 PDF 读取、D6 的共享音频删除、D7 的资产就绪事件和 D9 的对比表规则仍按第十一节处理。

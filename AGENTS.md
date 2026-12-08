@@ -15,7 +15,7 @@
 
 | 文件                | 作用                        | 冲突时                 |
 | ------------------- | --------------------------- | ---------------------- |
-| `examgraph.md`      | **唯一规格来源**（1448 行） | 最高权威               |
+| `examgraph.md`      | **唯一规格来源**（v2.0） | 最高权威               |
 | `feature_list.json` | 69 个 feature 的执行清单    | 与规格冲突时以规格为准 |
 | `qa_template.md`    | 验收判定细则                | 你的代码会被这样验收   |
 | `docs/handoff.md`   | 已踩的坑、环境怪癖          | 经验，非规格           |
@@ -129,11 +129,11 @@ qa_reports/
 
 #### 已交付 feature 的补救
 
-INFRA-01 / INFRA-02 / SCHEMA-01 三个 feature 的 QA 报告由开发 Agent 自己编写，**未经独立验收**。后续接手时应：
+INFRA-01 / INFRA-02 只有开发自查、未归档报告；SCHEMA-01 有开发自评报告。三项**均未经独立验收**。后续接手时应：
 
 1. 重新派子代理对这三个 feature 做独立验收
 2. 验收时以 `qa_reports/` 里的既有报告作为**待验证的声明**，不是已确认的事实
-3. 补写 `qa_reports/INDEX.md`
+3. 将复核轮次追加到 `qa_reports/INDEX.md`
 
 ## 4. 提交前必跑
 
@@ -158,7 +158,7 @@ pnpm schema:export && pnpm schema:check
 | ------------------------------------- | --------------------------------- |
 | `pnpm verify`                         | 提交前一键全量检查                |
 | `pnpm lint`                           | ESLint                            |
-| `pnpm typecheck`                      | TS strict（含 8 个 workspace）    |
+| `pnpm typecheck`                      | TS strict（含 DB-01 加入的 db 工作区）    |
 | `pnpm test`                           | 全量单测（9 个 workspace）        |
 | `pnpm build`                          | `pnpm -r build`，按拓扑顺序       |
 | `pnpm check:boundaries`               | 包边界（ADR-3）                   |
@@ -208,7 +208,7 @@ apps/api/                Fastify 服务（当前只有 GET /health）+ src/db.ts
 packages/schema/         31 个 Zod schema + schemas/*.json —— 唯一事实来源
 packages/db/             §3.8 的 16 张表（Drizzle）+ drizzle/ 迁移 SQL
 packages/engine/         纯函数规划引擎（占位，待 ENGINE-*）
-packages/docparse/       PPTX/PDF 解析（占位）+ src/testing/ 合成夹具构建器
+packages/docparse/       PPTX 解包、可见页序 + src/testing/ 合成夹具构建器，形状与 PDF 解析待开发
 packages/agent/          确定性工作流编排（占位，待 AGENT-*）
 packages/media/          TTS / DiagramSpec 校验与布局 / SVG（占位，待 MEDIA-*）
 packages/eval/           评估 CLI（占位）
@@ -241,6 +241,11 @@ docker compose ps         # 应看到 3 个 healthy
 | `weight.shares`             | 不强制归一化，只限制每项 ∈ [0,1]                         |
 | `DiagramNode.label ≤ 18 字` | 不在 schema 层，交给 §5.10 校验器                        |
 | `PlanParams`                | 13 项全部必填（`PLAN_PARAM_DEFAULTS` 供调用方填充）      |
+| 备注块顺序 | 保留在 `DocPage.blocks`，`kind=role=note` 专用 `order=-1`；PARSE-04 同步 Zod 与导出。见 handoff §十一 D1。 |
+| 空页证据 | §5.6 只在同文档的节点页幅内找真实依据；降置信度并告警，整段无据的节点待补。 |
+| 答前取题 | §7.1 保留现有 quiz 路径与筛选；响应省略 `answerKey`、`explanation` 和 `numericTolerance`，完整题仅供服务端判分。 |
+| 数值判分 | §5.11 显式绝对容差优先，缺省时入库前取 `max(0.01, abs(key) × 0.01)`。 |
+| 解析质量分母 | 200 张真实可见幻灯片的文本块精确率与召回率均 ≥98%；逐课失败率按可见源页可用性，partial 单列、空白页计成功。 |
 | 备注页测试断言              | 从夹具源码自动提取期望字符，不手抄                       |
 | `Plan.sprint`               | 保持 `string[]`（节点 id 列表），`SprintTaskSchema` 备用；DB-01 的 `plans.payload` 按此落库 |
 | §3.8 表的列范围            | 严格只建规格列出的「关键列」，不补 schema 里的额外字段（nodes 无 summary/pageSpan、quiz_items 无 usage/explanation） |
@@ -249,8 +254,7 @@ docker compose ps         # 应看到 3 个 healthy
 
 ## 10. 待确认的规格疑问
 
-当前无。`Plan.sprint` 已裁决（见 §9）；SCHEMA-01 遗留的 Q2（「错误路径正确」的判定方式）仍按
-`ZodError.issues[].path` 断言，若要改判定方式再提。
+规格与清单的跨项冲突、受影响的 feature 及待裁决方案集中在 [handoff §十一](docs/handoff.md#十一规格与清单的冲突)。`Plan.sprint` 沿用 §9；SCHEMA-01 AC2 按 `ZodError.issues[].path` 判断。
 
 ## 11. 测试文化
 
@@ -266,7 +270,7 @@ docker compose ps         # 应看到 3 个 healthy
 | --------------------------------------- | ---- |
 | packages/schema                         | 72   |
 | packages/db（38 静态契约 + 6 集成）     | 44   |
-| packages/docparse                       | 34   |
+| packages/docparse                       | 51（PARSE-02 归档基线） |
 | 根 scripts/（含 AC3 变异测试）          | 20   |
 | apps/api                                | 4    |
 | apps/web                                | 1    |
@@ -303,6 +307,7 @@ docker compose ps         # 应看到 3 个 healthy
 | SCHEMA-01 §3 全部 Zod + JSON Schema | ✅ done       |
 | DB-01 §3.8 的 16 张表 Drizzle 迁移  | ✅ done（子代理 round 1 全 PASS） |
 | TRACK-01 8 门样本 + 授权 + 标注规范 | ✅ done（子代理 round 2 全 PASS） |
+| PARSE-02 PPTX 解包与页序还原 | ✅ done（子代理 round 2 全 PASS，`f6716ff`） |
 
 ### DB-01 已交付
 

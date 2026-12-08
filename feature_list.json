@@ -14,25 +14,25 @@
     },
     "totals": {
       "features": 69,
-      "p0": 62,
-      "p1": 7,
+      "p0": 65,
+      "p1": 4,
       "p2": 0,
-      "l0": 55,
-      "l1": 14,
+      "l0": 53,
+      "l1": 16,
       "estimatedHours": 442,
-      "byDay": { "T1": 5, "T2": 6, "T3": 5, "T4": 6, "T5": 6, "T6": 8, "T7": 6, "T8": 4, "T9": 6, "T10": 7, "T11": 8, "T12": 2 }
+      "byDay": { "T1": 5, "T2": 5, "T3": 5, "T4": 6, "T5": 7, "T6": 8, "T7": 6, "T8": 4, "T9": 6, "T10": 7, "T11": 8, "T12": 2 }
     }
   },
   "conventions": {
     "idFormat": "<AREA>-<NN>，AREA ∈ {INFRA,SCHEMA,DB,PARSE,ENGINE,AGENT,API,WEB,MEDIA,QA,TRACK,GATE,OPS}",
     "priority": {
-      "P0": "不完成则主链路断裂，禁止进入下一个 checkpoint",
-      "P1": "完成才进入 L1 档位，可延后到 checkpoints 之后",
+      "P0": "阻断实际依赖此能力的检查点；降级条件按 §11.2",
+      "P1": "按 §1.2 的产品优先级排期；作为某检查点实测前置的能力须先到位",
       "P2": "加分项，只在不影响 P0/P1 时做"
     },
     "level": {
-      "L0": "完整闭环最低要求：上传→图谱→排期→学习页→讲义→练习→掌握度→重排",
-      "L1": "默认目标：L0 + 图表 + 听讲",
+      "L0": "完整闭环最低要求：上传→图谱→排期与二次判定→今日任务→学习页→讲义→练习→掌握度→重排",
+      "L1": "默认目标：L0 + 主线 top-12 图表预生成及主线听讲；失败按 §11.2 降级",
       "L2": "加分：资产实时按需生成、多音色、图表变体"
     },
     "status": {
@@ -42,6 +42,7 @@
       "review": "本轮实现完成，已送独立验收",
       "done": "全部 AC PASS 且验收报告归档"
     },
+    "acceptanceScope": "以 examgraph.md 和已归档的负责人裁决为准。格式专项按 manifest 的适用样本与非空真值取证；8 门集成矩阵必须覆盖全部课程。包内可注入契约替身，实际生产入口另由对应整合项取证。待裁决及涉及的条目见 docs/handoff.md §十一。",
     "batchWorkflow": "Agent 按 day、dependsOn 和工作量提出本轮 feature 清单与数量，项目负责人批准后实施。全部实现完成后统一送全新子代理测试，逐 feature、逐 AC 出具独立验收报告。",
     "definitionOfFeatureDone": [
       "本 feature 全部 acceptance 项 PASS，且每项都有可复现的证据",
@@ -52,7 +53,7 @@
     ],
     "codeConventions": {
       "lang": "TypeScript strict",
-      "runtime": "Node.js 22 LTS（packages/* 只允许 Web 标准 API，不直接 import node:fs / node:path 之外的 Node 内置，IO 走注入的 Storage 接口）",
+      "runtime": "Node.js 22 LTS（ADR-3 约束 packages/{schema,engine,docparse}/src，含测试；禁用所有 Node 内置（含 fs/path），IO 经注入的 Storage/宿主适配层）",
       "test": "Vitest；性质测试用 fast-check；E2E 用 Playwright",
       "commit": "一个 feature 至少一个 commit，message 前缀为 feature id，例如 'PARSE-03: pptx 形状遍历'",
       "noSecrets": "任何 API Key、连接串不得入库，一律环境变量"
@@ -67,7 +68,7 @@
       "priority": "P0",
       "level": "L0",
       "dependsOn": [],
-      "specRefs": ["§2.4"],
+      "specRefs": ["§2.4", "§2.3", "§10.2"],
       "summary": "初始化 pnpm workspaces Monorepo，建成 apps/web、apps/api 与 packages/{schema,engine,docparse,agent,media,eval} 八个工作区，统一 TypeScript strict、ESLint、Prettier、tsup 构建。",
       "tasks": [
         "pnpm-workspace.yaml 声明 apps/* 与 packages/*",
@@ -76,11 +77,11 @@
         "根脚本：lint / typecheck / test / build / bench:engine"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "八个工作区全部可被 pnpm 识别并按拓扑顺序构建", "check": "pnpm -r build", "evidence": "命令退出码 0 与各包 dist 产物列表" },
-        { "id": "AC2", "criterion": "严格模式生效，不允许隐式 any", "check": "pnpm typecheck", "evidence": "退出码 0；另在任一包里故意写 `const x = null; x.foo` 应报错" },
-        { "id": "AC3", "criterion": "包边界约束可被机器检查", "check": "增加脚本 scripts/check-boundaries.ts，grep packages/*/src 中 `from 'node:` 的引用", "evidence": "对 packages/schema 与 packages/engine 的检查输出为零命中" }
+        { "id": "AC1", "criterion": "§2.4 初始八个基础工作区可识别并按拓扑构建", "check": "用 pnpm -r list --depth -1 核对八个基础包，再运行 pnpm -r build；DB-01 交付后额外的 db 包也参与常规全仓构建", "evidence": "八个基础包名称、各包实际构建产物和退出码 0" },
+        { "id": "AC2", "criterion": "严格模式生效，包括隐式 any、null、可能越界的索引和可选属性", "check": "pnpm typecheck、pnpm check:strict --negative", "evidence": "正例退出码 0，四个隔离探针分别命中预期 TS 错误" },
+        { "id": "AC3", "criterion": "ADR-3 的三个可移植包均受机器检查", "check": "运行 pnpm check:boundaries，并运行 scripts 下已有的边界检查反例", "evidence": "schema、engine、docparse 源树零违规；反例能被检出" }
       ],
-      "artifacts": ["pnpm-workspace.yaml", "tsconfig.base.json", ".eslintrc.cjs", ".prettierrc", "scripts/check-boundaries.ts"],
+      "artifacts": ["pnpm-workspace.yaml", "tsconfig.base.json", "eslint.config.js", ".prettierrc", "scripts/check-boundaries.ts"],
       "hours": 5
     },
     {
@@ -92,17 +93,17 @@
       "level": "L0",
       "dependsOn": ["INFRA-01"],
       "specRefs": ["§10.3"],
-      "summary": "一份 docker-compose 起齐 Postgres 16、MinIO、LibreOffice headless 三个依赖，本地开发一键拉起。",
+      "summary": "本地以 Docker Compose 启动 Postgres 16、SILO（S3 兼容）和独立的 LibreOffice 服务。",
       "tasks": [
         "postgres:16 挂载初始化脚本与持久卷",
-        "minio 建默认 bucket（examgraph），暴露 9000/9001",
+        "SILO 初始化默认 examgraph bucket，提供 S3 与管理端口，沿用 MINIO_* 容器配置",
         "docker/Dockerfile.libreoffice：soffice headless + 中文字体（fonts-noto-cjk）",
         "健康检查与启动顺序依赖"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "一条命令拉起三个服务且全部 healthy", "check": "docker compose up -d && docker compose ps", "evidence": "三行均显示 healthy" },
-        { "id": "AC2", "criterion": "LibreOffice 可完成 PPTX→PDF 转换且中文不出现豆腐块", "check": "docker compose exec libreoffice soffice --headless --convert-to pdf /samples/sample.pptx --outdir /tmp && pdftotext /tmp/sample.pdf -", "evidence": "输出的文本包含中文且无替换字符" },
-        { "id": "AC3", "criterion": "MinIO 可被 S3 SDK 访问", "check": "aws s3 ls --endpoint-url http://localhost:9000", "evidence": "列出 examgraph bucket" }
+        { "id": "AC1", "criterion": "三个常驻服务 healthy，一次性初始化完成", "check": "docker compose up -d 后查 docker compose ps -a", "evidence": "postgres、silo、libreoffice 为 healthy；silo-init 以 0 退出" },
+        { "id": "AC2", "criterion": "LibreOffice 能转换 PPTX，且渲染出的中文可辨", "check": "pnpm verify:libreoffice", "evidence": "两份样本的文本与渲染位图指标，退出码 0" },
+        { "id": "AC3", "criterion": "S3 SDK 可访问本地私有桶并完成对象读写", "check": "pnpm verify:s3", "evidence": "列出 examgraph 桶和对象读写结果" }
       ],
       "artifacts": ["docker-compose.yml", "docker/Dockerfile.libreoffice", "docker/init.sql"],
       "hours": 4
@@ -115,7 +116,7 @@
       "priority": "P0",
       "level": "L0",
       "dependsOn": ["INFRA-01"],
-      "specRefs": ["§3.2", "§3.3", "§3.4", "§3.5", "§3.6", "§3.7"],
+      "specRefs": ["§3.2", "§3.3", "§3.4", "§3.5", "§3.6", "§3.7", "§4.1", "§5.8", "§5.11", "§4.11"],
       "summary": "把文档 §3 的全部类型落成 Zod 模式并导出推导类型，同时导出 JSON Schema 供 LLM Structured Output 使用。前后端与 Agent 共用这一份事实来源。",
       "tasks": [
         "doc.ts：BBox、DocBlock、DocPage、Evidence、BlockKind、DocKind",
@@ -123,15 +124,15 @@
         "lecture.ts：LectureSection、Lecture",
         "diagram.ts：DiagramNode、DiagramEdge、DiagramSpec、DiagramKind",
         "audio.ts：AudioSegment、AudioAsset、VoiceProfile",
-        "user.ts：EdgeEdit、UserEdits、UserStudyState、LearningEvent、PlanParams、PlanTask、Plan、PlanDesign",
+        "user.ts 与 plan.ts：EdgeEdit、UserEdits、UserStudyState、LearningEvent、PlanParams、PlanTask、Plan、PlanDesign",
         "quiz.ts：QuizItem、QuizTrustTier",
         "脚本 scripts/export-json-schema.ts 生成 schemas/*.json"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "所有 schema 均可在严格模式下 parse 一份合法样本", "check": "pnpm --filter @examgraph/schema test", "evidence": "每个 schema 至少一条正向用例通过" },
-        { "id": "AC2", "criterion": "非法输入被拒绝且错误信息包含字段路径", "check": "对 Evidence 传 { docId:1 }，对 DiagramSpec 传 nodes 超过 18 个", "evidence": "两次 parse 均抛错，错误路径分别为 docId 与 nodes" },
-        { "id": "AC3", "criterion": "JSON Schema 与 Zod 完全一致", "check": "脚本对比 schemas/*.json 与 zod-to-json-schema 的即时输出", "evidence": "diff 为空；CI 中该脚本为阻断项" },
-        { "id": "AC4", "criterion": "DiagramSpec 的 nodes ≤ 18、edges ≤ 30 被 schema 层直接拒绝", "check": "构造 19 节点的 spec 调用 parse", "evidence": "抛出 ZodError" }
+        { "id": "AC2", "criterion": "非法输入被拒绝且路径指向出错字段", "check": "使用其余字段均合法的样本，分别令 Evidence.docId 为数字、DiagramSpec.nodes 为 19 项", "evidence": "ZodError.issues[].path 分别包含 docId 与 nodes" },
+        { "id": "AC3", "criterion": "注册的 JSON Schema 与 Zod 的即时导出一致，CI 阻断产物漂移", "check": "使用 pnpm schema:check 对比当前产物，检查 CI 在隔离的漂移反例上的失败结果", "evidence": "原件零漂移，反例能定位失配项并阻断 CI" },
+        { "id": "AC4", "criterion": "结构合法时接受 18 个节点、30 条边；任一数量超过上限则拒绝", "check": "分别构造 18/30、19/30、18/31 的节点数/边数并 parse", "evidence": "边界样本成功，后两例分别报 nodes、edges 错误" }
       ],
       "artifacts": ["packages/schema/src/*.ts", "packages/schema/schemas/*.json", "packages/schema/src/__tests__/"],
       "hours": 7
@@ -145,7 +146,7 @@
       "level": "L0",
       "dependsOn": ["INFRA-02", "SCHEMA-01"],
       "specRefs": ["§3.8"],
-      "summary": "用 Drizzle 建 §3.8 的 12 张表与索引，跑通迁移。learning_events 按月分区。",
+      "summary": "用 Drizzle 建立 §3.8 的 16 张业务表与索引，运行迁移；learning_events 按 at 做月分区。",
       "tasks": [
         "users / courses / documents / doc_pages / nodes / edges / lectures / diagrams / audio_assets / quiz_items / plans / user_node_state / learning_events / jobs / job_events / diagram_judgments",
         "learning_events 按 at 做 range 分区",
@@ -153,9 +154,9 @@
         "drizzle-kit 生成 SQL 迁移文件并入库到 repo"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "全新库可一次迁移到最终结构", "check": "dropdb 后 pnpm db:migrate && pnpm db:check", "evidence": "迁移无报错，db:check 输出表数量与 §3.8 一致" },
-        { "id": "AC2", "criterion": "级联删除生效", "check": "插入 course + document + node，删除 course 后查三表", "evidence": "三表对应行数均为 0" },
-        { "id": "AC3", "criterion": "learning_events 已分区", "check": "SELECT relname, relkind FROM pg_class WHERE relname LIKE 'learning_events%'", "evidence": "出现父表与至少一个分区" },
+        { "id": "AC1", "criterion": "独立空库可一次迁移到 §3.8 的结构", "check": "对一次性测试库运行 pnpm db:reset、pnpm db:migrate、pnpm db:check", "evidence": "迁移成功且校验 16 张业务表" },
+        { "id": "AC2", "criterion": "删除课程级联清理其业务子记录，保留独立用户与其他课程", "check": "对现有集成用例中的关联表先证实有记录，再删除目标课程后查询外键分支，另设其他课程对照", "evidence": "被删课程相关计数归零，独立用户与对照课程仍在" },
+        { "id": "AC3", "criterion": "learning_events 的父表按 at 分区，月分区实际挂接", "check": "查 pg_partitioned_table、pg_inherits 和子表分区边界", "evidence": "父表为分区表，列出已挂接的月份与边界" },
         { "id": "AC4", "criterion": "audio_assets 的 hash 唯一约束存在", "check": "重复插入同一 hash", "evidence": "第二次插入抛出唯一约束错误" }
       ],
       "artifacts": ["packages/db/src/schema.ts", "packages/db/drizzle/*.sql", "apps/api/src/db.ts"],
@@ -172,15 +173,15 @@
       "specRefs": ["§9.1", "§9.4"],
       "summary": "选定 8 门跨学科样本课程（含 PPTX/PDF/扫描件/公式/纯图），核对授权并入库为测试夹具；同时定稿标注规范。",
       "tasks": [
-        "8 门课各准备小尺寸样本（≤5MB），覆盖：计网、数据结构、线代、概率、微观经济、生理学、法理学、近现代史（扫描件）",
+        "8 门课各保留 ≤5 MB 的授权样本；格式与已确认偏差查 manifest.json，扫描件取 ocrDegradationSample",
         "每门课写 license.md（来源、作者、链接、许可）",
         "docs/annotation-guide.md：定义 hard/soft 判定边界与标注流程",
         "data/fixtures/pptx/manifest.json 记录每份样本的预期特征（页数、图片块数、是否含备注）"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "8 份样本与授权文件齐备", "check": "ls data/fixtures/pptx/*/", "evidence": "每目录含课件文件与 license.md" },
-        { "id": "AC2", "criterion": "每份样本 ≤ 5MB 且可被 LibreOffice 打开", "check": "soffice --headless --convert-to pdf 逐份执行", "evidence": "8/8 转换成功" },
-        { "id": "AC3", "criterion": "manifest 中声明的特征与人工清点一致", "check": "抽 3 门课手工核对页数与备注数", "evidence": "核对结果写入报告" },
+        { "id": "AC1", "criterion": "8 门样本的文件和开放授权可核实", "check": "逐项核对 manifest、原件及 license.md 中的来源、作者、原始链接、许可和改编说明", "evidence": "8 门清单及相符的授权依据" },
+        { "id": "AC2", "criterion": "8 份真实样本均 ≤5 MB，且可被 LibreOffice 打开", "check": "逐份读取源文件字节数，按已有清单的大小上限核对；用独立输出目录逐份 soffice 转 PDF 并确认产物非空可读", "evidence": "8 行实际字节数、转换结果及 PDF 页数" },
+        { "id": "AC3", "criterion": "抽检样本声明的页数、备注和图片特征与清点一致", "check": "取三门含 PPTX/PDF 的课程，与 manifest 的 pages、notesPages、imageBlocks 逐项比较；区分备注部件数与可见页有效备注数", "evidence": "列解析前真值、manifest 值与实际口径" },
         { "id": "AC4", "criterion": "标注规范完备且机器可判（判定边界 / 流程 / κ 阈值 / 仲裁 / 禁止事项齐备，双人标注结果可机器复算）", "check": "逐节核对 docs/annotation-guide.md 的 §3 §5 §6 §7 §8；执行 `pnpm track01:kappa`", "evidence": "五节齐备 + 脚本输出 p₀ / pₑ / κ 三个数与 20 行标签对照表" },
         { "id": "AC5", "criterion": "第二人按规范独立标注同一章 20 个节点，Cohen's κ ≥ 0.70（人工凭据 AC，判定口径见 qa_template.md §3.5）", "check": "读 data/fixtures/annotation/track01-round1-result.md 的独立性凭据章节（声明人 / 声明日期 / 声明原文）；执行 `pnpm track01:kappa` 读 κ", "evidence": "κ ≥ 0.70，且凭据含声明人（≠ 开发 Agent）、声明日期与「标注前未打开标注者 A 结果文件」的原文" }
       ],
@@ -195,21 +196,21 @@
       "owner": "packages/docparse",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["SCHEMA-01"],
-      "specRefs": ["§5.2", "§3.2"],
+      "dependsOn": ["SCHEMA-01", "TRACK-01"],
+      "specRefs": ["§5.2", "§3.2", "§1.2", "§6.7"],
       "summary": "PDF 文本层提取为 DocPage[]：每行一个 DocBlock，含归一化 bbox 与字号比例，按字号分位推断 role。",
       "tasks": [
-        "pdfjs-dist 提取 textContent，按行合并 fragment（y 邻近且 x 连续）",
+        "通过宿主适配层取 pdfjs-dist 的 textContent，docparse 用 y 邻近和 x 连续性合并 fragment；宿主文件/进程 IO 不进入可移植包",
         "bbox 用页面宽高归一化为 0~1",
         "fontSize 归一化为 字号/页高",
         "role 推断：字号 ≥ 页内 90 分位且面积占比 > 5% → title，其余 body",
-        "hasTextLayer = 全部行文本字符数 > 20"
+        "识别原生文本层；短标题页仍有文本层。扫描页进入带原页号的 OCR 降级并提示，宿主核对 OCR 坐标系和页尺寸；识别失败时整页定位。自托管候选与 D2 决策见 docs/upstream-reuse.md"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "对样本 PDF 产出的块数与 pdftotext 行数偏差 < 5%", "check": "pnpm --filter @examgraph/docparse test -- pdf", "evidence": "对比表：块数 / pdftotext 行数 / 偏差" },
-        { "id": "AC2", "criterion": "所有 bbox 落在 [0,1] 且 x0<x1、y0<y1", "check": "对 8 份样本全量断言", "evidence": "违例计数为 0" },
-        { "id": "AC3", "criterion": "标题页的 title 块被正确识别", "check": "抽 5 份样本首页", "evidence": "5/5 首页有且仅有一个 role=title 块" },
-        { "id": "AC4", "criterion": "无文本层 PDF 被正确标记", "check": "用近现代史扫描样本运行", "evidence": "hasTextLayer=false" }
+        { "id": "AC1", "criterion": "原生文本 PDF 的文本块数与非空文本行数偏差 <5%", "check": "从 manifest 选择有文本层的 PDF，用 pdftotext 得到独立基线，逐页对比解析结果；扫描件另验 AC4", "evidence": "每份报告非空基线行数、实际块数、偏差及抽检行定位，分母非零" },
+        { "id": "AC2", "criterion": "文本行 bbox 均在 [0,1] 且 x0<x1、y0<y1", "check": "在 T2 取 manifest 中全部原生 PDF，逐行验证文本页的坐标和定位，单列扫描页；另在 PARSE-11 比对 8 门原生/转换 PDF", "evidence": "原生样本逐份报告有效行数和坐标违例数，文本行可定位率 100%；无文本页另有明确结果" },
+        { "id": "AC3", "criterion": "人工标定的标题满足字号分位规则", "check": "取 5 份有标题的 PDF 首页，原生样本不足时补已知真值的独立 PDF 夹具，另测无标题页", "evidence": "逐页输入来源与期望/实际标题块 ID，无需 T3 转换服务" },
+        { "id": "AC4", "criterion": "无文本层 PDF 被识别并进入 OCR 降级", "check": "从 manifest.ocrDegradationSample 取数据结构扫描 PDF，核对扫描页、降级入口与提示；用含短标题文本的 PDF 作对照", "evidence": "扫描页 hasTextLayer=false，短标题文本页为 true，记录降级结果" }
       ],
       "artifacts": ["packages/docparse/src/pdf/", "packages/docparse/src/__tests__/pdf.test.ts"],
       "hours": 6
@@ -233,7 +234,7 @@
       "acceptance": [
         { "id": "AC1", "criterion": "页序与 PowerPoint 中显示的顺序完全一致", "check": "构造一个 slide10/slide2 页序被打乱的样本，断言输出顺序", "evidence": "输出数组的 title 序列与人工核对一致" },
         { "id": "AC2", "criterion": "隐藏页被跳过", "check": "样本中第 4 页设为隐藏", "evidence": "输出页数 = 总页数 − 1，且第 4 页内容不在结果中" },
-        { "id": "AC3", "criterion": "sldSz 被正确读出并用于后续归一化", "check": "对 16:9 与 4:3 两种样本断言宽高比", "evidence": "比值分别约为 1.778 与 1.333" }
+        { "id": "AC3", "criterion": "sldSz 正确读出，可作为后续归一化的基准", "check": "对 16:9 与 4:3 两种样本断言原始 cx/cy 和宽高比；正文形状换算在 PARSE-03 检查", "evidence": "尺寸值及比值分别约 1.778、1.333" }
       ],
       "artifacts": ["packages/docparse/src/pptx/unzip.ts", "packages/docparse/src/pptx/order.ts"],
       "hours": 4,
@@ -246,8 +247,8 @@
       "owner": "packages/docparse",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["PARSE-02"],
-      "specRefs": ["§5.3", "§3.2"],
+      "dependsOn": ["PARSE-02", "TRACK-01"],
+      "specRefs": ["§5.3", "§3.2", "§1.2", "§9.2", "§10.1"],
       "summary": "遍历 p:spTree 抽取文本形状、表格、组合形状、图片、SmartArt、图表的块，产出带坐标的 DocBlock[]。",
       "tasks": [
         "p:sp：a:p/a:r/a:t 取文本，按段落合并",
@@ -255,13 +256,14 @@
         "p:graphicFrame + uri 含 chart：取类别名与系列名生成 text 块",
         "p:graphicFrame + uri 含 diagram：退化为 image 块并标记待 VLM",
         "p:pic：a:blip r:embed → rels 查 media → image 块",
-        "p:grpSp：递归展开并用 chOff/chExt 换算回页面坐标"
+        "p:grpSp：在 PARSE-02 给出的可见页部件上，参照 pptxtojson 3.0.2 复用经验证的子坐标缩放与偏移。用原始 mixed-shapes 和非零偏移/缩放、嵌套及旋转样本检查页内 bbox，局部异常不得中断整课",
+        "从原生 cNvPr 和表格行列保留页内稳定 ID，区分组内坐标和页内坐标；只在还原页内坐标后用 sldSz 归一化，由 PARSE-07 复用。选型与对照见 docs/upstream-reuse.md"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "对 8 份样本，文本块总数与人工清点偏差 < 10%", "check": "pnpm --filter @examgraph/docparse test -- pptx-shapes", "evidence": "8 行对比表" },
+        { "id": "AC1", "criterion": "逐份文本块计数偏差 <10%；抽检 200 张真实可见幻灯片时文本块精确率与召回率均 ≥98%", "check": "取 manifest 全部 PPTX，真实可见页不足 200 时补授权 PPTX。按页、来源形状与原文同人工真值一对一匹配，重复和多抽计 FP，漏抽计 FN；人工零块的文档须实际也为零", "evidence": "逐份真值、实际数和计数偏差；200 页总 TP/FP/FN、precision=TP/(TP+FP)、recall=TP/(TP+FN)，两项分别达标" },
         { "id": "AC2", "criterion": "组合形状内的子形状坐标正确（误差 < 0.01）", "check": "构造含 grpSp + 子形状的样本，子形状 bbox 与已知真值比较", "evidence": "逐字段 diff" },
         { "id": "AC3", "criterion": "表格每单元格独立成块且 id 可定位", "check": "样本含 3x4 表格", "evidence": "产出 12 个块，id 形如 sp5!r1c1 … sp5!r3c4" },
-        { "id": "AC4", "criterion": "每页至少一个块；块 id 页内唯一", "check": "全样本断言", "evidence": "违例计数为 0" }
+        { "id": "AC4", "criterion": "可见页保留顺序，形状页有真实块，无形状且无备注的空页为 blocks: []，页内 ID 唯一", "check": "将空白页夹在两张有可定位形状的页之间，另核 empty-slide 和各 PPTX 的纯图/混合页；对照页号、真实形状和块 ID", "evidence": "空白页保留且零块，相邻页证据仍指向原页；纯图页有 image 块，页内重复 ID 为 0" }
       ],
       "artifacts": ["packages/docparse/src/pptx/shapes.ts", "packages/docparse/src/__tests__/pptx-shapes.test.ts"],
       "hours": 10,
@@ -275,18 +277,18 @@
       "priority": "P0",
       "level": "L0",
       "dependsOn": ["PARSE-03"],
-      "specRefs": ["§5.3", "§3.2"],
+      "specRefs": ["§5.3", "§3.2", "§5.4", "§5.5"],
       "summary": "抽取备注页（notesSlide）为 role=note 的块。老师口述重点常常只存在于备注中，这是 PPTX 相对 PDF 的核心红利。",
       "tasks": [
         "从 slideN.xml.rels 找 type 含 notesSlide 的关系",
-        "读 notesSlide 的 a:t 全文，合并为一个 note 块",
-        "note 块不进阅读顺序（order = -1）",
-        "note 文本进入 S2 节点抽取的输入拼接"
+        "从本页 notesSlide 的有效正文提取 a:t，合并为单个 kind=note、role=note 的可引用块；区分页码占位符。用 notes-heavy 原文与含引号的备注验证原文保真，上游显示用 HTML 仅作对照",
+        "备注留在 blocks：kind=role=note 时 order=-1，其余块的 order 为非负整数。按 D1 同步 Zod 源与注册的 JSON Schema 导出（含内联 DocBlock 的类型）",
+        "在 docparse 内确定性拼接带页/块引用的正文与备注抽取输入，供 AGENT-03 的 S3 使用"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "含备注的页被 100% 识别", "check": "对 8 份样本统计含备注页数并与人工清点比对", "evidence": "识别数 = 实际数" },
-        { "id": "AC2", "criterion": "note 块 order 为 -1，且不干扰正文阅读顺序", "check": "断言 blocks.filter(b=>b.role!=='note') 的 order 为 0..n-1 连续", "evidence": "断言通过" },
-        { "id": "AC3", "criterion": "备注文本确实进入了抽取输入", "check": "mock LLM 调用，断言 user prompt 中包含某条已知备注原文", "evidence": "prompt 快照中包含该句" }
+        { "id": "AC1", "criterion": "含有效备注正文的可见页 100% 收录，文本正确归属原页", "check": "核对 manifest 中的 PPTX 与 notes-heavy、无备注对照；逐页比对人工识别的备注正文而非 notesSlide 部件数量", "evidence": "逐页列出备注真值与实际块，召回 100%，无备注页无伪备注" },
+        { "id": "AC2", "criterion": "备注专用 order=-1，可按块回查，正文阅读序列不含备注", "check": "取真实备注，分别验证 Zod 及 DocBlock.json、DocPage.json 的内联块：kind/role 均为 note 且 order=-1 通过；仅一个标记 note、正文用 -1、备注用非负数、任何块用 -2 均拒绝。对照添加备注前后的正文 ID", "evidence": "两套契约的正反例、可引用块和相同正文序列；真实口播稿由 MEDIA-02 验" },
+        { "id": "AC3", "criterion": "解析侧生成的抽取输入包含真实备注原文及其归属", "check": "从 notes-heavy 夹具源码取得已知备注，对实际解析结果调用确定性拼接函数；以无备注页作对照", "evidence": "正文与备注片段、页/块引用逐项匹配；真实 S3 调用参数由 AGENT-03 AC4 验证" }
       ],
       "artifacts": ["packages/docparse/src/pptx/notes.ts"],
       "hours": 4
@@ -295,51 +297,51 @@
       "id": "PARSE-05",
       "day": "T2",
       "track": "engineering",
-      "owner": "packages/docparse",
-      "priority": "P1",
-      "level": "L1",
-      "dependsOn": ["PARSE-03", "AGENT-02"],
-      "specRefs": ["§5.3"],
+      "owner": "packages/docparse + apps/api",
+      "priority": "P0",
+      "level": "L0",
+      "dependsOn": ["PARSE-03"],
+      "specRefs": ["§5.3", "§2.3", "§5.9"],
       "summary": "识别 mc:AlternateContent 中的 m:oMath 公式，抽出线性文本后交 vision tier 还原 LaTeX 并生成口语读法。",
       "tasks": [
         "在 mc:AlternateContent 中优先取 mc:Choice（含 m:oMath），否则回退 mc:Fallback 的图片",
         "拼接 m:t 得到线性文本",
-        "调 vision tier，返回 { latex, speech }",
+        "通过注入的 vision 调用取得 { latex, speech }；生产 provider 在 AGENT-02 接线，T2 用契约替身",
         "结果写入 block.latex 与 block.speech",
         "绝不回写原文，只作为展示与 TTS 用的旁路字段"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "线代样本中的公式块被识别而非当成普通文本", "check": "统计 block.kind === 'formula' 的数量", "evidence": "数量 ≥ 人工清点数的 80%" },
-        { "id": "AC2", "criterion": "生成的 LaTeX 可被 KaTeX 渲染", "check": "对全部 latex 跑 katex.renderToString", "evidence": "失败数为 0" },
-        { "id": "AC3", "criterion": "speech 字段非空且不含反斜杠命令", "check": "正则检查", "evidence": "违例数为 0" },
-        { "id": "AC4", "criterion": "VLM 调用失败时公式块降级为线性文本，不阻塞整页", "check": "mock 超时", "evidence": "该块 kind=formula 且 latex 为空，页面其余块正常" }
+        { "id": "AC1", "criterion": "含 m:oMath 的真实 PPTX 中公式块召回率 ≥80%", "check": "用含已清点 OMML 的授权真实公式课件（线代样本当前为 PDF，须补合适 PPTX），另用可控 OOXML 验 Choice 与 Fallback", "evidence": "真实真值 >0，给出匹配数和召回率；确定性夹具单列，Fallback 产出 image 块" },
+        { "id": "AC2", "criterion": "成功转写的 LaTeX 可由显示端的数学渲染器解析", "check": "通过渲染测试适配器对非空 LaTeX 样本执行解析；如选择规格未列的运行时库（如 KaTeX），先按 AGENTS.md §6 确认", "evidence": "转写数 >0，渲染错误数为 0" },
+        { "id": "AC3", "criterion": "成功转写的公式有非空 speech 且不含反斜杠命令", "check": "分别检查成功转写的块与 AC4 的超时对照", "evidence": "成功转写数 > 0，违规数 0" },
+        { "id": "AC4", "criterion": "VLM 超时时保留公式线性文本，同页其余块正常", "check": "注入超时后校验整份 DocPage 与该公式原始 m:t 文本", "evidence": "kind=formula、text 仍为线性原文、可选 latex 缺省；无伪造的成功转写" }
       ],
       "artifacts": ["packages/docparse/src/pptx/formula.ts"],
       "hours": 5,
-      "fallback": "若 vision tier 不可用，仅保留线性文本，学习页以等宽字体展示。"
+      "fallback": "L0 保留可读的公式线性原文或 Fallback 图片。默认视觉转写验 LaTeX/speech，压缩排期的视觉合成按 §11.1 延至 L1。"
     },
     {
       "id": "PARSE-06",
-      "day": "T2",
+      "day": "T3",
       "track": "engineering",
       "owner": "packages/docparse",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["PARSE-03"],
+      "dependsOn": ["PARSE-03", "PARSE-04"],
       "specRefs": ["§3.2"],
       "summary": "按文档 §3.2 的五条规则确定性推断阅读顺序，供后续抽取与 TTS 口播稿使用。",
       "tasks": [
         "title 块排最前",
-        "其余按 y 中心分桶（桶高 = 页高/12）",
+        "排除备注后，其余块按 y 中心分桶（桶高 = 页高/12）",
         "桶内按 x 升序；y 重叠 >60% 且 x 不重叠视为同一视觉行",
         "组合形状展开后参与排序",
-        "输出 order 为 0..n-1 的连续整数"
+        "对参与阅读的块输出 0..n-1 的连续整数"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "双栏版式的页，左栏全部排在右栏之前", "check": "构造标准双栏样本", "evidence": "左栏最后一块的 order < 右栏第一块" },
-        { "id": "AC2", "criterion": "标题永远 order=0", "check": "对 8 份样本全量断言", "evidence": "违例数为 0" },
+        { "id": "AC1", "criterion": "同高双栏按视觉行从左到右，跨桶按 y 从上到下", "check": "构造两行两列、每行两个独立文本框的 PPTX，每行中心处在同一个桶，不同行分属不同桶", "evidence": "实际顺序为左上、右上、左下、右下" },
+        { "id": "AC2", "criterion": "所有标题先于正文；多个标题占序列前缀", "check": "核对单标题、双标题、无标题三类 PPTX 页", "evidence": "单标题 order=0，双标题占 0 和 1，正文均在标题之后" },
         { "id": "AC3", "criterion": "同一 y 高度的左右两个文本框按 x 排序", "check": "构造并排两个框的样本", "evidence": "左侧 order 更小" },
-        { "id": "AC4", "criterion": "order 无空洞、无重复", "check": "全样本断言", "evidence": "set.size === blocks.length" }
+        { "id": "AC4", "criterion": "可阅读块的 order 无空洞、无重复", "check": "在无块、仅备注、多标题和普通页面上，将参与阅读的 order 排序并与 0..n-1 逐项比较", "evidence": "逐页序列完全相等，空可读集合为 []" }
       ],
       "artifacts": ["packages/docparse/src/pptx/reading-order.ts"],
       "hours": 5
@@ -363,8 +365,8 @@
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "归一化后所有坐标在 [0,1]", "check": "全样本断言", "evidence": "违例数为 0" },
-        { "id": "AC2", "criterion": "正常样本的 layoutMismatch 为 false", "check": "8 份中至少 7 份为 false", "evidence": "统计表" },
-        { "id": "AC3", "criterion": "人为拉伸 PDF 页面后 layoutMismatch 变 true", "check": "用 pdf-lib 改页面尺寸再跑判定", "evidence": "标志位翻转" }
+        { "id": "AC2", "criterion": "同页比例相同或偏差恰为 1% 时 layoutMismatch 为 false，超过才为 true", "check": "使用已知比例的 PPTX/PDF 页尺寸对，含阈值两侧和等值；实际渲染件对照由 PARSE-08 提供", "evidence": "逐例两种尺寸、相对偏差和布尔值；原生 PDF 不计入 PPTX 失配率" },
+        { "id": "AC3", "criterion": "非等比拉伸使相对偏差超过 1% 时触发失配", "check": "同一 PPTX 配置等比和非等比的 PDF 页尺寸，输入判定函数", "evidence": "只有偏差 > 1% 的文档置位" }
       ],
       "artifacts": ["packages/docparse/src/pptx/normalize.ts", "packages/docparse/src/mismatch.ts"],
       "hours": 4
@@ -380,17 +382,18 @@
       "specRefs": ["§5.3", "§10.3"],
       "summary": "PPTX → PDF 的渲染链路：调 LibreOffice 容器、单并发锁、90 秒超时、内存上限，产物存对象存储供前端 pdf.js 渲染。",
       "tasks": [
-        "worker 内 spawn soffice，stdout/stderr 流式解析",
+        "worker 经内部通道委托隔离的 LibreOffice 容器执行 soffice，容器内存上限 2 GB；docparse 只接收注入的结果",
         "全局单并发信号量（LibreOffice 不能并发）",
         "90s 超时 kill + 清理临时目录",
         "产出 PDF 存 {courseId}/render/{docId}.pdf",
-        "页面位图按需生成并缓存在 {courseId}/page/{docId}/{n}.webp"
+        "页面位图按需生成并缓存在 {courseId}/page/{docId}/{n}.webp",
+        "对实际转换出的 PPTX/PDF 尺寸复用 PARSE-07 判定，记录每文档失配和可见页对应关系"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "8 份样本全部转换成功且耗时 < 90s/份", "check": "批量执行并记录耗时", "evidence": "8/8 成功，最长耗时数值" },
+        { "id": "AC1", "criterion": "8 份不同 PPTX 均转换成功且每份 <90 秒；原生 PDF 可直接使用", "check": "取 manifest 全部 PPTX 并补独立授权 PPTX 至 8 份转换；另走全部原生 PDF 的旁路，不计入 8 次转换", "evidence": "8 份真实转换的耗时、非空产物和页尺寸，另列原生 PDF 结果" },
         { "id": "AC2", "criterion": "并发请求被串行化", "check": "同时提交 5 个转换任务", "evidence": "日志显示最大并发为 1" },
-        { "id": "AC3", "criterion": "超时被正确中断且临时目录被清理", "check": "构造超大文件触发 90s 超时", "evidence": "进程被 kill，/tmp 下无残留目录" },
-        { "id": "AC4", "criterion": "转换失败时任务标记为 render_failed，不影响图谱产出", "check": "mock 容器不可用", "evidence": "job 状态为 done，docs[].renderStatus = 'failed'" }
+        { "id": "AC3", "criterion": "转换超过 90 秒会中断且临时目录被清理", "check": "用可控阻塞的转换任务在实际超时配置下触发中止，另测正常任务；核进程和本次临时目录", "evidence": "实际 90s 配置、终止结果及目录清理证据，随后正常任务能处理" },
+        { "id": "AC4", "criterion": "转换故障可诊断，已有解析文本仍可交给后续阶段", "check": "令容器不可用，检查 worker 的告警、可用原文与 PDF 产物状态；整条任务由 AGENT-07 验", "evidence": "原文块可查、转换告警可定位、没有可用 PDF，输出符合既有契约" }
       ],
       "artifacts": ["packages/docparse/src/render.ts", "apps/api/src/workers/render.ts"],
       "hours": 7
@@ -402,19 +405,19 @@
       "owner": "packages/docparse",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["PARSE-03", "PARSE-08"],
-      "specRefs": ["§5.3"],
-      "summary": "解析层的四类降级路径，每条都要有明确错误码与用户可读提示。",
+      "dependsOn": ["PARSE-03", "PARSE-08", "PARSE-10"],
+      "specRefs": ["§5.3", "§6.7", "§7.3"],
+      "summary": "区分 §5.3 的五类失败或降级；记录可定位的诊断和用户提示。",
       "tasks": [
         "ZIP 损坏 / 非 pptx → 415 UNSUPPORTED_FORMAT，提示'可能已损坏或为 .ppt 旧格式'",
-        "单页 XML 异常 → 该页 parseStatus='partial'，其余继续，结束时汇总'N 页解析不完整'",
+        "畸形页记录页号和 partial 诊断，其他页继续，汇总未完整页数；按内部诊断统计，不给 DocPage 添加公开字段",
         "全篇无文本 → 强制 VLM 图注，提示'该课件为图片型，建议补充 PDF 版'",
-        "渲染超时 / 长宽比失配 → 前端退化为整页 + 块文本列表"
+        "渲染超时且没有 PDF 时只列原文；有 PDF 但比例失配时展示整页和文本列表并禁画框"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "四类降级各有对应测试用例", "check": "pnpm --filter @examgraph/docparse test -- degrade", "evidence": "4 条用例全部通过" },
-        { "id": "AC2", "criterion": "单页失败不影响整份文档的成功率统计", "check": "构造 1 页畸形、其余 20 页正常的样本", "evidence": "成功 20 页、partial 1 页，任务整体 status=done" },
-        { "id": "AC3", "criterion": "错误码与 §7.3 定义一致", "check": "断言抛出的 error.code", "evidence": "与文档列表逐一对应" }
+        { "id": "AC1", "criterion": "损坏包、局部坏页、纯图、渲染超时、比例失配各有对应结果", "check": "分别构造五种输入，核对拒绝/继续处理、是否有渲染页、是否可画框及提示", "evidence": "逐场景输出；超时与比例失配各自断言" },
+        { "id": "AC2", "criterion": "畸形页计入失败页统计，其余页继续", "check": "对 21 页含 1 页异常的输入检查页号和诊断汇总", "evidence": "20 页完整、1 页 partial，分母 21，整份解析可继续" },
+        { "id": "AC3", "criterion": "解析侧区分不可恢复输入错误和可恢复告警", "check": "对坏包、非 PPTX 和局部坏页分别检查内部错误或告警，对照规定的 API 映射；实际 HTTP 层见 API-01 AC3", "evidence": "坏包/旧格式有稳定可映射的原因，局部坏页返回页号及可继续的结果" }
       ],
       "artifacts": ["packages/docparse/src/errors.ts", "packages/docparse/src/__tests__/degrade.test.ts"],
       "hours": 5
@@ -423,47 +426,49 @@
       "id": "PARSE-10",
       "day": "T3",
       "track": "engineering",
-      "owner": "packages/docparse",
-      "priority": "P1",
-      "level": "L1",
-      "dependsOn": ["PARSE-03", "AGENT-02"],
-      "specRefs": ["§5.3"],
+      "owner": "packages/docparse + apps/api",
+      "priority": "P0",
+      "level": "L0",
+      "dependsOn": ["PARSE-03"],
+      "specRefs": ["§5.3", "§2.3", "§5.9"],
       "summary": "图片块的 VLM 图注：按 §5.3 的四条触发条件选择性调用，单课上限 120 次，产出 caption/keyTerms/type/latex。",
       "tasks": [
         "计算 textOnPage 与 imageArea，实现四条触发条件",
         "超出 120 次时按 页序×面积 降序取前 120",
-        "调 vision tier 返回结构化 JSON",
-        "图注与术语写回 block，并进入 S2 输入"
+        "在 docparse 通过注入的 vision 调用取结构化结果；生产 provider 接线与计费归 AGENT-02",
+        "把 caption、keyTerms 和可选 latex 写入相应块；type 为模型结果，用已有字段向 AGENT-03 的 S3 提供抽取输入"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "触发条件可单测：四条规则各有正反用例", "check": "pnpm --filter @examgraph/docparse test -- vlm-trigger", "evidence": "8 条用例通过" },
-        { "id": "AC2", "criterion": "上限生效", "check": "构造 200 张图片的样本", "evidence": "实际调用次数 = 120" },
-        { "id": "AC3", "criterion": "生理学样本的解剖图能得到非空 caption 与至少 2 个 keyTerms", "check": "实跑样本", "evidence": "抽 10 张统计，通过率 ≥ 80%" },
-        { "id": "AC4", "criterion": "VLM 失败时块标记 caption=null，不影响解析成功", "check": "mock 报错", "evidence": "任务 status=done" }
+        { "id": "AC2", "criterion": "优先级筛选后单课最多 120 次图片图注调用", "check": "构造 200 张均满足触发条件且排序可判的候选图，另测不足上限与无候选", "evidence": "实际调用集合为排名前 120；不足上限时只取合格候选" },
+        { "id": "AC3", "criterion": "生理学原样本和至少 10 幅独立解剖图的完整样本集，均至少 80% 有非空 caption 和两个 keyTerms", "check": "对 manifest 标注的全部纯图页去重，再补授权真实解剖图达 10 幅以上；通过真实 vision 调用分别统计本课和全体", "evidence": "逐图来源、实际调用、结果，两组分母和通过率；样本或服务不足时记录阻塞" },
+        { "id": "AC4", "criterion": "图注失败时保留可引用的 image 块且整页可解析", "check": "注入失败，校验产出通过 DocBlock schema，caption 可选字段省略", "evidence": "image 块仍在、caption 缺省、同页其他块完整" }
       ],
       "artifacts": ["packages/docparse/src/vlm.ts"],
-      "hours": 6
+      "hours": 6,
+      "fallback": "L0 保留图片和纯图课件的视觉降级入口；默认排期实测选择性图注及准确率。10 天压缩时适用 §11.1 的 VLM 延后规则，缺真实结果不得签完整图注质量通过。"
     },
     {
       "id": "PARSE-11",
-      "day": "T3",
+      "day": "T4",
       "track": "engineering",
       "owner": "packages/docparse",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["PARSE-01", "PARSE-03", "PARSE-06", "PARSE-09"],
+      "dependsOn": ["PARSE-01", "PARSE-03", "PARSE-06", "PARSE-09", "PARSE-05", "PARSE-04"],
       "specRefs": ["§10.1", "§9.4"],
       "summary": "解析回归测试集：8 门样本 + 畸形样本，作为 CI 阻断项，是 §9.4 可行性矩阵的数据来源。",
       "tasks": [
-        "快照测试：每份样本产出 DocPage[] 的摘要哈希",
+        "按 manifest 原格式跑满 8 门，快照只取确定性字段；模型结果用固定响应，耗时另记",
         "统计报表：页数、文本块数、图片块数、公式块数、表格数、失败页数、耗时",
         "畸形样本集：空 zip、只有 xml 无 rels、超长文本、190 张图片",
-        "输出 data/reports/parse-matrix.json"
+        "输出 data/reports/parse-matrix.json",
+        "交付根脚本 test:parsers 与 §10.2 test-parsers CI 门禁；本地缺真实样本的单测可 skip，8 门 CI/验收数据缺失不能当作覆盖"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "8 份样本回归全绿，失败页率 ≤ 10%", "check": "pnpm test:parsers", "evidence": "矩阵 JSON 中每门课 failedPages / totalPages ≤ 0.1" },
-        { "id": "AC2", "criterion": "畸形样本不导致崩溃，只产生明确错误", "check": "跑畸形集", "evidence": "无未捕获异常，全部为非零退出码或结构化错误" },
-        { "id": "AC3", "criterion": "报表可在 /eval 页直接渲染", "check": "启动 web 访问 /eval", "evidence": "表格展示 8 行数据（TRACK-03 完成后）" }
+        { "id": "AC1", "criterion": "逐课失败页率 ≤10%，真实 PPTX 坐标合法率 100%、长宽比失配率 ≤2%", "check": "运行 pnpm test:parsers，8 门按原格式解析并核对 PDF 定位。失败率按 §9.4 的可见页可用性，另列 partial、空白及转换失败；失配率按有转换产物的 PPTX 文档计算", "evidence": "逐课失败分子与可见页分母、可用/不可用 partial、正常空白数；转换与失配的独立分母、实际结果" },
+        { "id": "AC2", "criterion": "畸形输入返回可定位的错误或降级；合法的大输入仍可完成", "check": "逐一执行坏 ZIP、无必要关系、长文本与 190 张图片用例", "evidence": "前两例结构化诊断，后两例完整产物或规定的预算降级，均无未捕获异常" },
+        { "id": "AC3", "criterion": "产出的矩阵可供 /eval 消费", "check": "在本阶段直接读取 parse-matrix.json，校验 8 门唯一标识和各统计字段；页面实际展示由 TRACK-03 AC3 检查", "evidence": "8 行原始数据与消费字段核对表" }
       ],
       "artifacts": ["packages/docparse/src/__tests__/fixtures/", "data/reports/parse-matrix.json"],
       "hours": 6
@@ -487,10 +492,10 @@
         "结果按（节点集合 + 边集合 + 参数）哈希缓存"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "五种编辑操作各有单测且序列化后可回放", "check": "pnpm --filter @examgraph/engine test -- effective-graph", "evidence": "5 条用例通过" },
-        { "id": "AC2", "criterion": "制造环的操作被拒绝且返回完整环路径", "check": "A→B→C 上新增 C→A", "evidence": "error.path === ['A','B','C','A']，图未被修改" },
+        { "id": "AC1", "criterion": "五种编辑经序列化往返后仍可回放", "check": "逐一应用确认、删除、反向、改类型、新增边，再反序列化重放；比较原图和有效图", "evidence": "每个操作的预期边和实际边，原 CourseGraph 未被修改" },
+        { "id": "AC2", "criterion": "产生约束环的编辑被拒绝，返回完整闭合路径", "check": "在 A→B→C 上新增 C→A，另测一条低置信边经确认后成环", "evidence": "路径首尾相同、各相邻节点确有约束边；原图与编辑状态不变" },
         { "id": "AC3", "criterion": "reverse 后置信度与 why 保留", "check": "对一条 hard 边执行 reverse", "evidence": "字段完整，source/target 互换" },
-        { "id": "AC4", "criterion": "同一输入两次合成结果哈希相同", "check": "重复调用 100 次", "evidence": "哈希集合大小 = 1" }
+        { "id": "AC4", "criterion": "有效图缓存对同一输入确定，约束变化不会误用旧结果", "check": "重复调用，并对同一节点集改变约束边或 softMode", "evidence": "相同输入结果和哈希一致，变化场景返回正确约束图" }
       ],
       "artifacts": ["packages/engine/src/effective-graph.ts", "packages/engine/src/cycle.ts"],
       "hours": 7
@@ -503,7 +508,7 @@
       "priority": "P0",
       "level": "L0",
       "dependsOn": ["ENGINE-01"],
-      "specRefs": ["§4.4"],
+      "specRefs": ["§4.4", "§4.2", "§4.10"],
       "summary": "闭包比率贪心 + 1-swap 局部改进。含保底预留、软先修折扣、60 分模式下的浅易偏好、今日稳定性加成。",
       "tasks": [
         "closure(v) 增量计算，避免全图重算",
@@ -516,8 +521,8 @@
         { "id": "AC1", "criterion": "S 对未掌握硬先修闭合（I1）", "check": "随机 200 组图断言", "evidence": "违例数 0" },
         { "id": "AC2", "criterion": "总耗时不超过预算（I2）", "check": "同上", "evidence": "违例数 0" },
         { "id": "AC3", "criterion": "同输入同输出（I4）", "check": "同参数跑 50 次", "evidence": "结果集合大小 = 1" },
-        { "id": "AC4", "criterion": "1-swap 不降低总收益", "check": "对 100 组随机实例比较 swap 前后 gain", "evidence": "after >= before 恒成立" },
-        { "id": "AC5", "criterion": "预算为 0 时返回空集且不抛错", "check": "边界用例", "evidence": "S 为 Done ∪ forcedInclude（若可容纳）" }
+        { "id": "AC4", "criterion": "1-swap 在存在可行改进时提高收益，其他情况下不降低收益", "check": "比较 100 组随机实例的 swap 前后收益，再使用已知能通过一次叶节点替换提高收益的图", "evidence": "随机组 after ≥ before；固定例 after > before，仍满足预算及先修" },
+        { "id": "AC5", "criterion": "零净预算不排新增的正耗时任务，已完成节点保留", "check": "在 Done 非空且强制项闭包需要正耗时的输入下运行；另测空图", "evidence": "S 保留 Done、超预算强制项有告警、新排任务为空" }
       ],
       "artifacts": ["packages/engine/src/greedy.ts", "packages/engine/src/closure.ts"],
       "hours": 9
@@ -542,8 +547,8 @@
       "acceptance": [
         { "id": "AC1", "criterion": "任务顺序满足硬先修在前（I3）", "check": "随机 200 组断言", "evidence": "违例数 0" },
         { "id": "AC2", "criterion": "每日总时长不超当日容量", "check": "随机断言", "evidence": "违例数 0" },
-        { "id": "AC3", "criterion": "拆分后两段相邻且合计等于原 c_eff", "check": "对拆分节点断言", "evidence": "误差 ≤ 1 分钟" },
-        { "id": "AC4", "criterion": "学习会话合并规则生效", "check": "构造一天内 3 个连续 core 任务", "evidence": "产出 1 个 session 而非 3 张独立卡片" }
+        { "id": "AC3", "criterion": "长节点的 core/practice 按 40%/60% 相邻排列且总时长守恒，可跨日", "check": "在有充足连续容量和跨日容量的两组输入核对 task、节点 ID 和分钟数", "evidence": "两个分段顺序、占比与总分钟，按同一计量精度比较" },
+        { "id": "AC4", "criterion": "同日相邻 3 个 core 合计 ≥45 分钟可组成会话，Plan.tasks 保留原子任务", "check": "对恰好 45 分钟、不足 45 分钟、跨日及被 practice 隔开的序列分别派生分组", "evidence": "逐组原 task ID 和分钟；合格正例一组，其余不触发合并" }
       ],
       "artifacts": ["packages/engine/src/pack.ts", "packages/engine/src/session.ts"],
       "hours": 7
@@ -568,7 +573,7 @@
         { "id": "AC1", "criterion": "三档互斥且并集覆盖全部 ΔE>0 的节点", "check": "随机断言", "evidence": "交集为空，并集 = 候选集" },
         { "id": "AC2", "criterion": "sprint 数量 ≤ 8", "check": "构造 30 个边界节点", "evidence": "sprint.length === 8" },
         { "id": "AC3", "criterion": "defer 每条都有原因枚举与 explain 卡片", "check": "断言字段完整", "evidence": "缺失数 0" },
-        { "id": "AC4", "criterion": "保底节点确实拿到了预算预留", "check": "构造保底节点会被挤出的场景", "evidence": "保底节点仍在 S 中" }
+        { "id": "AC4", "criterion": "可容纳的保底闭包优先预留，超出预算时遵守 I2", "check": "对普通贪心会挤走的可行保底闭包和超过所有剩余预算的闭包分别运行，检查超 60% 的提示", "evidence": "可行例保底在 S，超预算例无透支，预留超过 60% 才有对应告警" }
       ],
       "artifacts": ["packages/engine/src/tiers.ts"],
       "hours": 4
@@ -591,20 +596,20 @@
       "acceptance": [
         { "id": "AC1", "criterion": "500 组随机实例全部通过", "check": "pnpm --filter @examgraph/engine test -- property", "evidence": "通过数 500，违例 0" },
         { "id": "AC2", "criterion": "违例时能输出收缩后的最小反例", "check": "故意植入一个 I2 违例", "evidence": "报告含 minimal counterexample" },
-        { "id": "AC3", "criterion": "I5 的 1% 容差违例被记录而非静默通过", "check": "构造预算翻倍的场景", "evidence": "日志中记录违例次数" }
+        { "id": "AC3", "criterion": "I5 以两次计划的期望分计算近似单调，并记录偏差", "check": "在其他输入相同的成对预算上比较 Ê，覆盖容差内和已知超过容差的反例；容差基数与强制纳入例外见 D8", "evidence": "两组预算、两次 Ê、相对降幅与种子；越界可见且按裁决判定" }
       ],
       "artifacts": ["packages/engine/src/__tests__/property.test.ts", "packages/engine/src/__tests__/generators.ts"],
       "hours": 6
     },
     {
       "id": "ENGINE-06",
-      "day": "T4",
+      "day": "T5",
       "track": "engineering",
       "owner": "packages/engine",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["ENGINE-05"],
-      "specRefs": ["§1.3", "§10.2"],
+      "dependsOn": ["ENGINE-05", "ENGINE-10"],
+      "specRefs": ["§1.3", "§10.2", "§10.1", "§4.11"],
       "summary": "引擎基准脚本，120 节点下排期重算 p95 < 100 ms、二次判定 p95 < 200 ms，作为 CI 阻断项。",
       "tasks": [
         "bench:engine 生成 3 规模 × 3 预算比 × 3 边密度的 27 组合成图",
@@ -614,9 +619,9 @@
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "120 节点排期 p95 < 100 ms", "check": "pnpm bench:engine", "evidence": "报表中的 p95 数值" },
-        { "id": "AC2", "criterion": "二次判定 p95 < 200 ms", "check": "同上", "evidence": "报表中的 p95 数值" },
-        { "id": "AC3", "criterion": "结果可复现（固定种子）", "check": "连跑 3 次比对", "evidence": "三次 p95 差异 < 10%" },
-        { "id": "AC4", "criterion": "CI 在超阈值时阻断", "check": "人为把阈值改成 1ms", "evidence": "CI job 失败" }
+        { "id": "AC2", "criterion": "120 节点真实二次判定 p95 < 200 ms", "check": "用 pnpm bench:engine 核对 120 节点各工况的非空二次判定样本", "evidence": "样本规模、工况、次数与 p95；占位 skip 不作计时数据" },
+        { "id": "AC3", "criterion": "固定种子可复现输入与计算结果", "check": "相同工况连跑 3 次，比对数据集和结果摘要并单列耗时波动", "evidence": "三次输入/结果摘要相同，报告各次 p95" },
+        { "id": "AC4", "criterion": "CI 在任一性能指标达到或超过其上限时阻断", "check": "向门禁分别输入低于、等于和超过 100/200 ms 的报告", "evidence": "低于上限通过，等于或超过上限的对应 job 失败" }
       ],
       "artifacts": ["packages/eval/src/bench-engine.ts", "data/reports/engine-bench.json"],
       "hours": 4
@@ -630,20 +635,20 @@
       "priority": "P0",
       "level": "L0",
       "dependsOn": ["ENGINE-01"],
-      "specRefs": ["§4.7"],
+      "specRefs": ["§4.7", "§4.2"],
       "summary": "四路信号（范围/真题/作业/大纲）的可靠度加权融合与耗时估算，含 v2.0 的 c_v 口径修正。",
       "tasks": [
-        "D_k(v) 四类分布计算，真题按 0.85^年差 衰减",
+        "D_k(v) 四类分布计算，真题按 0.85^年差衰减；参考年份由调用方传入以便回放",
         "r_k 四类可靠度，范围内节点外的 ε=0.1 折扣",
         "λ_k 归一化得到 w_v，全图求和为 100",
         "weight.confidence 计算",
         "c_v = clamp(0.6×读 + 0.4×练, 15, 90)"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "w_v 求和恒为 100（误差 < 0.01）", "check": "随机 200 组断言", "evidence": "最大偏差数值" },
-        { "id": "AC2", "criterion": "无真题时 r_exam 趋近 0，权重自然降级为范围/作业/大纲", "check": "构造 examCount=0 的图", "evidence": "shares.exam 全为 0，warning 存在" },
-        { "id": "AC3", "criterion": "提供范围时范围外节点权重被压到 10% 以内", "check": "构造双场景对比", "evidence": "范围外节点 w 之和 < 范围内节点 w 之和的 10%" },
-        { "id": "AC4", "criterion": "c_v 恒在 [15,90] 且随难度单调不减", "check": "遍历 difficulty 1..5", "evidence": "序列单调" }
+        { "id": "AC1", "criterion": "非空有效图的 w_v 求和为 100（误差 < 0.01），空图安全返回", "check": "随机 200 组非空图并另测空图；无额外信号时覆盖大纲兜底", "evidence": "非空图最大偏差，空图不产生 NaN" },
+        { "id": "AC2", "criterion": "没有真题时 r_exam=0，不产生真题贡献", "check": "用无真题、有范围或作业的样本，再用只有大纲的对照", "evidence": "shares.exam 全为 0，各场景仍有有效分布和降级提示" },
+        { "id": "AC3", "criterion": "有确认的范围时，其余各信号的范围外 D_k 先乘 ε=0.1，再分别归一化", "check": "构造范围内外原始分量为 1:9 的非范围信号，逐项比对折扣、归一化分布及融合结果", "evidence": "该信号归一化后内外比为 1:0.9，最终权重与 §4.7 公式一致" },
+        { "id": "AC4", "criterion": "c_v 在 [15,90]，固定页幅、节点类型及练习输入时随难度单调不减", "check": "用相同练习估时遍历 difficulty 1..5 并触达上下限", "evidence": "列出分钟序列与两个边界值" }
       ],
       "artifacts": ["packages/engine/src/weights.ts", "packages/engine/src/duration.ts"],
       "hours": 6
@@ -664,12 +669,13 @@
         "硬先修上限：p_v ≤ min(硬先修 p) + 0.25，manual 不生效",
         "完成：p ← max(p, p′)",
         "自检：通过 max(p,0.85)，不通过 min(p,0.50) 并移出 done",
-        "随堂：p ← clamp(0.7p + 0.3a, 0, 0.95)"
+        "随堂：p ← clamp(0.7p + 0.3a, 0, 0.95)",
+        "播放达到 90% 的 heard 信号仅供推荐，保持 p；事件持久化见 D4"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "文档中的三个示例值精确复现", "check": "2/2→0.65、1/1→0.53、0/2→0.15", "evidence": "断言通过（容差 1e-9）" },
+        { "id": "AC1", "criterion": "微测 p 按 Beta 公式计算，显示才四舍五入", "check": "以 2/2、1/1、0/2 比对 (c+0.6)/(n+2) 的未舍入值", "evidence": "以 1e-9 容差比对 0.65、1.6/3、0.15；1/1 显示为 0.53" },
         { "id": "AC2", "criterion": "硬先修上限生效且 manual 例外", "check": "前置 p=0.2，后继 p=0.9", "evidence": "默认被压到 0.45；manual 时保持 0.9" },
-        { "id": "AC3", "criterion": "自检不通过后节点移出 done 并保留在计划中", "check": "集成用例", "evidence": "done 不含该节点，tasks 仍含" },
+        { "id": "AC3", "criterion": "自检失败令 p≤0.50，节点移出 done 并重新进入重排范围", "check": "在已完成节点上触发自检失败，检查状态和下一次判定所需的失败信号；实际重排在 GATE-02 验证", "evidence": "新 p、done 集合和失败信号；无条件保留日任务与预算冲突见 D8" },
         { "id": "AC4", "criterion": "所有更新后 p 恒在 [0,1]", "check": "随机 1000 次更新", "evidence": "越界数 0" }
       ],
       "artifacts": ["packages/engine/src/mastery.ts"],
@@ -687,15 +693,15 @@
       "summary": "确定性判分纯函数：单选/判断字符串全等、数值填空容差比较。绝不调用任何模型。",
       "tasks": [
         "归一化：去空格、全角转半角、大小写、中文括号统一",
-        "单选比 A/B/C/D；判断比 T/F",
-        "数值：Math.abs(ans − key) <= tol，tol 默认 1e-2 或相对 1%",
+        "单选答案键用 A/B/C/D；判断题按 QuizItemValidatedSchema 的 true/false 字符串比较，输入别名先归一化",
+        "数值题比较 Math.abs(ans − key) <= numericTolerance；显式绝对容差优先，缺省时入库前填 max(0.01, abs(key) × 0.01)，与已发布的强化校验兼容",
         "返回 { correct, explanation }"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "同一题同一答案调用 1000 次结果完全一致", "check": "循环调用", "evidence": "结果集合大小 = 1" },
-        { "id": "AC2", "criterion": "全角/半角、大小写、前后空格不影响判定", "check": "6 组变体", "evidence": "全部判对" },
-        { "id": "AC3", "criterion": "数值边界：恰好等于容差判对，超出 1e-9 判错", "check": "边界用例", "evidence": "两条断言通过" },
-        { "id": "AC4", "criterion": "函数体内无任何网络调用", "check": "静态扫描 import", "evidence": "无 fetch / llm 引用" }
+        { "id": "AC2", "criterion": "规范化只消除书写差异，错误答案仍判错", "check": "三种题型成对提交正确和错误变体，含空串、非数值、全半角及大小写", "evidence": "逐例对照期望 correct 与实际返回值" },
+        { "id": "AC3", "criterion": "数值比较含等号，入库时默认容差与显式容差均有确定含义", "check": "用可精确表示的边界值测等于容差与再超 1e-9，另用标准答案 0、-200 和非默认显式容差", "evidence": "边界内判对、超界判错；缺省结果分别为 0.01、2，显式值保持" },
+        { "id": "AC4", "criterion": "判分及其依赖保持纯计算", "check": "静态核对调用依赖，并在网络入口设调用计数，运行三种题型", "evidence": "无模型依赖，网络调用数 0" }
       ],
       "artifacts": ["packages/engine/src/grade.ts"],
       "hours": 3
@@ -713,17 +719,18 @@
       "tasks": [
         "ConfusionFactors 六项归一化计算（difficulty / chainDepth / timeCost / unmastered / relationLoad / penalty）",
         "confusionScore 加权求和 + clamp",
-        "三档分流：≥0.62 required；0.45–0.62 optional；<0.45 none",
-        "节点类型修正覆盖纯分数：calculation/derivation → practice 优先；概念且难 → visual；概念且易 → listen",
+        "先判断 ≥params.confusionThreshold 为 required（默认 0.62），其余 ≥0.45 为 optional，更低为 none；预算和手动覆写另处理",
+        "calculation/derivation 主推 practice，concept 按难度分流，comprehensive 主推 visual + practice",
         "diagramBudget 分配（默认 24），force_on 优先占额",
         "产出 PlanDesign 与 diagramQueue/audioQueue"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "同一（Plan, State, 参数）两次判定输出字节级一致（I8）", "check": "连跑 20 次", "evidence": "JSON 序列化哈希唯一" },
         { "id": "AC2", "criterion": "六因子各自的边界值映射正确", "check": "difficulty 1→0、5→1；hardDepth 0→0、4→1 等", "evidence": "10 条断言通过" },
-        { "id": "AC3", "criterion": "计算型节点即使分数低也不会被推 visual", "check": "构造 nodeType=calculation、confusion=0.3", "evidence": "modes[0] === 'practice'" },
-        { "id": "AC4", "criterion": "图表预算耗尽时按 confusion 降序截断，其余降为 optional", "check": "构造 40 个 required 节点、budget=24", "evidence": "required 数 24，optional 数 16" },
-        { "id": "AC5", "criterion": "自检未通过与用户标记没懂各贡献 0.25 penalty", "check": "对比场景", "evidence": "score 差值 = 0.25（未越界时）" }
+        { "id": "AC3", "criterion": "节点类型可覆写默认主推荐，可调阈值改变原始分流", "check": "用高分 calculation/derivation 和 comprehensive 验 modes；另在固定节点上移动 confusionThreshold，覆盖默认阈值等号", "evidence": "计算/推导首位 practice；综合型含 visual 与 practice；阈值两侧按规则分流" },
+        { "id": "AC4", "criterion": "预算按 force_on 和 confusion 分配，队列按实际学习顺序消费", "check": "用 40 个候选、预算 24，含 force_on、force_off、拆分任务与已知分数，检查入选 ID 及排序", "evidence": "列出 24 个获配节点及被降级节点，不重复排入同一节点；超额 force_on 口径见 D9" },
+        { "id": "AC5", "criterion": "自检失败和手动没懂各贡献 0.25 的 penalty，最终分数受 clamp 限制", "check": "固定其余五因子，分别测试无反馈、一项、两项及封顶情形", "evidence": "factors.penalty 依次为 0、0.25、0.5；封顶时 confusion=1" },
+        { "id": "AC6", "criterion": "200 组随机因子的原始分流单调且满足 I8", "check": "固定上下文、阈值与种子，对配对的输入比较原始分流，并在相同输入上复算", "evidence": "200 组、违例数与可复现种子；不混入预算挤出效果" }
       ],
       "artifacts": ["packages/engine/src/confusion.ts", "packages/engine/src/design.ts"],
       "hours": 7,
@@ -736,7 +743,7 @@
       "owner": "packages/engine",
       "priority": "P1",
       "level": "L1",
-      "dependsOn": ["ENGINE-02"],
+      "dependsOn": ["ENGINE-02", "TRACK-02"],
       "specRefs": ["§4.6"],
       "summary": "敏感性分析：40 次蒙特卡洛，w 与 c 各乘 U(0.8,1.2)，输出稳健必学 / 边界摇摆 / 稳健暂缓三态。",
       "tasks": [
@@ -748,7 +755,7 @@
       "acceptance": [
         { "id": "AC1", "criterion": "同种子结果完全一致", "check": "连跑 10 次", "evidence": "输出哈希唯一" },
         { "id": "AC2", "criterion": "40 次抽样在 120 节点上总耗时 < 500 ms", "check": "bench", "evidence": "耗时数值" },
-        { "id": "AC3", "criterion": "三种标签都可能在真实课程上出现", "check": "主金标课程实跑", "evidence": "三态计数均 > 0" }
+        { "id": "AC3", "criterion": "按 40 次选中频率正确分为三态，真实课程如实报告分布", "check": "用合成输入覆盖 4/40、5/40、35/40、36/40，再对主金标跑 40 次并记录耗时", "evidence": "边界分别为稳健暂缓、摇摆、摇摆、稳健必学，金标三态计数之和为节点数" }
       ],
       "artifacts": ["packages/engine/src/sensitivity.ts"],
       "hours": 4
@@ -760,22 +767,25 @@
       "owner": "data/presets/",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["TRACK-01"],
-      "specRefs": ["§9.1"],
+      "dependsOn": ["TRACK-01", "SCHEMA-01", "PARSE-11"],
+      "specRefs": ["§9.1", "§8.1", "§9.2"],
       "summary": "完成主金标课程的 graph.json 与 quiz.json（人工校对），作为全项目评估基准与阈值校准数据。",
       "tasks": [
         "双人独立标注后仲裁，κ ≥ 0.70",
-        "节点、迁移边、30–50 道公开题的考点分摊全部定稿",
-        "每节点至少 1 道题，题型覆盖三种",
-        "同步产出该课的讲义金标抽样（10 个节点）用于 §9.2 讲义质量抽检"
+        "主金标须有同一门开放授权理工课的 6–8 章、120–180 页 PPTX 与配套 PDF；仲裁节点、先修边和 30–50 道公开题的考点分摊",
+        "区分可多节点分摊的 ExamQuestion 和每项只有一个 nodeId 的 QuizItem；学习题库覆盖每节点并涵盖三种题型",
+        "同步产出该课的讲义金标抽样（10 个节点）用于 §9.2 讲义质量抽检",
+        "为金标负责校验与节点/边匹配的 eval 入口及匹配口径，供 AGENT-03/04/06 与 GATE-01 复用",
+        "提供清单引用的 eval validate-preset、f1 入口。按题型校验完整题，并为数值题在入库前补齐默认容差"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "graph.json 通过 SCHEMA-01 校验且为 DAG", "check": "pnpm --filter @examgraph/eval validate-preset", "evidence": "校验通过" },
+        { "id": "AC1", "criterion": "同源 PPTX/PDF、图谱与授权齐备，合法依赖子图为 DAG", "check": "核验版本、章节、页数、双格式的同页内容/证据等价性及 license.md，运行主金标 schema 与 hard∪soft 拓扑检查", "evidence": "6–8 章、120–180 页、双格式对照和合法图谱；独立 TRACK-01 小样本不替代主金标" },
         { "id": "AC2", "criterion": "κ ≥ 0.70", "check": "标注脚本输出", "evidence": "κ 数值与分歧项计数" },
-        { "id": "AC3", "criterion": "每个节点至少 1 题，总数 30–50", "check": "统计脚本", "evidence": "分布表" },
-        { "id": "AC4", "criterion": "可作为备份用第二门小课（约 60 页）防止过拟合", "check": "第二份 graph.json 存在且校验通过", "evidence": "文件路径与校验结果" }
+        { "id": "AC3", "criterion": "每节点有学习题，公开题的 30–50 道标注与映射评测样本各有清单", "check": "分别统计 QuizItem 的逐节点覆盖和 ExamQuestion 的题内分摊；§9.2 映射评测至少 50 道不同题，不足时补有授权且有真值的评测题", "evidence": "两类 ID、数目与分母分列，学习题数不受公开题标注上限限制" },
+        { "id": "AC4", "criterion": "可作为备份用第二门小课（约 60 页）防止过拟合", "check": "第二份 graph.json 存在且校验通过", "evidence": "文件路径与校验结果" },
+        { "id": "AC5", "criterion": "独立标注有可核实的人工凭据，仲裁与金标分开留档", "check": "按 qa_template.md §3.5 查验声明人、日期、原文、双方原始标注和分歧仲裁记录", "evidence": "可追溯到当前主金标；不复用 TRACK-01 的试标声明" }
       ],
-      "artifacts": ["data/presets/<main>/graph.json", "data/presets/<main>/quiz.json", "data/presets/<small>/graph.json"],
+      "artifacts": ["data/presets/<main>/graph.json", "data/presets/<main>/quiz.json", "data/presets/<small>/graph.json", "data/presets/<main>/（同课 PPTX、PDF、许可与金标抽样）"],
       "hours": 12
     },
 
@@ -797,8 +807,8 @@
         "进程重启后可从未完成的 checkpoint 续跑"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "同一 job 重复投递只执行一次", "check": "连续投递两次", "evidence": "job_events 中该 step 只出现一次" },
-        { "id": "AC2", "criterion": "中途 kill 进程后重启可续跑且不重复消耗", "check": "在第 3 步 kill，重启", "evidence": "从第 4 步继续，前 3 步 LLM 调用次数不变" },
+        { "id": "AC1", "criterion": "已完成步骤在重复投递时可复用，不重复执行", "check": "对同一 job 并发投递并重放，检查真实 step.run 调用次数、checkpoint 和事件", "evidence": "已提交的 stepKey 只执行一次，观察到一次输出提交" },
+        { "id": "AC2", "criterion": "进程从最后一次已提交的 checkpoint 续跑", "check": "第 3 步提交后、中止第 4 步之前终止 worker，重启同一 job；另测未提交步骤的恢复", "evidence": "从第 4 步继续，前 3 步调用计数不变；供应商已计费但本地未提交的窗口见 D7" },
         { "id": "AC3", "criterion": "Step 未实现 degrade 时编译期报错", "check": "故意省略", "evidence": "tsc 报错" },
         { "id": "AC4", "criterion": "重试策略按 backoffMs 生效", "check": "mock 前两次失败", "evidence": "日志显示 1s/2s 间隔，第三次成功" }
       ],
@@ -812,23 +822,24 @@
       "owner": "packages/agent",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["SCHEMA-01"],
-      "specRefs": ["§5.9", "§5.5"],
+      "dependsOn": ["SCHEMA-01", "PARSE-05", "PARSE-10"],
+      "specRefs": ["§5.9", "§5.5", "§1.3", "§5.1", "§7.3", "§8.2"],
       "summary": "LLMClient 适配层：四档路由、主备降级、并发限流、Token 预算熔断、Zod 校验与自动修复重试。",
       "tasks": [
         "LLMRequest/LLMResponse 接口，支持 images 传参（vision tier）",
-        "四档路由 fast/reasoning/verify/vision，配置由环境变量注入",
+        "四档路由 fast/reasoning/verify/vision，配置由环境变量注入；参考 open-notebook 的任务级模型选择，仍通过本项目 LLMClient 实施并发、切备、用量与证据校验",
         "主备切换：连续失败 2 次切备",
         "p-limit(4) 并发，429/5xx 指数退避",
         "结构化输出校验失败时把 Zod 错误拼入修复提示重试 ≤2 次",
-        "单 job Token 累计与 80%/100% 熔断"
+        "逐步、逐 job 记 usage，跨 job 累计单课 120 万 Token；在 80% 告警、100% 停后续模型调用，单用户月配额归 API-01"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "四档各自可路由到不同模型", "check": "mock 三个 provider，断言调用目标", "evidence": "路由表快照" },
         { "id": "AC2", "criterion": "主模型连续失败 2 次后切备模型", "check": "mock 主模型 500", "evidence": "第 3 次请求打到 fallback" },
         { "id": "AC3", "criterion": "并发不超过 4", "check": "打 20 个请求", "evidence": "日志中最大并发 = 4" },
-        { "id": "AC4", "criterion": "Token 达 80% 推 warning、达 100% 停止后续调用", "check": "构造超预算 job", "evidence": "warning 事件与熔断事件各一条" },
-        { "id": "AC5", "criterion": "非法 JSON 触发修复重试且最终能拿到合法结构", "check": "mock 第一次返回坏 JSON", "evidence": "第三次成功，usage 累加正确" }
+        { "id": "AC4", "criterion": "课程预算跨 job 生效，重试和修复计入用量", "check": "同一课程分两个 job 到 80% 和 100%，再请求模型；独立课程作对照", "evidence": "warning、熔断阶段和两门课各自累计用量；熔断后该课新增模型调用为 0" },
+        { "id": "AC5", "criterion": "结构或 JSON 无效时最多修复两次，仍无效由阶段降级", "check": "分别返回坏/好、坏/坏/好及连续无效，核对携带的校验错误和 usage", "evidence": "分别 2、3、3 次调用，前两组合法，耗尽组进入降级" },
+        { "id": "AC6", "criterion": "公式与图注的解析调用经真实 vision 路由，最小化外发", "check": "在应用组合入口分别解析含 OMML 和已知触发图的 PPTX，捕获 provider 边界请求，另测服务不可用", "evidence": "正确 tier 与抽取内容、图片 MIME；无原始 PPTX/PDF 外发，成功写回与失败降级分别有记录" }
       ],
       "artifacts": ["packages/agent/src/llm/client.ts", "packages/agent/src/llm/router.ts", "packages/agent/src/llm/budget.ts"],
       "hours": 8
@@ -840,23 +851,23 @@
       "owner": "packages/agent",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["AGENT-02", "PARSE-06"],
-      "specRefs": ["§5.4"],
-      "summary": "S1 章节切分（规则优先 + LLM 纠偏）与 S2 知识点抽取（每章 30–80 个节点，含术语表）。",
+      "dependsOn": ["AGENT-02", "PARSE-06", "TRACK-02", "PARSE-04", "PARSE-11", "AGENT-01"],
+      "specRefs": ["§5.4", "§1.2", "§5.3", "§5.5", "§9.2"],
+      "summary": "S2 按章切分，S3 按章抽取并汇总为全课程 30–80 个知识点及术语表。",
       "tasks": [
-        "S1：用 title 块与页码做规则切分，LLM 只做纠偏合并",
-        "S2：按章分组，输入含正文 + 备注 + 图片图注",
+        "S2 用 title 块与页码切章，fast 纠偏；失败按每 25 页切章并告警",
+        "S3 使用 PARSE-04 的确定性抽取输入拼接，按章带入正文、原页备注及可用图注/术语",
         "输出节点含 title/summary/difficulty/nodeType/pageSpan/terms",
         "单章失败独立重试 2 次，仍失败标记该章待补",
         "证据只允许 page + blocks 引用"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "主金标课程产出节点数在 30–80 之间", "check": "实跑", "evidence": "节点数数值" },
-        { "id": "AC2", "criterion": "与金标节点匹配 F1 ≥ 0.70", "check": "pnpm --filter @examgraph/eval f1", "evidence": "P/R/F1 数值" },
-        { "id": "AC3", "criterion": "每个节点至少 1 条合法证据（blocks 均真实存在）", "check": "断言", "evidence": "无证据节点数 = 0" },
-        { "id": "AC4", "criterion": "备注页内容确实影响抽取结果", "check": "同一课件去掉备注后重跑，对比节点差异", "evidence": "差异节点数 > 0" }
+        { "id": "AC2", "criterion": "与主金标节点匹配 F1 ≥0.70", "check": "使用 TRACK-02 的 f1 入口和同一版金标进行评估，记录配对规则", "evidence": "真阳性、假阳性、假阴性及 P/R/F1" },
+        { "id": "AC3", "criterion": "每个已抽出的有效节点带真实页/块引用", "check": "在 S3 的已知文档集逐项解析 docId/page/blockId，含同号页和无效块负例；S5 校正与待补另验", "evidence": "非空节点集与有效引用数量，空 blocks 不计作有效块证据" },
+        { "id": "AC4", "criterion": "真实 S3 调用收到了正确页的备注，正文与备注能分别影响抽取", "check": "从 notes-heavy 夹具源码取真值，运行实际 S3 入口，mock 最外层 LLMClient 并捕获 request.user；同一输入删除备注后再跑，用依赖该备注的固定响应作对照", "evidence": "有备注时含原文与正确块引用，无备注时缺失；两次响应的预期节点差异，不依赖随机模型" }
       ],
-      "artifacts": ["packages/agent/src/stages/s1-skeleton.ts", "packages/agent/src/stages/s2-nodes.ts", "packages/agent/prompts/s1_v1.md", "packages/agent/prompts/s2_v1.md"],
+      "artifacts": ["packages/agent/src/stages/s2-skeleton.ts", "packages/agent/src/stages/s3-nodes.ts", "packages/agent/prompts/s2_v1.md", "packages/agent/prompts/s3_v1.md"],
       "hours": 9
     },
     {
@@ -868,10 +879,10 @@
       "level": "L0",
       "dependsOn": ["AGENT-03"],
       "specRefs": ["§5.4"],
-      "summary": "S3 先修依赖推理：先章内后跨章，避免全图上下文爆炸。输出 hard/soft/related 三类边。",
+      "summary": "S4 先修依赖推理：先章内后跨章，避免全图上下文爆炸。输出 hard/soft/related 三类边。",
       "tasks": [
         "章内推理：该章所有节点 + 摘要",
-        "跨章推理：仅用各章核心节点（w 或页幅 top-5）的标题与摘要",
+        "跨章推理仅取各章页幅 top-5 核心节点的标题与摘要，使用 S4 已有数据",
         "每条边必须给 why 与 evidence",
         "按章并行，p-limit(3)"
       ],
@@ -879,9 +890,9 @@
         { "id": "AC1", "criterion": "hard 边 F1 ≥ 0.65（对金标）", "check": "eval f1 --type hard", "evidence": "数值" },
         { "id": "AC2", "criterion": "每条边都有非空 why 与至少 1 条证据", "check": "断言", "evidence": "缺失数 0" },
         { "id": "AC3", "criterion": "跨章推理的输入 token 不超过章内推理的 60%", "check": "usage 统计", "evidence": "两次调用的 promptTokens 对比" },
-        { "id": "AC4", "criterion": "无孤立节点（每章至少 1 条出入边）以外的节点被显式标记", "check": "统计孤立节点率", "evidence": "孤立率 < 15%" }
+        { "id": "AC4", "criterion": "金标上的孤立节点均有明确诊断，并统计其比例", "check": "以节点无入边也无出边为准逐节点比对诊断清单；用人为孤立节点作正例", "evidence": "诊断 ID 与孤立节点集合相等，另报主金标孤立率并检验 < 15%" }
       ],
-      "artifacts": ["packages/agent/src/stages/s3-edges.ts", "packages/agent/prompts/s3_v1.md"],
+      "artifacts": ["packages/agent/src/stages/s4-edges.ts", "packages/agent/prompts/s4_v1.md"],
       "hours": 8
     },
     {
@@ -893,21 +904,22 @@
       "level": "L0",
       "dependsOn": ["AGENT-04", "ENGINE-01"],
       "specRefs": ["§5.6"],
-      "summary": "S4 确定性校验与剪环：证据合法性过滤、近重复合并、自环与重边清理、Tarjan SCC 最小代价剪环。",
+      "summary": "S5 确定性校验与剪环：证据合法性过滤、近重复合并、自环与重边清理、Tarjan SCC 最小代价剪环。",
       "tasks": [
-        "证据越界剔除，无证据节点回退到 pageSpan.from 首块并降 confidence",
-        "近重复节点合并：标题编辑距离 + 页码 IoU > 0.7",
-        "自环删除、同向重边按 hard>soft>related 保留",
+        "剔除无效引用；起始页有可佐证的首块则回退并降低置信度。起始页空时仅在同文档本节点页幅内查找确能佐证的真实块；全段无据标待补并告警，不发布该节点",
+        "同章标题编辑距离过近或页码区间 IoU >0.7 的候选节点合并，测试两种独立命中条件",
+        "清自环与同向重边；§5.6 同时写最高 confidence 和 hard>soft>related，二者相反时的优先级先裁决（D8）",
         "Tarjan 找 SCC，按 soft → 最低置信度 hard → 跨章逆页码 的顺序剪边",
         "被剪边降级为 related 并追加说明"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "任何输入（含人造环）产出必为 DAG", "check": "对 20 组随机图断言", "evidence": "Kahn 遍历覆盖全部节点" },
+        { "id": "AC1", "criterion": "hard∪soft 子图必须为 DAG，related 边可保留展示关系", "check": "对 20 组含人造环和 related 边的样本，仅以 hard∪soft 做 Kahn 检查", "evidence": "每组覆盖全部节点，相关边可按原 ID 回查，剪环有告警" },
         { "id": "AC2", "criterion": "剪边顺序符合规则（soft 先于 hard）", "check": "构造 soft 与 hard 同在 SCC 的图", "evidence": "被剪的是 soft 边" },
         { "id": "AC3", "criterion": "被剪边未丢失，而是降级为 related 且有说明文案", "check": "断言", "evidence": "related 边数增加量 = 剪边数" },
-        { "id": "AC4", "criterion": "近重复合并不吞掉真实不同节点", "check": "构造两个标题相似但页码不重叠的节点", "evidence": "两者都保留" }
+        { "id": "AC4", "criterion": "近重复判定符合 §5.6 的两个独立条件", "check": "分别构造同章同标题但不重叠、不同标题但同文档页幅 IoU>0.7、两项均不命中三组", "evidence": "前两组各合并，第三组两节点均保留；列明编辑距离门槛" },
+        { "id": "AC5", "criterion": "空页回退不产生虚假证据", "check": "构造起始页无块但页幅内有支撑块、整个页幅无依据、其他文档有同页同块 ID 三例", "evidence": "第一例绑定正确块并降低置信度、告警；其余无据节点待补且未发布，未借用别的文档" }
       ],
-      "artifacts": ["packages/agent/src/stages/s4-validate.ts", "packages/agent/src/validate/scc.ts"],
+      "artifacts": ["packages/agent/src/stages/s5-validate.ts", "packages/agent/src/validate/scc.ts"],
       "hours": 7
     },
     {
@@ -915,11 +927,11 @@
       "day": "T6",
       "track": "engineering",
       "owner": "packages/agent",
-      "priority": "P1",
-      "level": "L1",
+      "priority": "P0",
+      "level": "L0",
       "dependsOn": ["AGENT-05", "AGENT-02"],
-      "specRefs": ["§5.4"],
-      "summary": "S5 多信号对齐：把真题、老师范围、作业题映射到节点上，产出 ExamQuestion/ScopeSignal/HomeworkItem。",
+      "specRefs": ["§5.4", "§1.2", "§9.2"],
+      "summary": "S6 多信号对齐：把真题、老师范围、作业题映射到节点上，产出 ExamQuestion/ScopeSignal/HomeworkItem。",
       "tasks": [
         "真题：题干切分 → 考点分摊（一题多节点按分值 share，share 和为 1）",
         "范围：文本匹配节点标题与术语，区分 in / key",
@@ -929,10 +941,10 @@
       "acceptance": [
         { "id": "AC1", "criterion": "一题多节点的 share 之和恒为 1", "check": "随机 50 题断言", "evidence": "最大偏差" },
         { "id": "AC2", "criterion": "真题→考点 Top-3 命中率 ≥ 0.65", "check": "对金标 50 题评测", "evidence": "命中率数值" },
-        { "id": "AC3", "criterion": "无真题时阶段跳过且 signalSummary.overallConfidence = low", "check": "只上传课件", "evidence": "跳过事件 + 标志位" },
-        { "id": "AC4", "criterion": "范围文本中'不考'的部分被正确排除", "check": "构造含否定表述的范围文本", "evidence": "被排除节点数 > 0" }
+        { "id": "AC3", "criterion": "真题、范围、作业三类信号全无时跳过；只有范围或作业时仍对齐", "check": "分别输入仅课件、仅范围、仅作业的课程", "evidence": "仅课件跳过且 overallConfidence=low，其余两例产出对应信号" },
+        { "id": "AC4", "criterion": "范围对齐保留肯定项并排除明确否定项", "check": "同一段标注包含指定考点 A 与明确不考的 B", "evidence": "A 在 matches 中，B 未进入肯定匹配" }
       ],
-      "artifacts": ["packages/agent/src/stages/s5-signals.ts", "packages/agent/prompts/s5_exam_v1.md", "packages/agent/prompts/s5_scope_v1.md"],
+      "artifacts": ["packages/agent/src/stages/s6-signals.ts", "packages/agent/prompts/s6_exam_v1.md", "packages/agent/prompts/s6_scope_v1.md"],
       "hours": 8
     },
     {
@@ -944,20 +956,21 @@
       "level": "L0",
       "dependsOn": ["AGENT-06", "ENGINE-07"],
       "specRefs": ["§5.4", "§5.3"],
-      "summary": "S6 权重融合接入、S7 汇总产出 CourseGraph、S12 用量结算与内存清理。",
+      "summary": "S7 融合权重与估时，校验并发布 CourseGraph；S12 在对应工作完成后汇总产物与实际用量。",
       "tasks": [
-        "S6 调 ENGINE-07 计算 weight 与 minutes（c_v 用 0.6读+0.4练 口径）",
-        "S7 汇总为合法 CourseGraph，写 pipeline 元信息",
+        "S7 调 ENGINE-07 计算 weight 与 minutes；§4.7 的首版练习估时和有题后的重算见 D8",
+        "S7 结束时发布可用图谱与 pipeline 元信息，后续学习资产按 §5.4 分批就绪",
         "S12 结算 token/字符用量，清理临时对象，发 done 事件",
-        "Token 熔断时若已完成 S4，跳 S6 直接交付可用图谱"
+        "已有抽取产物时，Token 耗尽停止后续模型调用，仍执行纯代码 S5/S7 并用大纲兜底。没有可交付节点时记录实际失败/待补",
+        "真实 S1→S7 整合覆盖渲染不可用及局部坏页：有可用内容时仍交付带告警的合法图谱"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "产出 CourseGraph 通过 SCHEMA-01 校验", "check": "parse", "evidence": "校验通过" },
-        { "id": "AC2", "criterion": "熔断后仍能交付可用图谱", "check": "把 Token 上限设得极低", "evidence": "任务 status=done，warning 含 TOKEN_BUDGET_EXCEEDED，图谱非空" },
-        { "id": "AC3", "criterion": "S12 完成后对象存储中无临时文件残留", "check": "列出 bucket", "evidence": "仅剩正式产物" },
-        { "id": "AC4", "criterion": "用量数字与各阶段 usage 之和一致", "check": "对账", "evidence": "差值 = 0" }
+        { "id": "AC2", "criterion": "已有有效节点后熔断仍能交付合法图谱", "check": "固定在已有抽取节点时耗尽配额，停止模型调用，检查校验、权重与返回图；另测尚无有效节点", "evidence": "非空图通过 schema，权重和为 100，有 TOKEN_BUDGET_EXCEEDED 告警；早期失败不报告可用图" },
+        { "id": "AC3", "criterion": "S12 的任务级结算逻辑清理本任务临时对象，保留正式及其他任务的对象", "check": "T6 用固定的各阶段产物和独立任务前缀驱动结算，先建立临时文件与对照对象；真实 S1–S12 联验归 QA-01", "evidence": "本任务临时对象从有到无，正式产物和对照任务对象保留" },
+        { "id": "AC4", "criterion": "S12 结算逻辑按实际 usage 对账", "check": "T6 用有重试和缓存命中的已知多阶段账本独立求和，驱动结算；真实 TTS/图表的最终对账由 QA-01 负责", "evidence": "Token 与字符数分别等于账本合计，按真实阶段结算的时点见 D7" }
       ],
-      "artifacts": ["packages/agent/src/stages/s6-weights.ts", "packages/agent/src/stages/s7-assemble.ts", "packages/agent/src/stages/s12-settle.ts"],
+      "artifacts": ["packages/agent/src/stages/s7-weights.ts", "packages/agent/src/stages/s7-assemble.ts", "packages/agent/src/stages/s12-settle.ts"],
       "hours": 5
     },
     {
@@ -967,21 +980,27 @@
       "owner": "apps/api",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["DB-01", "AGENT-01"],
-      "specRefs": ["§7.1", "§7.2", "§7.3"],
+      "dependsOn": ["DB-01", "AGENT-01", "ENGINE-09", "ENGINE-08", "AGENT-07", "TRACK-02"],
+      "specRefs": ["§7.1", "§7.2", "§7.3", "§8.1", "§8.2", "§4.8", "§5.11", "§5.1"],
       "summary": "课程创建、文档上传、任务启动、SSE 事件流、断线重放、限流与配额。",
       "tasks": [
         "POST /courses、POST /courses/:id/documents（multipart）、POST /courses/:id/ingest",
-        "GET /jobs/:jobId/events（SSE，15s 心跳，Last-Event-ID 重放）",
+        "GET /jobs/:jobId/events：完整的事件先过 Zod、核课程归属，再按 job_events 的 (job_id, seq) 提交与推送；Last-Event-ID 只续传已持久化的后续事件，15s 注释心跳不占序号。阶段内部的 partial JSON 不得直接发布",
         "DELETE /jobs/:jobId",
         "统一错误体与错误码表",
-        "按用户限流与配额"
+        "按用户限流与配额",
+        "承接 §7.1 已列的 GET /courses/:id/graph、/doc-pages、/pages/:docId/:page.png（image/webp）与 POST /courses/:id/events；业务路由均在 /api/v1 下",
+        "将 §7.1 POST /courses/:id/state 前置以支撑 T7 设置/微测。GET /courses/:id/quiz 的答前投影省略 answerKey、explanation、numericTolerance，沿用 usage/chapter，可按 nodeId 筛选；POST /grade 在服务端加载完整题并调用 ENGINE-09",
+        "课程、job、资产只对所属账号可见，按 §8.2 启用 RLS，pino 与错误报告脱敏",
+        "按 D4/D5 定案承接登录来源、课程列表和状态读回以支撑 T7。金标诊断题按本次课程/章节/节点关联；普通课程已有合格题可用，缺题时进入已说明的手动初始化，隔离他课私题"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "SSE 断线后带 Last-Event-ID 重连可补发漏掉的事件", "check": "断开 5 秒后重连", "evidence": "事件 id 序列连续无重复" },
-        { "id": "AC2", "criterion": "心跳每 15 秒一次", "check": "观察 60 秒的流", "evidence": "出现 4 条 ping" },
-        { "id": "AC3", "criterion": "错误体结构与 §7.3 完全一致", "check": "构造 INVALID_PAYLOAD / UNSUPPORTED_FORMAT / RATE_LIMITED", "evidence": "三次响应体快照" },
-        { "id": "AC4", "criterion": "超限文件返回 413 且提示大小上限", "check": "上传 300MB", "evidence": "状态码与 message" }
+        { "id": "AC1", "criterion": "带 Last-Event-ID 的鉴权重连补发断线期间的事件", "check": "断线期间产生已知事件，重连后继续产生新事件，比对原始 job_events 的序号和内容", "evidence": "事件顺序递增、无漏发或重复，其他账号无法重放" },
+        { "id": "AC2", "criterion": "空闲 SSE 每 15 秒发送注释心跳", "check": "捕获原始 text/event-stream 的连续心跳与时间戳", "evidence": "出现 : ping 空行分隔的心跳，间隔 15 秒，不占业务事件 ID" },
+        { "id": "AC3", "criterion": "请求级错误和可恢复解析告警在 API 边界正确区分", "check": "分别从实际入口提交无效载荷、旧格式/坏包、限流请求及可局部解析的文件", "evidence": "前三种的状态码、code、message、retryable 与 §7.3 一致，局部成功不变成整份 415" },
+        { "id": "AC4", "criterion": "文件和文本请求的大小上限分别为 200 MB 和 8 MB", "check": "分别提交恰好达到服务端上限和多一字节的有效请求（multipart 以单文件计）", "evidence": "等于上限的请求可受理，多一字节返回 413 PAYLOAD_TOO_LARGE" },
+        { "id": "AC5", "criterion": "双账号隔离、RLS、用户级速率和月配额在真实入口生效", "check": "用两账号分别读私有图谱、布局、位图、事件并在应用数据库角色下检查行隔离；按 §7.3 触发 5/天、3/小时、60/分和月额度", "evidence": "授权请求成功，越权数据不可见，超速 429、月额度耗尽 422 含恢复时间；日志不含插入的正文标记" },
+        { "id": "AC6", "criterion": "T7 诊断取题、判分与状态保存可衔接", "check": "按 usage/chapter 取授权诊断题，含标准答案 200、显式/默认容差的数值题，检查答前所有载荷并向 /grade 提交，再按 D4/D5 核状态", "evidence": "答前无 answerKey、explanation、numericTolerance，判后返回 correct、explanation；服务端按完整容差判分并能恢复状态" }
       ],
       "artifacts": ["apps/api/src/routes/courses.ts", "apps/api/src/routes/jobs.ts", "apps/api/src/sse.ts"],
       "hours": 8
@@ -995,16 +1014,16 @@
       "priority": "P0",
       "level": "L0",
       "dependsOn": ["INFRA-01"],
-      "specRefs": ["§6.1"],
+      "specRefs": ["§6.1", "§7.1", "§7.2"],
       "summary": "Vue 3 SPA 骨架：路由表、Pinia store 分层、API 客户端（含 SSE 封装）、登录态与错误边界。",
       "tasks": [
-        "路由：/ /new /c/:id/{import,setup,quiz,plan,learn,graph,list,settings} /eval",
+        "注册 /、/new、/c/:id/import/:jobId、/c/:id/setup、/c/:id/quiz、/c/:id/plan、/c/:id/learn/:nodeId、/c/:id/graph、/c/:id/list、/c/:id/settings 和 /eval",
         "stores：course / plan / lecture / audio / diagram / ui",
         "api client：统一错误处理、SSE 自动重连、请求取消",
         "Naive UI 主题与全局布局"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "九个路由全部可达且不白屏", "check": "Playwright 遍历", "evidence": "截图与 console 无 error" },
+        { "id": "AC1", "criterion": "§6.1 的 11 个路由均可达，参数化路由定位到指定资源", "check": "逐条用有效参数进入，检查实际路由、资源 ID 和页面挂载；/eval 此处验入口，数据归 TRACK-03", "evidence": "11 条路由的结果、参数和控制台错误数" },
         { "id": "AC2", "criterion": "SSE 封装在断网恢复后自动重连", "check": "DevTools 断网 5 秒", "evidence": "重连日志与事件补发" },
         { "id": "AC3", "criterion": "接口错误被统一 toast，不出现未捕获 promise", "check": "mock 500", "evidence": "无 console error" }
       ],
@@ -1019,19 +1038,20 @@
       "priority": "P0",
       "level": "L0",
       "dependsOn": ["WEB-01", "API-01"],
-      "specRefs": ["§6.1", "§8.2"],
+      "specRefs": ["§6.1", "§8.2", "§8.1", "§7.1"],
       "summary": "课程列表与创建页：拖拽多文件上传、进度、授权勾选、隐私告知弹窗。",
       "tasks": [
         "拖拽区支持 PPTX/PDF 混合上传，单文件 ≤200MB",
         "上传进度与失败重试",
         "首次上传前的隐私告知弹窗 + 授权勾选（写 settings）",
-        "课程卡片显示状态与进度环"
+        "课程卡片显示状态与进度环",
+        "创建和导入携带课程名、licenseAck 与可选的真题/范围/作业；在课程详情展示预置课许可署名"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "PPTX 与 PDF 可混合上传并合并为一门课", "check": "上传 2 个 pptx + 1 个 pdf", "evidence": "documents 表 3 行，course 1 行" },
-        { "id": "AC2", "criterion": "未勾选授权时上传按钮禁用且给出原因", "check": "手动验证", "evidence": "按钮 disabled + tooltip" },
+        { "id": "AC2", "criterion": "首次上传前完成外发告知与许可确认", "check": "新账号分别在拒绝和确认时操作，核对告知文本、实际上传请求与 licenseAck", "evidence": "说明会发送文字/部分图片、私有与删除；拒绝时无上传请求，确认后请求携带授权" },
         { "id": "AC3", "criterion": "上传 .ppt 旧格式返回可读错误", "check": "上传旧格式文件", "evidence": "toast 文案含'请另存为 .pptx'" },
-        { "id": "AC4", "criterion": "200MB 边界：199MB 成功、201MB 拒绝", "check": "边界用例", "evidence": "两次结果" }
+        { "id": "AC4", "criterion": "单文件上限包含恰好 200 MB", "check": "使用与 API-01 相同的字节口径提交上限文件和多一字节文件", "evidence": "边界可受理，超限有明确提示" }
       ],
       "artifacts": ["apps/web/src/views/CourseNew.vue", "apps/web/src/components/UploadDropzone.vue"],
       "hours": 6
@@ -1044,7 +1064,7 @@
       "priority": "P0",
       "level": "L0",
       "dependsOn": ["WEB-02", "API-01"],
-      "specRefs": ["§6.1"],
+      "specRefs": ["§6.1", "§5.4", "§5.6", "§7.2"],
       "summary": "导入进度页：S1–S12 阶段进度、节点实时生长预览、Token/字符用量、失败重试与断线续跑。",
       "tasks": [
         "阶段时间轴，当前阶段高亮",
@@ -1054,9 +1074,9 @@
         "失败态提供重试按钮"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "导入过程中节点预览数量单调递增且与最终数量一致", "check": "E2E", "evidence": "中途采样 5 次的数量序列" },
-        { "id": "AC2", "criterion": "刷新页面后进度不丢失（凭 jobId 恢复）", "check": "导入中刷新", "evidence": "重新连上 SSE 且阶段正确" },
-        { "id": "AC3", "criterion": "用量条与最终结算数字一致", "check": "对比页面显示与 done 事件", "evidence": "数值相同" }
+        { "id": "AC1", "criterion": "导入中的节点预览可增长，结束时按 S5 去重后的最终图谱对齐", "check": "使用含两个近重复节点的输入，采样 node_added 及最终发布结果，重放已收事件", "evidence": "预览按 ID 去重，结束时 UI 与 CourseGraph 的节点 ID 集合相同" },
+        { "id": "AC2", "criterion": "刷新或掉线后能恢复阶段、可见节点与最新游标", "check": "让断线期间产生事件，分别在清空页面内存和保留页面时重连", "evidence": "同一 job 恢复到正确阶段，已显示和漏收节点均能找回且无重复" },
+        { "id": "AC3", "criterion": "用量条正确反映当前任务提供的用量", "check": "用 §7.2 的 checkpoint/done 事件及固定非零 Token/字符数检查展示与重连，真实全管线结算归 QA-01", "evidence": "各时点显示和事件数据一致；真实订阅的终态/快照范围见 D7" }
       ],
       "artifacts": ["apps/web/src/views/ImportProgress.vue"],
       "hours": 6
@@ -1068,18 +1088,18 @@
       "owner": "apps/web",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["WEB-01"],
-      "specRefs": ["§6.1", "§4.1"],
+      "dependsOn": ["WEB-01", "API-01"],
+      "specRefs": ["§6.1", "§4.1", "§3.7", "§7.1"],
       "summary": "考前设置页：目标分三档、考试日期、每日分钟数、可选粘贴范围文本。",
       "tasks": [
         "目标分 60/80/90 单选，联动展示 p′ 与 margin 说明",
         "每日预算按日期填充，最小 30 分钟校验",
         "范围文本框（可选），带示例",
-        "落库 UserStudyState"
+        "目标与预算通过 API-01 的 state 写入；考试日期、范围文本、恢复读取方式按 D4 裁决"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "每日预算 < 30 分钟时被拒绝并提示", "check": "输入 20", "evidence": "错误提示 + 保存按钮禁用" },
-        { "id": "AC2", "criterion": "切换目标分时 p′ 与 margin 说明同步变化", "check": "三档各点一次", "evidence": "文案快照" },
+        { "id": "AC2", "criterion": "目标分三档分别显示对应 p′ 与 margin", "check": "切换 60、80、90 三档", "evidence": "对应为 (0.70,5)、(0.85,0)、(0.92,0)" },
         { "id": "AC3", "criterion": "保存后刷新页面设置仍在", "check": "刷新", "evidence": "表单值保持" }
       ],
       "artifacts": ["apps/web/src/views/Setup.vue"],
@@ -1092,19 +1112,19 @@
       "owner": "apps/web",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["WEB-04", "ENGINE-09"],
-      "specRefs": ["§6.1", "§4.8"],
+      "dependsOn": ["WEB-04", "ENGINE-09", "API-01", "ENGINE-08", "TRACK-02"],
+      "specRefs": ["§6.1", "§4.8", "§7.1", "§5.11"],
       "summary": "微测页：每章 2–3 题，3–5 分钟完成，进度条，可跳过并手动初始化。",
       "tasks": [
         "题目按章分组，一次一屏",
         "进度条与剩余题数",
-        "提交即调用判分纯函数",
+        "通过 POST /grade 提交 itemId 与 answer，由服务端调用 ENGINE-09；按 ENGINE-08 初始化 p",
         "跳过入口：手动选颜色初始化 p（0.15/0.55/0.90）"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "9 道题全部答完耗时 < 5 分钟（模拟）", "check": "自动填写脚本", "evidence": "耗时数值" },
+        { "id": "AC1", "criterion": "每章 2–3 道微测题，目标作答时长 3–5 分钟", "check": "对三章共 9 题的课程统计各章数量，记录代表性真人试做时间；自动填写只检查流程", "evidence": "各章题数、完整提交和人工计时记录" },
         { "id": "AC2", "criterion": "跳过路径能正确写入 source='manual' 的 p 值", "check": "手动选红/黄/绿", "evidence": "DB 中 p 分别为 0.15/0.55/0.90" },
-        { "id": "AC3", "criterion": "答案在提交前不出现在前端任何响应中", "check": "抓包检查", "evidence": "GET 题目响应无 answerKey 字段" }
+        { "id": "AC3", "criterion": "答题前的客户端载荷均不泄露答案、解析或数值题容差", "check": "核对首次加载、取题、SSE 和客户端预置数据；数值题覆盖显式/默认容差，再向 /grade 提交", "evidence": "三种字段均未下发，也无等价答案提示；判分后可见正确性与解析" }
       ],
       "artifacts": ["apps/web/src/views/Quiz.vue"],
       "hours": 6,
@@ -1117,9 +1137,9 @@
       "owner": "qa",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["AGENT-07", "API-01", "WEB-05"],
-      "specRefs": ["§11.2"],
-      "summary": "检查点 1：完整走通'上传 PPTX → 图谱 → 设置 → 微测'，产出可用 DAO 图表与计划。未过则按 §11.2 降级 S8 讲义为原文大纲。",
+      "dependsOn": ["AGENT-07", "API-01", "WEB-05", "WEB-03", "TRACK-02"],
+      "specRefs": ["§11.2", "§1.3", "§5.4", "§9.2", "§11.1"],
+      "summary": "T7 实际走通上传、图谱发布、设置和诊断微测；解析或图谱未打通时，按 §11.2 预备原文大纲加术语表。",
       "tasks": [
         "用主金标课程执行一次完整导入",
         "核对节点数、边数、Token 消耗、耗时是否符合 §1.3",
@@ -1127,11 +1147,11 @@
         "出具 gate 报告"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "端到端 12 分钟内产出合法 CourseGraph", "check": "计时", "evidence": "耗时数值与图谱统计" },
-        { "id": "AC2", "criterion": "图谱节点 F1 ≥ 0.65", "check": "eval", "evidence": "数值" },
-        { "id": "AC3", "criterion": "断点续跑在 kill 后可用", "check": "中途 kill 再重启", "evidence": "从断点继续且无重复计费" }
+        { "id": "AC1", "criterion": "T7 用户能上传真实 PPTX，取得合法图谱，再保存设置并完成诊断微测", "check": "用主金标走 WEB-02/03/04/05 的真实入口，记录图谱就绪耗时与图、题、状态", "evidence": "12 分钟内图谱可用，设置和微测产生持久结果；含讲义的 12 分钟交付另由 QA-01、TRACK-03 验" },
+        { "id": "AC2", "criterion": "实报主金标节点与 hard/soft 边的 P/R/F1", "check": "用 TRACK-02 同一版真值与匹配口径复算，核对 AGENT-03/04 的各自门槛", "evidence": "逐类 P/R/F1 及分母，节点 F1 ≥0.70、hard 边 F1 ≥0.65" },
+        { "id": "AC3", "criterion": "已持久化阶段在 worker 重启后可重放", "check": "在 checkpoint 已提交后中断，再恢复任务并检查各阶段调用", "evidence": "从下一未完成步继续，已提交步骤无重复模型调用及计费" }
       ],
-      "artifacts": ["qa_reports/GATE-01.md"],
+      "artifacts": ["qa_reports/GATE-01-round<N>.md"],
       "hours": 4
     },
 
@@ -1143,23 +1163,28 @@
       "priority": "P0",
       "level": "L0",
       "dependsOn": ["AGENT-07"],
-      "specRefs": ["§5.7", "§3.4"],
-      "summary": "S8 讲义生成：两轮生成 + 代码计算 sourceCoverage + 定向重写 + 失败降级为原文大纲。",
+      "specRefs": ["§5.7", "§3.4", "§5.4", "§5.11", "§4.7", "§3.2"],
+      "summary": "S8 生成与校验讲义；同一内容生成批次承接 §5.11 的 S9 客观题生成与校验。",
       "tasks": [
-        "第一轮：给节点元信息 + 原页块全文 + 先修节点 + 全课术语表",
-        "第二轮：代码计算术语 Jaccard，<0.6 的段构造依据清单定向重写",
+        "参考课堂按步骤生成讲解、测验的分工；S8 输入仍为节点、原页块、先修摘要与术语表，输出必须满足 Lecture 的逐段证据、覆盖率与降级契约",
+        "段术语命中比例 <0.3 标记该段无依据；整篇 sourceCoverage <0.6 时仅对未锚定段定向重写一次",
         "仍不达标 → status='degraded' + 界面标注",
         "模型不可用时降级为原文大纲（保证学习页非空）",
-        "body 禁止 Markdown 符号（要能直接进 TTS）"
+        "body 禁止 Markdown 符号（要能直接进 TTS）",
+        "S9 区分 diagnostic/inline/selfcheck 与三档 trustTier；计算型优先参数化模板。AI 题由独立 verify 通道盲答，仅在答案一致时入库",
+        "S8 用真实题量更新估时的时点与 S9 衔接见 D8；L0 缺题时的开放自检明确为不判分",
+        "数值题按已批准默认规则补齐绝对 numericTolerance 后才做入库校验",
+        "计算/推导型节点的读练建议需有 workedExample，核验正常讲义的例题与依据"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "主金标课程 sourceCoverage 均值 ≥ 0.75", "check": "统计", "evidence": "均值与分布" },
         { "id": "AC2", "criterion": "每段都有至少 1 条合法 evidence", "check": "断言", "evidence": "缺失数 0" },
-        { "id": "AC3", "criterion": "body 中不含 Markdown 标记字符", "check": "正则 `[#*_`<>\\[\\]]`", "evidence": "违例数 0" },
-        { "id": "AC4", "criterion": "模型不可用时降级讲义非空且 status='degraded'", "check": "mock 全失败", "evidence": "outline 至少有节点摘要段" },
-        { "id": "AC5", "criterion": "定向重写只改不达标段，达标段保持不变", "check": "对比重写前后", "evidence": "达标段 diff 为空" }
+        { "id": "AC3", "criterion": "讲义正文为可朗读的纯文本，保留正常术语、数学和标点", "check": "测试 Markdown 标题、列表、强调、代码及普通正文中的数学符号", "evidence": "无 Markdown 结构，正文和公式含义保留" },
+        { "id": "AC4", "criterion": "模型不可用或超预算时交付有原页证据的原文大纲", "check": "注入两种失败，按已裁决的降级形状做 Lecture 校验，逐段回查源块；短源页的基数见 D10", "evidence": "状态 degraded、原文大纲非空、证据可回查，返回结构能被学习页消费" },
+        { "id": "AC5", "criterion": "定向重写只改不达标段，达标段保持不变", "check": "对比重写前后", "evidence": "达标段 diff 为空" },
+        { "id": "AC6", "criterion": "普通上传课程也能获得有来源、通过准入的练习题", "check": "覆盖人工题、模板题、AI 盲验一致及不一致四例；检查 verify 输入无答案与解析，核每个主线节点题量；另测 L0 缺题降级", "evidence": "记录各题 trustTier、usage 和合法证据；不一致题未入库，正常模式主线每节点 ≥1 道客观题，开放自检单列" }
       ],
-      "artifacts": ["packages/agent/src/stages/s8-lecture.ts", "packages/agent/src/coverage.ts", "packages/agent/prompts/s8_v1.md"],
+      "artifacts": ["packages/agent/src/stages/s8-lecture.ts", "packages/agent/src/coverage.ts", "packages/agent/prompts/s8_v1.md", "packages/agent/src/stages/s9-quiz.ts"],
       "hours": 10
     },
     {
@@ -1169,19 +1194,19 @@
       "owner": "apps/api",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["AGENT-08", "API-01"],
-      "specRefs": ["§7.1"],
+      "dependsOn": ["AGENT-08", "API-01", "API-03"],
+      "specRefs": ["§7.1", "§1.3", "§5.4"],
       "summary": "讲义接口：按节点取讲义、触发重写、按优先级排队生成主线前 N 个节点。",
       "tasks": [
         "GET /courses/:id/lectures/:nodeId",
         "POST /courses/:id/lectures/:nodeId/rewrite",
         "导入完成后按 §5.4 的分批策略优先生成主线前 5 个节点",
-        "未就绪返回 202 + jobId"
+        "未就绪时的读取协议按 D7 裁决；重写按 §7.1 返回 202 {jobId}"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "主线前 5 个节点在导入完成后 60 秒内可用", "check": "计时", "evidence": "就绪时间戳" },
-        { "id": "AC2", "criterion": "未就绪时返回 202 且不阻塞其他接口", "check": "并发调用", "evidence": "其他接口 p95 不受影响" },
-        { "id": "AC3", "criterion": "重写接口幂等：连续调用两次不会并发生成两份", "check": "连点两次", "evidence": "jobs 表只有一条" }
+        { "id": "AC1", "criterion": "图谱就绪后 15 秒内有首屏讲义，前三优先；首批五个节点按 §5.4 在 60 秒内可用", "check": "分别记录图谱就绪、首屏可读、前三及前五每个节点的就绪时间；主线未产生时的选取见 D7", "evidence": "同一课程的时间戳与节点 ID，明确首屏与首批的计时起点" },
+        { "id": "AC2", "criterion": "讲义读取不会因未生成完而阻塞；已就绪返回 Lecture", "check": "同一节点分别在已就绪与未就绪时请求，并在生成期间读取其他课程；待就绪响应形状见 D7", "evidence": "就绪内容通过 schema；记录待就绪状态、后续取得产物以及并发读结果" },
+        { "id": "AC3", "criterion": "同节点同一在途重写不重复生成", "check": "并发提交两次同节点重写，再在其完成后请求一次合法重写", "evidence": "在途任务与生成仅一次，完成后可再生成" }
       ],
       "artifacts": ["apps/api/src/routes/lectures.ts"],
       "hours": 4
@@ -1194,19 +1219,19 @@
       "priority": "P0",
       "level": "L0",
       "dependsOn": ["ENGINE-10", "API-01"],
-      "specRefs": ["§7.1", "§4.11"],
+      "specRefs": ["§7.1", "§4.11", "§3.7", "§4.6"],
       "summary": "计划接口：写用户状态、计算 Plan（含二次判定）、dry-run 预览。计划落库可回放。",
       "tasks": [
-        "POST /courses/:id/state（增量写）",
+        "复用 API-01 已接通的 state 写入，接入已完成/今日已开始任务锁定、反馈及跨设备进度",
         "POST /courses/:id/plan（含 design）",
         "POST /courses/:id/plan/dry-run（改边/纳入预览，不落库）",
         "plans 表保留最近 20 份"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "dry-run 不产生任何持久化写入", "check": "对比调用前后 plans 表行数", "evidence": "行数不变" },
-        { "id": "AC2", "criterion": "同一 state 两次请求返回相同 plan（幂等）", "check": "连续调用", "evidence": "payload 哈希唯一" },
-        { "id": "AC3", "criterion": "returns design.diagramQueue 与 tasks 顺序一致", "check": "断言", "evidence": "序列比对通过" },
-        { "id": "AC4", "criterion": "plans 表超过 20 份时最旧的被清理", "check": "生成 25 份", "evidence": "行数 = 20" }
+        { "id": "AC1", "criterion": "dry-run 返回标记预览且不会产生持久化副作用", "check": "在已有历史记录时，对比预览前后计划内容、用户状态、判定记录与任务队列", "evidence": "返回 dryRun=true，各存储前后相同" },
+        { "id": "AC2", "criterion": "同一图谱、状态、参数、锁定和资产快照可重放相同 Plan", "check": "固定这些输入和引擎版本，重复请求并比较 payload", "evidence": "完整 Plan 哈希相同" },
+        { "id": "AC3", "criterion": "diagramQueue 为选入制图节点在学习顺序中的去重子序列", "check": "使用有非制图任务和跨日拆分节点的计划与判定结果逐项比较", "evidence": "节点选择及顺序相符，同节点只入队一次" },
+        { "id": "AC4", "criterion": "每个用户的每门课程保留最近 20 份计划", "check": "为两门不同课程分别建历史，对其中一门连续生成 25 个不同版本", "evidence": "目标课程保留最近 20 个版本，另一门的历史完整" }
       ],
       "artifacts": ["apps/api/src/routes/plans.ts"],
       "hours": 5
@@ -1219,20 +1244,21 @@
       "priority": "P0",
       "level": "L0",
       "dependsOn": ["API-03", "WEB-05"],
-      "specRefs": ["§6.2"],
+      "specRefs": ["§6.2", "§4.5", "§4.6"],
       "summary": "今日任务页：按天任务流、预计分差距条、变动横幅、学习方式徽章、资产就绪指示、开始学习入口。",
       "tasks": [
         "顶部状态栏：当前期望分 → 完成后预计分 / 目标分",
         "不可达时告警条 + 快捷入口",
         "任务卡片含 modes[0] 徽章、音频就绪灰点、图表标记",
         "主按钮改为'开始学习'进学习页",
-        "变动横幅与详情"
+        "变动横幅与详情",
+        "从有序 Plan.tasks 派生同日学习会话，保留每项任务的节点入口；标记完成后可开始或跳过 1 分钟自检"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "feasible=false 时出现告警条且快捷入口可用", "check": "构造不可达场景", "evidence": "截图 + 点击后参数变化" },
         { "id": "AC2", "criterion": "每张卡片的徽章与 plan.tasks[].modes[0] 一致", "check": "自动比对", "evidence": "不一致数 0" },
-        { "id": "AC3", "criterion": "完成一个节点后重排在 1 秒内反映到界面", "check": "点击完成", "evidence": "横幅出现的时间戳差" },
-        { "id": "AC4", "criterion": "资产未就绪时按钮置灰并给出原因", "check": "断开 TTS 服务", "evidence": "tooltip 文案" }
+        { "id": "AC3", "criterion": "收到完成导致的新 Plan 后，今日任务在 1 秒内反映真实变更", "check": "T8 由实际状态/计划入口写入一次完成并重算，观察任务页的横幅及任务差异；从学习页点完成由 GATE-02 验", "evidence": "已锁定项与新旧任务 ID、耗时、横幅数值一致" },
+        { "id": "AC4", "criterion": "媒体未就绪时标注该资产，开始学习仍指向正确节点", "check": "在 T8 令卡片的音频状态为 none 或 pending，点主按钮检查路由及 nodeId；实际降级学习路径由 WEB-07/GATE-02 验", "evidence": "资产提示可见、主按钮可用、进入 /c/:id/learn/:nodeId 的对应路由" }
       ],
       "artifacts": ["apps/web/src/views/Plan.vue", "apps/web/src/components/TaskCard.vue"],
       "hours": 8
@@ -1246,7 +1272,7 @@
       "priority": "P0",
       "level": "L0",
       "dependsOn": ["WEB-06", "API-02"],
-      "specRefs": ["§6.3"],
+      "specRefs": ["§6.3", "§3.7", "§8.3", "§11.2"],
       "summary": "学习页框架：左中右三栏、五视图切换、按 modes[0] 决定默认视图、进度位置恢复。",
       "tasks": [
         "三栏布局（可拖拽调宽）",
@@ -1256,9 +1282,9 @@
         "底栏：上一节点/练习/标记完成/下一节点 + 已用时长"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "五种视图均可切换且共享同一节点上下文", "check": "E2E 逐一切换", "evidence": "截图 5 张" },
-        { "id": "AC2", "criterion": "默认打开视图等于 modes[0]", "check": "对 10 个节点断言", "evidence": "不一致数 0" },
-        { "id": "AC3", "criterion": "离开再回来恢复到原视图与原滚动位置", "check": "滚动到中段后返回", "evidence": "scrollY 差值 < 50px" },
+        { "id": "AC1", "criterion": "五个视图共享 nodeId，可展示加载或降级状态", "check": "启用 AI 讲解，逐一切换五个 tab，核对同一节点的内容、占位或降级；媒体播放及出图由 WEB-12/13 验", "evidence": "五个实际视图及其 nodeId；缺资产可继续阅读或练习" },
+        { "id": "AC2", "criterion": "首次进入且无历史进度时按 modes[0] 选可见视图", "check": "覆盖 read/listen/visual/practice、新会话有进度、AI 讲解关闭；recall 和原页持久化见 D4", "evidence": "推荐映射与可见 tab 一致；返回时恢复用户已有选择" },
+        { "id": "AC3", "criterion": "重入恢复视图、滚动位置及音频进度", "check": "分别离开讲义、原页和听讲，在同一账号新会话读回并比对", "evidence": "恢复原视图，scrollY 偏差 <50px，audioMs 与离开时的已保存位置一致" },
         { "id": "AC4", "criterion": "手动切换视图后本次会话内不再被自动纠正", "check": "切换后返回再进入", "evidence": "停留在用户选的视图" }
       ],
       "artifacts": ["apps/web/src/views/Learn.vue", "apps/web/src/components/learn/*.vue"],
@@ -1272,19 +1298,20 @@
       "priority": "P0",
       "level": "L0",
       "dependsOn": ["WEB-07", "API-02"],
-      "specRefs": ["§6.3", "§3.4"],
+      "specRefs": ["§6.3", "§3.4", "§8.3", "§4.11"],
       "summary": "讲义视图：左栏大纲、正文分段、公式渲染、术语表、'我哪里没懂'反馈。",
       "tasks": [
         "大纲与正文滚动联动",
         "KaTeX 渲染 formula，展示旁配 speech 读法",
         "术语表抽屉",
         "'我哪里没懂'输入框 + 3 个预设标签，提交写 LearningEvent",
-        "degraded 讲义显示标注"
+        "degraded 讲义显示标注",
+        "逐段提供定位原文，显示生成来源与时间；低覆盖讲义的手动编辑/保存契约见 D10"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "滚动正文时左栏高亮跟随", "check": "手动滚动", "evidence": "截图对比" },
         { "id": "AC2", "criterion": "全部 LaTeX 无渲染报错", "check": "遍历主金标全部讲义", "evidence": "console error 数 0" },
-        { "id": "AC3", "criterion": "'没懂'反馈写入 learning_events 且下次计划该节点 penalty +0.25", "check": "提交后重算计划", "evidence": "confusion 差值 0.25" },
+        { "id": "AC3", "criterion": "一次没懂反馈写入学习记录，在下一次判定贡献 0.25 penalty", "check": "对无既有反馈的节点提交一次，读取该节点事件和下一份 design.judgments；事件表示见 D4", "evidence": "factors.penalty 从 0 到 0.25，confusion 按总式截顶" },
         { "id": "AC4", "criterion": "degraded 讲义有可见标注与'以原页为准'提示", "check": "构造 degraded", "evidence": "截图" }
       ],
       "artifacts": ["apps/web/src/components/learn/LectureView.vue"],
@@ -1297,19 +1324,20 @@
       "owner": "apps/web",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["WEB-07", "ENGINE-09"],
-      "specRefs": ["§5.11", "§6.3"],
+      "dependsOn": ["WEB-07", "ENGINE-09", "AGENT-08", "API-01", "ENGINE-08"],
+      "specRefs": ["§5.11", "§6.3", "§4.8", "§7.1", "§11.2"],
       "summary": "练习视图：随堂题作答、即时判分、解析展示、结果回写掌握度。",
       "tasks": [
         "按节点拉取 usage=inline 的题目",
         "三种题型的输入控件",
         "提交调 /grade，展示对错与解析",
-        "答完回写 p 并计入学习事件"
+        "答完回写 p 并计入学习事件",
+        "展示 trustTier；提供完成后的 1–2 题自检，可跳过，失败触发重排；L0 开放自检单列为不判分"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "三种题型均可作答并正确判分", "check": "各答对错一次", "evidence": "6 次结果" },
         { "id": "AC2", "criterion": "判分请求体不含答案键", "check": "抓包", "evidence": "只含 itemId + answer" },
-        { "id": "AC3", "criterion": "答完后 p 按 0.7p+0.3a 更新", "check": "对比前后", "evidence": "数值差" }
+        { "id": "AC3", "criterion": "随堂答题按 clamp(0.7p+0.3a,0,0.95) 更新，保留既有 done", "check": "计算一组多题正确率和一组触及 0.95 上限的结果，核对服务端状态和事件", "evidence": "每组预期与实际 p 一致，随堂结果没有将已完成节点移出" }
       ],
       "artifacts": ["apps/web/src/components/learn/PracticeView.vue"],
       "hours": 6
@@ -1328,7 +1356,7 @@
         "章级聚合计算 W_C 与 P_C，跨章硬依赖计数",
         "选中节点高亮上游先修链与下游直接解锁，其余退暗",
         "下钻到节级",
-        "elkjs 布局在 Worker 或异步执行不阻塞"
+        "异步计算或消费布局结果，避免阻塞首屏；遵守 §2.2 取消旧三个前端 Worker 的决定"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "80 节点画布首次渲染 < 1.5 秒", "check": "Performance 面板", "evidence": "渲染耗时" },
@@ -1345,7 +1373,7 @@
       "owner": "apps/web",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["WEB-10", "ENGINE-01"],
+      "dependsOn": ["WEB-10", "ENGINE-01", "API-03"],
       "specRefs": ["§6.6", "§4.3"],
       "summary": "边编辑：确认/切换硬软/反向/删除 + 新增先修边，成环时弹红色 Toast 显示完整环路径并拒绝。",
       "tasks": [
@@ -1356,7 +1384,7 @@
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "制造环的操作被拒绝且 Toast 显示完整路径 A→B→C→A", "check": "手动构造", "evidence": "Toast 文案截图" },
-        { "id": "AC2", "criterion": "四种编辑各生效一次且写入 UserEdits", "check": "逐个操作", "evidence": "DB 中 edits 字段" },
+        { "id": "AC2", "criterion": "完整模式下四种已有边编辑及新增先修均可持久化回放", "check": "对各操作提交后从服务端重新载入 UserEdits，再从原图重算；T9 经 §11.2 裁剪时按实际启用集合另列报告", "evidence": "每个已启用操作的持久状态与有效边变化，至少保留确认、删除；成环不写入" },
         { "id": "AC3", "criterion": "编辑成功后计划在 1 秒内重排", "check": "计时", "evidence": "横幅出现时间" }
       ],
       "artifacts": ["apps/web/src/components/graph/EdgeEditor.vue"],
@@ -1369,20 +1397,22 @@
       "owner": "qa",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["WEB-09", "WEB-11", "AGENT-08"],
-      "specRefs": ["§11.2"],
-      "summary": "检查点 2：完整走通'今日任务 → 学习页 → 讲义 → 练习 → 掌握度更新 → 重排'。若学习页超期，砍画布的边反向/改类型，保学习页。",
+      "dependsOn": ["WEB-09", "AGENT-08", "WEB-08", "WEB-10", "WEB-11"],
+      "specRefs": ["§11.2", "§4.8", "§4.10", "§6.2", "§11.1"],
+      "summary": "T9 验今日任务→讲义→练习→完成/自检→重排。学习页或画布超期时，按 §11.2 保留画布确认/删除，裁剪反向/改类型。",
       "tasks": [
         "用主金标课程走一遍完整学习链路",
         "核对 I10：每个主线任务至少有一种可用学习方式",
-        "记录单节点学习耗时与主观感受"
+        "记录单节点学习耗时与主观感受",
+        "按实际档位执行 WEB-11：正常模式验全部边编辑；负责人采用 §11.2 裁剪时本门禁只验确认与删除，并记录裁剪范围"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "连续学完 3 个节点全程无阻断", "check": "手动走查", "evidence": "录屏或分步截图" },
-        { "id": "AC2", "criterion": "I10 全量满足", "check": "断言", "evidence": "违例数 0" },
-        { "id": "AC3", "criterion": "完成 3 个节点后计划重排且变动横幅正确", "check": "观察", "evidence": "横幅数字与实际变化一致" }
+        { "id": "AC2", "criterion": "非空主线的每个任务都有至少一种实际可用的学习方式（I10）", "check": "逐个打开主线节点的讲义、音频或原页，另测媒体缺失时的兜底", "evidence": "检查的任务数 >0，每项能取得可读/可播放内容，违例为 0" },
+        { "id": "AC3", "criterion": "完成和自检驱动掌握度更新与后续重排", "check": "分别操作自检通过、失败、跳过；对照服务端 p、done、旧/新计划和今日已开始任务", "evidence": "p/done 符合 §4.8，横幅数字与实际差异一致，已锁定项按 D8 处理" },
+        { "id": "AC4", "criterion": "边编辑在所选档位真实可用", "check": "确认、删除边后重载并核对有效图和重排；正常档另验反向/改类型，记录负责人采用的裁剪条件", "evidence": "确认/删除的持久结果和计划，其他启用动作逐项有证据" }
       ],
-      "artifacts": ["qa_reports/GATE-02.md"],
+      "artifacts": ["qa_reports/GATE-02-round<N>.md"],
       "hours": 5
     },
 
@@ -1398,7 +1428,7 @@
       "summary": "TTSClient 适配层：Azure 神经语音为主（需 WordBoundary），火山引擎为备，统一返回音频 + 词级时间戳。",
       "tasks": [
         "VoiceProfile 类型与音色配置",
-        "Azure 实现：SSML 合成 + WordBoundary 事件收集",
+        "参考 speakAI 的服务端 Azure SDK/SSML 事件接线；音频 ticks 除以 10000 得毫秒，文本偏移另行定位中文口播稿。不沿用英文词元对齐或估时充当真实边界，完整音频和毫秒边界交 MEDIA-03",
         "火山实现：同接口",
         "主备切换与超时重试"
       ],
@@ -1406,7 +1436,7 @@
         { "id": "AC1", "criterion": "两个 provider 都能返回 mp3 与词级时间戳", "check": "各合成一句", "evidence": "音频时长与时间戳序列" },
         { "id": "AC2", "criterion": "中文合成无乱码、无静音截断", "check": "合成一段 200 字中文", "evidence": "音频可播放且时长合理" },
         { "id": "AC3", "criterion": "主 provider 失败时自动切备", "check": "mock 主 provider 500", "evidence": "返回备 provider 结果且标注来源" },
-        { "id": "AC4", "criterion": "词级时间戳覆盖全部字符（误差 < 50ms 缺口）", "check": "断言相邻词间隙", "evidence": "最大间隙数值" }
+        { "id": "AC4", "criterion": "时间戳覆盖可朗读词序，合法停顿可保留", "check": "逐词对照输入与 WordBoundary，检查时间非负、有序且在音频内，另合成带 400 ms 段间停顿的样本", "evidence": "缺词与越界数为 0，停顿时长单列" }
       ],
       "artifacts": ["packages/media/src/tts/azure.ts", "packages/media/src/tts/volcengine.ts", "packages/media/src/tts/client.ts"],
       "hours": 8
@@ -1423,16 +1453,17 @@
       "summary": "口播稿生成：从 Lecture 派生可朗读文本，去 Markdown、公式转口语、插引导语与停顿。",
       "tasks": [
         "顺序：引导语 → tldr → outline → workedExample.steps → pitfalls → memoryHook",
-        "去掉一切标记符号",
-        "公式优先用 block.speech，缺失时按规则朗读 LaTeX（如 'a over b'）",
+        "去除 Markdown 语法，保留有意义的数学符号与正文",
+        "先取 LectureSection.speech；例题步骤或无 speech 的公式按已知 LaTeX 规则转为口语，引用原块时可取 DocBlock.speech",
         "段间 400ms 停顿的 SSML 标记",
         "不插入序号词避免机械感"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "输出文本不含任何 Markdown 符号", "check": "正则检查 20 份讲义", "evidence": "违例数 0" },
-        { "id": "AC2", "criterion": "公式全部被口语化，不出现反斜杠命令", "check": "正则 `\\\\[a-zA-Z]+`", "evidence": "违例数 0" },
+        { "id": "AC2", "criterion": "公式读法保留含义，稿中无反斜杠命令", "check": "检查带 speech 的公式与缺少 speech 的例题公式，逐项比对期望的口语文本", "evidence": "两类公式均朗读正确，无命令残留" },
         { "id": "AC3", "criterion": "口播稿字符数与 TTS 预算估算一致（误差 < 10%）", "check": "对 10 份讲义比对", "evidence": "误差分布" },
-        { "id": "AC4", "criterion": "同一 Lecture 两次生成的稿子完全一致（确定性）", "check": "连跑两次", "evidence": "diff 为空" }
+        { "id": "AC4", "criterion": "同一 Lecture 两次生成的稿子完全一致（确定性）", "check": "连跑两次", "evidence": "diff 为空" },
+        { "id": "AC5", "criterion": "朗读正文不直接拼入原页备注，引用备注作为讲义证据时仍能朗读讲义", "check": "使用同一页同时含讲义正文与独有备注句的例子，从实际讲义入口产出口播稿，另测讲义明确写入的有证据正文", "evidence": "稿件包含规定的讲义内容，独有的原备注未被附加，没有因此删掉有备注证据的讲义段" }
       ],
       "artifacts": ["packages/media/src/script.ts"],
       "hours": 5
@@ -1444,22 +1475,23 @@
       "owner": "packages/media + apps/api",
       "priority": "P0",
       "level": "L1",
-      "dependsOn": ["MEDIA-01", "MEDIA-02"],
-      "specRefs": ["§5.8", "§3.6"],
+      "dependsOn": ["MEDIA-01", "MEDIA-02", "API-01"],
+      "specRefs": ["§5.8", "§3.6", "§5.4", "§7.1", "§11.2"],
       "summary": "TTS 合成管线：分片并行、拼接、句级时间轴对齐、内容哈希全局缓存、字符预算控制。",
       "tasks": [
         "按句切 ≤200 字分片，p-limit(3)",
         "mp3 顺序拼接并累加偏移",
-        "WordBoundary 按标点聚合到句，写 segments[]",
+        "将分片内词边界按口播句聚合并加前片解码时长，生成 AudioAsset.segments；含中文标点、重复词与 400ms 停顿的样本验证句级时间轴",
         "hash = sha256(voiceProfileId + 口播稿)，命中即复用",
-        "MAX_TTS_CHARS_PER_COURSE 默认 12 万字，超限按主线顺序 + confusion 降序生成"
+        "MAX_TTS_CHARS_PER_COURSE 默认 12 万字，超限按主线顺序 + confusion 降序生成",
+        "承接 §7.1 GET/POST /courses/:id/audio/:nodeId 与 asset_ready/asset_failed；L1 主线音频预生成或按配额降级"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "同一讲义第二次生成 100% 命中缓存，零 API 调用", "check": "连续两次", "evidence": "第二次无出网请求" },
         { "id": "AC2", "criterion": "句级时间轴与音频对齐误差 < 300ms", "check": "人工听 3 段核对", "evidence": "逐句偏移记录" },
         { "id": "AC3", "criterion": "拼接后总时长等于各分片时长之和（误差 < 100ms）", "check": "断言", "evidence": "数值差" },
-        { "id": "AC4", "criterion": "超字符预算时按规则截断并标记其余节点 audio='none'", "check": "构造 20 万字课程", "evidence": "生成数与预算一致" },
-        { "id": "AC5", "criterion": "单个分片失败不导致整段失败，缺口有明确标记", "check": "mock 第 3 片失败", "evidence": "segments 中该句被标记缺失" }
+        { "id": "AC4", "criterion": "预算按实际计费字符控制，未排入节点在计划中为 audioStatus=none", "check": "构造超过 12 万字的不同长度节点，核对主线顺序、confusion、缓存命中和累计字符", "evidence": "生成节点 ID、实耗字符及未生成节点状态；累计不超预算" },
+        { "id": "AC5", "criterion": "分片重试耗尽仍失败时按 §5.4 将本节点音频显式降级，学习可以继续", "check": "注入第 3 片失败至耗尽，核对资产状态、通知、成功缓存和原讲义", "evidence": "未发布带虚假时间轴的 ready 音频，有失败结果，计划 audioStatus=none，讲义可读" }
       ],
       "artifacts": ["packages/media/src/synthesize.ts", "apps/api/src/workers/tts.ts"],
       "hours": 9
@@ -1472,20 +1504,21 @@
       "priority": "P0",
       "level": "L1",
       "dependsOn": ["MEDIA-03", "WEB-07"],
-      "specRefs": ["§6.4"],
+      "specRefs": ["§6.4", "§1.3", "§4.8", "§8.3"],
       "summary": "听讲模式：字幕逐句高亮、点句跳转、倍速、无音频时的按需生成入口、无障碍支持。",
       "tasks": [
-        "<audio> + timeupdate 250ms 驱动高亮",
+        "Vue 组件从原生 <audio> 的 currentTime × 1000 查询当前 AudioAsset.segments；timeupdate、seek 和倍速切换共享同一条时间轴，核对 250ms 更新与 <300ms 对齐要求",
         "点任意句跳转；暂停后点击从该句重播",
         "倍速 1.0/1.25/1.5 用 playbackRate",
-        "audio='none' 时显示'开始生成'入口",
+        "计划 audioStatus=none 时显示按需生成及所需配额；配额耗尽按 §7.3 提示恢复时间",
         "aria-live 播报当前句，全键盘可操作"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "高亮与音频对齐误差 < 300ms", "check": "录制 30 秒对比", "evidence": "逐句时间差" },
         { "id": "AC2", "criterion": "点句跳转后播放位置准确（误差 < 200ms）", "check": "点 5 个不同句", "evidence": "currentTime 与 segments.startMs 差" },
         { "id": "AC3", "criterion": "倍速不改变音色且不重新合成", "check": "切到 1.5x", "evidence": "无新网络请求" },
-        { "id": "AC4", "criterion": "axe 扫描无严重无障碍问题", "check": "axe-core", "evidence": "critical 数为 0" }
+        { "id": "AC4", "criterion": "满足听讲 WCAG 2.1 AA 对比度、键盘操作与逐句播报", "check": "运行 axe 并以键盘实际播放、跳句、变速，再检查 aria-live 和对应讲义原文", "evidence": "严重问题为 0、对比度实测、键盘步骤及播报记录" },
+        { "id": "AC5", "criterion": "缓存命中首段起播 <300 ms，未命中 <3 s", "check": "从用户点播放到第一段有声播放计时，分别构造热、冷缓存；另核实际播放至少 90% 时的反馈", "evidence": "分别记录前端起播时延，听完信号不直接改 p" }
       ],
       "artifacts": ["apps/web/src/components/learn/ListenView.vue"],
       "hours": 7
@@ -1498,17 +1531,17 @@
       "priority": "P0",
       "level": "L1",
       "dependsOn": ["SCHEMA-01"],
-      "specRefs": ["§5.10"],
+      "specRefs": ["§5.10", "§3.5"],
       "summary": "DiagramSpec 校验器 C1–C4：结构、标签锚定、拓扑、术语一致性。不过则产出可回填的重写依据。",
       "tasks": [
-        "C1：Zod + 节点/边/标签长度上限",
+        "C1：Zod、节点/边/标签长度上限和至少一条真实证据",
         "C2：label 在讲义或原页文本中的锚定率 ≥0.8（例外词不计分母）",
-        "C3：flow/tree 无环、端点存在、无孤立节点（除 legend）",
+        "C3 按 kind 核对：flow/tree 无环，state 允许自环，sequence 方向符合时间顺序；compare 按 §3.5 使用分组与空边。孤立点规则与时间顺序来源见 D9",
         "C4：图中术语必须在 terms 或讲义中出现",
         "输出 { passed, violations: [{axis, detail}] } 供重写使用"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "四条规则各有正反用例", "check": "单测", "evidence": "8 条用例通过" },
+        { "id": "AC1", "criterion": "五种 kind 的结构、锚定、拓扑和一致性可分别验证", "check": "覆盖缺证据/端点、flow/tree 环、state 自环和 sequence 方向；compare 按 D9 定案后的规则验，本项涉及未决口径", "evidence": "每例记录 kind、具体 label/边与违规维度；compare 的预期在裁决后补定" },
         { "id": "AC2", "criterion": "锚定率计算正确（构造 10 标签中 8 命中）", "check": "断言", "evidence": "返回 0.8" },
         { "id": "AC3", "criterion": "例外词（是/否/超时等）不计入分母", "check": "构造含 3 个例外词的图", "evidence": "分母正确" },
         { "id": "AC4", "criterion": "违规时给出可直接拼进提示词的 violations 文本", "check": "断言结构", "evidence": "字段快照" }
@@ -1523,20 +1556,21 @@
       "owner": "packages/agent + packages/media",
       "priority": "P0",
       "level": "L1",
-      "dependsOn": ["MEDIA-04", "ENGINE-10"],
-      "specRefs": ["§5.10"],
+      "dependsOn": ["MEDIA-04", "ENGINE-10", "AGENT-08", "API-01"],
+      "specRefs": ["§5.10", "§7.1", "§11.2"],
       "summary": "S11 图表生成：按 diagramQueue 惰性生成、校验失败回填重写一次、elkjs 布局回写、SVG 导出、失败降级为分步列表。",
       "tasks": [
-        "按 PlanDesign.diagramQueue 顺序消费，预取 2 个",
-        "生成 → MEDIA-04 校验 → 失败把 violations 回填重写一次",
+        "L1 预生成主线 top-12 图表；运行中消费 diagramQueue，按学习顺序惰性生成并预取 2 个。T11 应急模式按 §11.2",
+        "可参照课堂白板的分步组织方式，在 S11 只生成有证据的 DiagramSpec；由 MEDIA-04 校验 C1–C4，失败回填 violations 重写一次，Vue 与服务端导出共用获验布局",
         "再失败 → status='degraded'，降级为分步列表 + 对比表（仍需可渲染）",
         "elkjs layered/RIGHT 布局，坐标写回 spec.layout",
-        "服务端导出 SVG 存对象存储"
+        "服务端导出 SVG 存对象存储",
+        "负责 §7.1 图表 GET/POST 及就绪或降级事件。L2 显式换图每节点最多 3 张，普通重试按内容哈希去重"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "主金标课程图表一次通过率 ≥ 70%", "check": "统计", "evidence": "通过/总数" },
         { "id": "AC2", "criterion": "降级率 ≤ 15%", "check": "统计", "evidence": "比例" },
-        { "id": "AC3", "criterion": "同一节点同一内容哈希不重复生成", "check": "重复触发", "evidence": "API 调用次数 = 1" },
+        { "id": "AC3", "criterion": "同节点同内容的普通请求复用已有结果，显式变体按 §11.2 分档", "check": "对成功样本并发和重复请求相同内容；L2 启用时另发 variant", "evidence": "普通请求只生成和保存一次，L2 新变体使用新 seq 且总数 ≤3" },
         { "id": "AC4", "criterion": "导出的 SVG 在图外可独立打开且不丢文字", "check": "用浏览器打开 SVG", "evidence": "截图" },
         { "id": "AC5", "criterion": "每个 required 节点最终有图或 degraded 标记（I9）", "check": "全量断言", "evidence": "违例数 0" }
       ],
@@ -1551,17 +1585,17 @@
       "priority": "P0",
       "level": "L1",
       "dependsOn": ["AGENT-09", "WEB-07"],
-      "specRefs": ["§6.5"],
+      "specRefs": ["§6.5", "§3.5", "§5.10", "§8.3", "§11.2"],
       "summary": "图表画布：渲染 layout 坐标、平移缩放、悬浮 detail、导出、换一张、降级态与诚实性标注。",
       "tasks": [
         "绝对定位节点 + SVG 连线",
         "拖拽平移、滚轮缩放、fit",
         "悬浮显示 detail；点击高亮相邻边",
-        "导出 SVG/PNG；换一张（最多 3 张）",
+        "导出 SVG/PNG；启用 L2 时可换一张（每节点总共最多 3 张）",
         "图下标注'已校验 N/M 个标签可对应原文'与查看依据"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "渲染结果与 spec.layout 坐标一致（无自动重排位移）", "check": "对比节点像素位置与坐标换算", "evidence": "误差 < 2px" },
+        { "id": "AC1", "criterion": "图形按 layout 坐标渲染，compare 按 group 分列成表", "check": "对图形比较像素坐标，对 compare 按已知分组与空 edges 比较表格", "evidence": "图形误差 <2px，表格列与内容对应" },
         { "id": "AC2", "criterion": "降级态渲染为分步列表 + 对比表且有说明文案", "check": "构造 degraded", "evidence": "截图" },
         { "id": "AC3", "criterion": "图未就绪时显示加载态并在 SSE 完成原地替换", "check": "冷启动观测", "evidence": "加载→出图的过渡截图" },
         { "id": "AC4", "criterion": "导出 PNG 分辨率 ≥ 2x 且文字不模糊", "check": "导出后查看", "evidence": "图片尺寸与目视" }
@@ -1588,7 +1622,7 @@
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "dry-run 预览中的耗时与分差与实际纳入后一致", "check": "对比预览与实际", "evidence": "两组数值" },
-        { "id": "AC2", "criterion": "取消纳入不产生任何写入", "check": "打开后取消", "evidence": "forcedInclude 为空" },
+        { "id": "AC2", "criterion": "取消纳入不改变已有用户状态或计划", "check": "预置已有 forcedInclude 与计划记录，打开预览后取消，比较前后持久化内容", "evidence": "既有 forcedInclude、计划与队列均与操作前相同" },
         { "id": "AC3", "criterion": "暂缓项都带三种原因之一", "check": "断言", "evidence": "缺失数 0" }
       ],
       "artifacts": ["apps/web/src/views/TierList.vue"],
@@ -1601,20 +1635,20 @@
       "owner": "apps/web",
       "priority": "P0",
       "level": "L0",
-      "dependsOn": ["PARSE-08", "WEB-07"],
-      "specRefs": ["§6.7"],
+      "dependsOn": ["PARSE-08", "WEB-07", "API-03"],
+      "specRefs": ["§6.7", "§5.3", "§7.1"],
       "summary": "证据抽屉：PDF 与 PPTX 统一用渲染 PDF + 归一化 bbox 高亮，长宽比失配时退化为整页 + 块文本列表。",
       "tasks": [
-        "pdf.js 渲染页面 + SVG 透明高亮层",
-        "按 blocks 取 bbox 并集映射到画布",
-        "窗口缩放重算",
-        "layoutMismatch / hasTextLayer=false 的两种退化",
+        "Vue 3 负责 PDF.js 渲染、页码和重绘。候选 @tato30/vue-pdf 2.3.1 用 loaded + #overlay，须先处理 pdfjs-dist 6.5.438 与项目 Node 22.12 下限的差异；宿主依 D2 提供私有 PDF 数据。回退路径见 docs/upstream-reuse.md",
+        "按 Evidence 的 docId/page/blocks 回查全部 bbox，在同页 CSS viewport 上叠加透明 SVG，分别标出不相邻块与重复词的正确位置",
+        "缩放与旋转后随 viewport 重算覆盖层；区分 CSS 尺寸与高 DPI 画布像素",
+        "区分有 PDF 但比例失配、扫描无文本层、转换失败无 PDF 三种降级；备注只显示原文和页归属",
         "三个 Tab：原页 / 关联真题 / 因果解释与调参"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "PPTX 与 PDF 同一套高亮代码，8 份样本高亮位置正确率 ≥ 90%", "check": "人工抽检 40 处", "evidence": "抽检记录" },
+        { "id": "AC1", "criterion": "8 门均走对应证据路径；在可画框页面抽检 40 处，正确率 ≥90%", "check": "按 manifest 覆盖全部课程，从有文本层且比例正确的 PPTX/PDF 抽 40 处；另测扫描、失配、转换失败及备注", "evidence": "列出每例页/块与实际定位，40 处的正确率；各降级态独立留证" },
         { "id": "AC2", "criterion": "窗口缩放后高亮不偏移", "check": "从 1440 缩到 900 宽", "evidence": "前后截图对比" },
-        { "id": "AC3", "criterion": "layoutMismatch 时退化为整页 + 块列表且不画框", "check": "构造失配样本", "evidence": "截图" },
+        { "id": "AC3", "criterion": "三种降级各自显示可用证据", "check": "分别打开失配、无文本层扫描及完全无渲染件的样本", "evidence": "失配显示整页与块列表、不画框；扫描定位整页并提示；无渲染件只显示可用原文块" },
         { "id": "AC4", "criterion": "调参后可即时重算（1 秒内）", "check": "改 minutes 后观察", "evidence": "计划刷新时间" }
       ],
       "artifacts": ["apps/web/src/components/EvidenceDrawer.vue"],
@@ -1627,8 +1661,8 @@
       "owner": "apps/api",
       "priority": "P1",
       "level": "L1",
-      "dependsOn": ["DB-01"],
-      "specRefs": ["§7.1", "§8.2"],
+      "dependsOn": ["DB-01", "API-01"],
+      "specRefs": ["§7.1", "§8.2", "§8.1"],
       "summary": "导出、删除与删除验证：全量 zip 导出；删除课程 24 小时内物理清除；验证接口返回各类资产残留计数。",
       "tasks": [
         "GET /export 打包 JSON + 原始文件",
@@ -1637,9 +1671,9 @@
         "账号注销全量清理"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "导出 zip 包含图谱、讲义、题目、原始文件且可解压", "check": "下载并解压", "evidence": "目录树" },
-        { "id": "AC2", "criterion": "删除后 24 小时内各类资产残留为 0", "check": "调用验证接口", "evidence": "全部字段为 0" },
-        { "id": "AC3", "criterion": "删除后他人无法通过任何接口访问该课程", "check": "用另一账号请求", "evidence": "全部 404" }
+        { "id": "AC1", "criterion": "本人可导出全量 JSON 和原件", "check": "从有图谱、内容资产和学习历史的账号导出，核对清单、JSON 内容和原文件哈希，检查无其他用户数据", "evidence": "原件字节相同，学习进度、编辑、计划与资产归属可核对" },
+        { "id": "AC2", "criterion": "删除后立即撤销访问，24 小时内清理所属资产", "check": "先核数据库及对象存储中真实存在的记录，计时删除并对照两处和验证接口；另测共享音频与账号注销", "evidence": "所有者和其他账号均不能再读已删内容，所属残留归零，共享引用按 D6 裁决核验" },
+        { "id": "AC3", "criterion": "课程在删除前后均与其他账号隔离", "check": "用原所有者与另一个账号，在删除前后读取同一课程、资产与 SSE", "evidence": "原所有者先能读、删除后不可读；另一账号始终无法读取私有数据" }
       ],
       "artifacts": ["apps/api/src/routes/export.ts", "apps/api/src/routes/delete.ts"],
       "hours": 5
@@ -1651,11 +1685,11 @@
       "owner": "apps/web",
       "priority": "P1",
       "level": "L1",
-      "dependsOn": ["API-04"],
-      "specRefs": ["§8.3"],
+      "dependsOn": ["API-04", "WEB-07"],
+      "specRefs": ["§8.3", "§6.1", "§7.1", "§8.2", "§11.2"],
       "summary": "设置页：隐私与删除、音色选择、关闭 AI 讲解、导出、验证删除。",
       "tasks": [
-        "音色选择（2–3 个 profile）与试听",
+        "设置中展示当前音色与试听；多个 profile 切换属 L2",
         "关闭 AI 讲解开关（只留原页 + 题目）",
         "导出 / 删除 / 验证删除三个按钮",
         "隐私说明与第三方供应商清单链接"
@@ -1673,21 +1707,24 @@
       "track": "engineering",
       "owner": "e2e/",
       "priority": "P0",
-      "level": "L0",
-      "dependsOn": ["WEB-15", "WEB-14", "WEB-12", "WEB-13"],
-      "specRefs": ["§1.4", "§10.1"],
+      "level": "L1",
+      "dependsOn": ["WEB-15", "WEB-14", "WEB-12", "WEB-13", "GATE-02", "WEB-03"],
+      "specRefs": ["§1.4", "§10.1", "§1.3", "§5.4"],
       "summary": "Playwright 完整学习链路 E2E：§1.4 的 DoD 一条用例端到端覆盖，含刷新恢复与换设备恢复。",
       "tasks": [
-        "上传真实 PPTX → 等待图谱 → 设置 → 微测 → 今日任务",
-        "进入第一个节点：读讲义、听音频、看图、做题",
+        "以新设备登录，上传 ≥60 张的真实 PPTX + 一套真题，记录首批讲义可读时间，再经设置、微测进入今日任务",
+        "首节点读完讲义、听完音频、查看流程图、完成 3 道练习；观察掌握度从红变黄/绿",
         "标记完成 → 自检 → 观察重排",
-        "刷新页面后进度保持",
-        "换 context（新登录态）后进度仍一致"
+        "关闭并重启浏览器后恢复实际进度",
+        "第二个独立设备或空白浏览器配置重新登录同一账号，无复制本地缓存，核对服务端恢复",
+        "按 §10.1 在 Testcontainers 集成环境让一份真实 PPTX 走 S1–S12，跨阶段核对 I9/I10 及模型超时、Token 熔断、LibreOffice 不可用",
+        "交付 pnpm test:e2e 入口，接入 §10.2 主分支/发布门禁"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "用例在 Chromium 与 WebKit 双引擎通过", "check": "pnpm test:e2e", "evidence": "两引擎报告" },
-        { "id": "AC2", "criterion": "全链路耗时 < 20 分钟（含真实模型调用可 mock，仅解析必须真实）", "check": "报告时长", "evidence": "耗时数值" },
-        { "id": "AC3", "criterion": "失败时产出 trace 与截图可直接定位", "check": "故意破坏一步", "evidence": "trace 文件路径" }
+        { "id": "AC2", "criterion": "完整流程 CI 用时 <20 分钟；§1.4 上传到带讲义可学习 ≤12 分钟", "check": "为上传、首批讲义可用和最后恢复分别打点；模型替身可用于 CI 流程，另提供真实路径的 12 分钟实测", "evidence": "两种计时分别列出，标明真实/替身；含 3 道练习与跨设备恢复的证据" },
+        { "id": "AC3", "criterion": "失败时产出 trace 与截图可直接定位", "check": "故意破坏一步", "evidence": "trace 文件路径" },
+        { "id": "AC4", "criterion": "真实 PPTX 的 S1–S12 集成可观察各阶段产物、结算和降级", "check": "正常路径核图谱发布、后续内容、终态、实际 Token/TTS 与临时对象；再分别注入模型超时、额度耗尽和转换失败", "evidence": "各阶段归属明确，实际总账一致、临时对象已清理，I9/I10 有非空证据；事件时点按 D7 裁决" }
       ],
       "artifacts": ["e2e/full-learning-journey.spec.ts"],
       "hours": 8
@@ -1699,19 +1736,22 @@
       "owner": "e2e/",
       "priority": "P1",
       "level": "L1",
-      "dependsOn": ["QA-01"],
-      "specRefs": ["§1.3", "§10.2"],
+      "dependsOn": ["QA-01", "API-04", "WEB-16", "PARSE-11"],
+      "specRefs": ["§1.3", "§10.2", "§8.2", "§10.1", "§8.1", "§8.3"],
       "summary": "质量门：无障碍扫描、Lighthouse 首屏 LCP、删除无残留、8 门课抽样导入冒烟。",
       "tasks": [
         "axe 扫描 6 个主要页面",
         "Lighthouse CI 校验 LCP < 2.5s",
         "删除后残留断言",
-        "8 门样本课各跑一次导入，只断言产出结构合法"
+        "8 门样本课各跑一次导入，只断言产出结构合法",
+        "运行 §1.3 最近两主版本 Chrome/Edge/Safari 的兼容性检查；Chromium/WebKit 的自动化引擎报告单列",
+        "核对 docs/privacy.md 中供应商准入条款，实际请求只含抽取文本/部分图片，预置课构建后在运行期零外部模型调用，错误上报不含原文；抽查生成来源与时间"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "axe critical 问题数为 0", "check": "扫描", "evidence": "报告" },
+        { "id": "AC1", "criterion": "六个主要页面 axe critical=0；听讲另满足 WCAG 2.1 AA 对比度及全键盘操作", "check": "在六页运行 axe，听讲另核实际对比度、键盘与 aria-live", "evidence": "六页逐页 critical=0，听讲 AA、键盘走查及播报记录" },
         { "id": "AC2", "criterion": "预置课首屏 LCP < 2.5s", "check": "Lighthouse CI", "evidence": "数值" },
-        { "id": "AC3", "criterion": "8 门课导入均产出通过 schema 校验的图谱", "check": "批量脚本", "evidence": "8/8 结果" }
+        { "id": "AC3", "criterion": "8 门课导入均产出通过 schema 校验的图谱", "check": "批量脚本", "evidence": "8/8 结果" },
+        { "id": "AC4", "criterion": "可通过真实用户流程验证课程删除", "check": "建立含真实资产的课程，从设置删除并查验原所有者访问、后台残留、其他账号独立数据", "evidence": "删除前后读数、立即不可见与 24 小时内硬删证据；有共享引用时按 D6 检查" }
       ],
       "artifacts": ["e2e/a11y.spec.ts", "e2e/smoke-8-courses.spec.ts"],
       "hours": 6
@@ -1722,22 +1762,27 @@
       "track": "evaluation",
       "owner": "packages/eval",
       "priority": "P0",
-      "level": "L0",
-      "dependsOn": ["QA-02", "AGENT-09", "MEDIA-03"],
-      "specRefs": ["§9.2", "§9.4"],
-      "summary": "跑完 8 门课可行性矩阵，按 §9.4 的 12 项指标出报告与 Go/No-Go 判定，并实现 /eval 页。",
+      "level": "L1",
+      "dependsOn": ["QA-02", "AGENT-09", "MEDIA-03", "TRACK-02", "PARSE-11", "ENGINE-06"],
+      "specRefs": ["§9.2", "§9.4", "§4.9", "§9.3", "§11.1"],
+      "summary": "按 §9.2–9.4 产出金标评估、各课程可行性与 /eval 实测报告。",
       "tasks": [
         "8 门课各跑一次完整导入与内容生成",
-        "记录 §9.4 的 12 项指标 + 成本",
+        "逐课记录 §9.4 明列的解析、图谱、内容、耗时/成本和人工抽检字段，附单位、分母、输入格式及 manifest 偏差",
         "按门槛判定课程级可用/需提示/不可用",
         "输出 data/reports/feasibility-matrix.json",
-        "/eval 页渲染矩阵、ILP 差距、延迟、解析报表"
+        "/eval 页渲染矩阵、ILP 差距、延迟、解析报表",
+        "§9.2 另报节点和 hard/soft 边 P/R/F1、≥50 题 Top-1/3、合法块与 bbox、讲义可读性 ≥4/5、图表有帮助 ≥80%、TTS 自然度 ≥3.8/5、按考试留一年 Spearman 与人工基线",
+        "负责 §9.3 人工实验的记录与评估：协调 T3 招募 9 人与 T6 确认名单，按微测分三组；90 分钟学习、30 分钟闭卷后算净提分及每小时效率，附问卷与 A 组媒体使用分层。实际窗口见 D11",
+        "评分门槛仍用每章可学节点、主线讲义/客观题覆盖率、逐课失败页率与讲义耗时；L0 开放自检单列，不充作已判分题"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "8 门课全部跑完且报告完整", "check": "查看 JSON", "evidence": "8 行完整记录" },
-        { "id": "AC2", "criterion": "≥ 6 门达到'课程级可用'", "check": "判定结果", "evidence": "达标门数" },
-        { "id": "AC3", "criterion": "/eval 页可直接渲染该 JSON", "check": "访问页面", "evidence": "截图" },
-        { "id": "AC4", "criterion": "ILP 最优性差距 P95 < 10% 有实测数据", "check": "run eval:ilp", "evidence": "分布图与数值" }
+        { "id": "AC1", "criterion": "8 门各有完整指标、形态偏差与每课 10 节点的人工评分记录", "check": "按 §9.4 的字段逐列核验原始数据与评级依据，记录参与人、评分及不能取样的原因", "evidence": "8 个不同课程及对应实测和人工凭据，缺测单列，不能将缺测填为 0" },
+        { "id": "AC2", "criterion": "至少 6/8 达课程级可用，且全部 8 门从上传到拿到可读讲义均 ≤12 分钟", "check": "逐门核第三方可复算的通过条件和两端时间戳，临界/未覆盖区间按 D11 裁决", "evidence": "达标课程 ID 与总数、8 门逐门时间差；带提示、不可用和缺证分列" },
+        { "id": "AC3", "criterion": "/eval 消费真实解析矩阵、质量、ILP、延迟及成本数据", "check": "访问隐藏路由，逐课比对实际渲染值、PARSE-11 的解析矩阵与可导出的评估数据", "evidence": "8 行的 ID、字段及数值一致，附页面与导出" },
+        { "id": "AC4", "criterion": "与 HiGHS 的离线最优值比较，报告均值与 P95，P95 差距 <10%", "check": "运行评估包的 ILP CLI，固定种子、样本、约束和目标函数；单列 OPT=0、不可行及未证最优实例", "evidence": "可复现输入和命令、有效样本数、均值与 P95；不把无效实例填作 0" },
+        { "id": "AC5", "criterion": "§9.2 指标及 §9.3 统计按实测数据可复算", "check": "从匿名评分、作答和结果复算可读性、有帮助比例、TTS 自然度、净提分、单位小时效率及留一年相关系数", "evidence": "指标定义、单位、分母、人工基线和实际数值；独立人工凭据另见 AC6" },
+        { "id": "AC6", "criterion": "§9.3 实验的实际人数、分层分组、时长和评分有独立人工凭据", "check": "按 qa_template.md §3.5 检查实际组织者/评分者、日期和原始记录；核对 9 人三组、90 分钟学习与 30 分钟闭卷、问卷和媒体使用分层", "evidence": "匿名人数/组别/时长、实际完成记录、独立声明及缺测；缺人工凭据按模板判定" }
       ],
       "artifacts": ["packages/eval/src/feasibility.ts", "data/reports/feasibility-matrix.json", "apps/web/src/views/Eval.vue"],
       "hours": 10
@@ -1748,21 +1793,22 @@
       "track": "gate",
       "owner": "qa",
       "priority": "P0",
-      "level": "L0",
+      "level": "L1",
       "dependsOn": ["QA-02", "TRACK-03"],
       "specRefs": ["§11.2"],
       "summary": "检查点 3：确认完整闭环稳定，资产缺失不影响学习页。不达标则切 L1 预生成模式，但绝不允许学习页开天窗。",
       "tasks": [
         "连续 3 次冷启动完整链路，成功率统计",
         "人为断开 TTS/图表服务，验证学习页仍可用",
-        "核对 I10 与 I9 全量满足"
+        "核对 I10 与 I9 全量满足",
+        "TTS 或图表不稳定时，核对 §11.2 应急策略：仅主金标全部预生成，普通上传按需、允许失败；I9/I10 仍逐节点核验"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "3 次冷启动全部成功", "check": "手动", "evidence": "3 次结果" },
-        { "id": "AC2", "criterion": "断开 TTS 与图表服务后学习页仍可完成学习与练习", "check": "停服务", "evidence": "走查记录" },
+        { "id": "AC2", "criterion": "TTS 或图表失败均不影响继续学习与练习", "check": "用无缓存节点分别停用 TTS、图表及两者，走完练习与重排", "evidence": "三组实际降级内容、掌握度与重排结果" },
         { "id": "AC3", "criterion": "I9/I10 违例数为 0", "check": "全量断言", "evidence": "统计" }
       ],
-      "artifacts": ["qa_reports/GATE-03.md"],
+      "artifacts": ["qa_reports/GATE-03-round<N>.md"],
       "hours": 5
     },
 
@@ -1772,20 +1818,23 @@
       "track": "engineering",
       "owner": "ops",
       "priority": "P0",
-      "level": "L0",
+      "level": "L1",
       "dependsOn": ["GATE-03"],
-      "specRefs": ["§10.3"],
+      "specRefs": ["§10.3", "§1.3", "§8.2", "§10.2"],
       "summary": "生产环境部署、压测与回归修复：SSE 不缓冲、LibreOffice 隔离、冷启动预热、容量与成本核对。",
       "tasks": [
         "Nginx proxy_buffering off、proxy_read_timeout 300s",
         "api 容器 min 1 实例并预热",
         "并发 10 用户导入的压测",
-        "修复回归 Bug 清单"
+        "修复回归 Bug 清单",
+        "核验 CI 的 lint-and-typecheck、test-and-bench、test-parsers、三镜像 build、主分支/发布 e2e；Bun 为可选非阻断",
+        "核部署时内部网络、LibreOffice 全局单并发/90 秒/2 GB 与 API 预热，按实际比赛窗口报告 99% 可用性"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "生产环境 SSE 进度条连续增长无蹦字", "check": "线上走一遍", "evidence": "录屏" },
-        { "id": "AC2", "criterion": "并发 10 个导入不乱序、不互相踩内存", "check": "压测脚本", "evidence": "10 个 job 全部 done" },
-        { "id": "AC3", "criterion": "单课端到端成本 < ¥15", "check": "成本看板", "evidence": "数值" }
+        { "id": "AC2", "criterion": "并发 10 个导入保持账号、job、输入产物及用量隔离", "check": "在授权部署环境用 10 份不同标记的输入执行并发验收，核逐 job 的事件、产物和转换资源峰值", "evidence": "10 份结果均匹配自身输入，各 SSE 有序，LibreOffice 峰值并发为 1" },
+        { "id": "AC3", "criterion": "单课端到端成本 < ¥15", "check": "成本看板", "evidence": "数值" },
+        { "id": "AC4", "criterion": "以真实 200 张 PPTX 复核 §1.3 的完整导入 <6 分钟目标，单列与首批讲义耗时", "check": "用有授权且预先核清页数的 200 张课件冷启动实际管线，保留起止事件、缓存状态及用量；与首讲义分别计时，固定终点和校准窗口按 D7/D11", "evidence": "完整导入实测、首批可读实测及目标偏差，不用模拟用量或图谱单阶段计时代替" }
       ],
       "artifacts": ["docker/nginx.conf", "docs/ops-runbook.md", "data/reports/loadtest.json"],
       "hours": 8
@@ -1796,21 +1845,21 @@
       "track": "engineering",
       "owner": "team",
       "priority": "P0",
-      "level": "L0",
+      "level": "L1",
       "dependsOn": ["OPS-01"],
       "specRefs": ["§1.4"],
       "summary": "录制 2 分钟核心闭环 Demo，整理提交材料，核对文档与实现一致性。",
       "tasks": [
         "Demo 脚本：上传 → 计划 → 学习 → 重排，一镜到底",
         "答辩 PPT 数据页来自 /eval 真实导出",
-        "核对 examgraph.md 与实际实现的差异并更新文档"
+        "差异逐条记入 final-report.md，规格只同步已批准的裁决，未达项保留其真实状态"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "Demo 视频 ≤ 2 分钟且完整展示七步闭环", "check": "播放", "evidence": "视频文件" },
         { "id": "AC2", "criterion": "PPT 中的数据与 /eval 导出 JSON 一致", "check": "逐项核对", "evidence": "核对表" },
-        { "id": "AC3", "criterion": "文档与实现的差异已全部记录并更新", "check": "diff", "evidence": "更新后的 examgraph.md" }
+        { "id": "AC3", "criterion": "实际能力与规格的差异都有归属和依据", "check": "对照最终报告、当前规格及负责人已确认的裁决", "evidence": "已实现、降级、遗留逐项可追溯，规格修订有依据" }
       ],
-      "artifacts": ["demo/demo.mp4", "docs/final-report.md"],
+      "artifacts": ["demo/demo.mp4", "docs/final-report.md", "答辩演示文稿与其引用的 /eval 导出"],
       "hours": 6
     }
   ]

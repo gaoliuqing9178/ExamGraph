@@ -16,7 +16,7 @@
 
 | 文件 | 读什么 | 重要性 |
 |---|---|---|
-| `examgraph.md` | 全文 1448 行。这是唯一规格来源。**先读 §0 变更摘要、§1.4 完整跑通定义、§2.3 架构决策、§5 内容生成 Agent、§4.11 难懂判定** | 权威规格，冲突时以它为准 |
+| `examgraph.md` | 这是唯一规格来源。**先读 §0 变更摘要、§1.4 完整跑通定义、§2.3 架构决策、§5 内容生成 Agent、§4.11 难懂判定** | 权威规格，冲突时以它为准 |
 | `feature_list.json` | `meta` + `conventions` 必读；再读本轮候选 feature 的条目 | 你的执行清单 |
 | `AGENTS.md` | §3 工作协议、§4 提交前检查 | 本轮选项、负责人审核和独立验收的入口 |
 | `qa_template.md` | 第三部分「判定细则」必读 | 你的代码会被这样验收 |
@@ -71,14 +71,14 @@ git commit -m "PARSE-03: pptx 形状遍历（文本/表格/组合/图片）"
 | 顺序 | feature | 交付 |
 |---|---|---|
 | 1 | `INFRA-01` | pnpm workspaces 的 8 个工作区跑通构建 |
-| 2 | `INFRA-02` | `docker compose up -d` 起齐 postgres + minio + libreoffice |
+| 2 | `INFRA-02` | `docker compose up -d` 起齐 postgres + SILO + libreoffice |
 | 3 | `SCHEMA-01` | §3 全部 Zod 模式 + JSON Schema 导出 + 单测 |
-| 4 | `DB-01` | 12+ 张表的 Drizzle 迁移跑通 + 级联删除验证 |
+| 4 | `DB-01` | 16 张业务表的 Drizzle 迁移跑通 + 级联删除验证 |
 
 ### 这 4 个的验收要点（细节以 feature_list.json 为准）
 
 - `INFRA-01`：`pnpm -r build` 退出码 0；故意写一个隐式 any 能被 `pnpm typecheck` 抓到；`scripts/check-boundaries.ts` 能扫出 `packages/schema` 里的 `node:` 引用。
-- `INFRA-02`：三个容器全部 healthy；LibreOffice 能把一份中文 PPTX 转成 PDF 且无豆腐块；MinIO 的 `examgraph` bucket 可被 S3 SDK 列出。
+- `INFRA-02`：三个容器全部 healthy；LibreOffice 能把一份中文 PPTX 转成 PDF 且无豆腐块；本地 SILO 的 `examgraph` bucket 可被 S3 SDK 列出。
 - `SCHEMA-01`：每个 schema 至少一条正向用例；非法输入抛错且错误路径正确；`DiagramSpec` 的 nodes>18 被拒；JSON Schema 导出与 Zod 一致（差分为空）。
 - `DB-01`：全新库一次迁移到位；删 course 级联清空子表；`learning_events` 已分区；`audio_assets.hash` 唯一约束生效。
 
