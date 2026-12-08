@@ -1,0 +1,113 @@
+# ExamGraph 本地开发依赖（INFRA-02）
+# 一条命令：docker compose up -d
+#
+# 端口与凭据见 .env.example（默认值仅供本地开发，生产由托管平台注入，§10.3）
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: examgraph-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-examgraph}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-examgraph_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-examgraph}
+      # 固定时区：learning_events 按月分区，分区边界不能随容器默认时区漂移
+      TZ: Asia/Shanghai
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      # 用真实连接探活，而不是只看进程在不在
+      test:
+        ['CMD-SHELL', 'pg_isready -U "${POSTGRES_USER:-examgraph}" -d "${POSTGRES_DB:-examgraph}"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # S3 兼容对象存储。
+  #
+  # 用 SILO（pgsty 社区维护的 MinIO fork）而非 MinIO 本体：
+  # MinIO 官方镜像已从 Docker Hub 与 dl.min.io 同时下线
+  # （实测：manifest 返回 401、dl.min.io 返回 410 Gone，
+  #  而同一网络下 library/alpine 与 minio/operator 均为 200）。
+  #
+  # SILO 是条件式 drop-in 替代：保留 S3 API、配置与磁盘存储契约，
+  # 环境变量仍为 MINIO_*，命令行语法与 MinIO 一致。
+  # 兼容性文档列出的 8 项条件（迁移、自定义策略、多池、复制等）
+  # 本项目均不命中：单实例、单池、root 凭据、标准 S3 SDK。
+  silo:
+    image: docker.io/pgsty/silo:RELEASE.2026-12-07T07-00-00Z
+    container_name: examgraph-silo
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${SILO_ROOT_USER:-examgraph_dev}
+      MINIO_ROOT_PASSWORD: ${SILO_ROOT_PASSWORD:-examgraph_dev_secret}
+    ports:
+      - '${SILO_PORT:-9000}:9000'
+      - '${SILO_CONSOLE_PORT:-9001}:9001'
+    volumes:
+      - silo-data:/data
+    healthcheck:
+      # SILO 的原生探针（G04）：确认本地 HTTP 监听已就绪
+      test: ['CMD', 'silo', 'healthcheck', 'ready']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # 建桶是一次性动作：跑完即退出（restart: no），不参与健康检查
+  silo-init:
+    image: docker.io/pgsty/silo:RELEASE.2026-12-07T07-00-00Z
+    container_name: examgraph-silo-init
+    restart: 'no'
+    depends_on:
+      silo:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${SILO_ROOT_USER:-examgraph_dev}
+      MINIO_ROOT_PASSWORD: ${SILO_ROOT_PASSWORD:-examgraph_dev_secret}
+      MINIO_BUCKET: ${SILO_BUCKET:-examgraph}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        mcli alias set local http://silo:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        if mcli ls local/"$$MINIO_BUCKET" >/dev/null 2>&1; then
+          echo "bucket $$MINIO_BUCKET 已存在"
+        else
+          mcli mb local/"$$MINIO_BUCKET"
+          echo "bucket $$MINIO_BUCKET 已创建"
+        fi
+
+  libreoffice:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile.libreoffice
+      # 不要给构建传 http_proxy：BuildKit 的 worker 用 host 网络，
+      # 而宿主直连被墙；走容器默认网络（不传代理）反而能 apt update（已实测）。
+      network: default
+    container_name: examgraph-libreoffice
+    restart: unless-stopped
+    # 单并发锁与 90s 超时由 worker 侧负责（§10.3），此处只给资源上限
+    mem_limit: 2g
+    volumes:
+      - ./data/samples:/samples:ro
+      - ./data/fixtures/pptx:/fixtures:ro
+      - libreoffice-work:/work
+    healthcheck:
+      test: ['CMD', '/usr/local/bin/lo-healthcheck']
+      interval: 30s
+      timeout: 45s
+      start_period: 20s
+      retries: 3
+
+volumes:
+  postgres-data:
+  silo-data:
+  libreoffice-work:

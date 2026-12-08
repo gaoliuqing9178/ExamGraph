@@ -1,0 +1,33 @@
+# LibreOffice headless：PPTX → PDF 渲染链路（§2.1 / ADR-2）
+# 关键要求：中文字体必须装齐，否则 PDF 出现豆腐块（AC2）
+#
+# 构建期网络：BuildKit worker 使用 host 网络，宿主直连被墙时 apt 会失败；
+# 走容器默认网络（compose 里 network: default，不传 http_proxy）可正常 apt update。
+FROM debian:bookworm-slim
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    HOME=/tmp/lo-home \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      libreoffice-impress \
+      libreoffice-core \
+      fonts-noto-cjk \
+      poppler-utils \
+      ca-certificates \
+    && fc-cache -f \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY lo-healthcheck.sh /usr/local/bin/lo-healthcheck
+COPY lo-healthcheck.pptx /opt/lo-healthcheck.pptx
+RUN chmod +x /usr/local/bin/lo-healthcheck
+
+# 供 worker 挂载的交换目录
+VOLUME ["/work"]
+
+HEALTHCHECK --interval=30s --timeout=45s --start-period=20s --retries=3 \
+  CMD ["/usr/local/bin/lo-healthcheck"]
+
+# 常驻等待，由 worker 通过 `docker exec` 触发转换（单并发锁与超时由 worker 侧负责，§10.3）
+CMD ["sleep", "infinity"]

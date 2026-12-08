@@ -10,6 +10,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./testing/pptx-builder": {
+      "types": "./dist/testing/pptx-builder.d.ts",
+      "import": "./dist/testing/pptx-builder.js"
+    },
+    "./testing/fixtures": {
+      "types": "./dist/testing/fixtures.d.ts",
+      "import": "./dist/testing/fixtures.js"
     }
   },
   "files": [
@@ -21,7 +29,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@examgraph/schema": "workspace:*"
+    "@examgraph/schema": "workspace:*",
+    "fflate": "0.8.4"
   },
   "devDependencies": {
     "tsup": "9.0.0",

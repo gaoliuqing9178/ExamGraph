@@ -10,6 +10,8 @@ export const workspaceAlias = {
   '@examgraph/schema': `${repoRoot}packages/schema/src/index.ts`,
   '@examgraph/engine': `${repoRoot}packages/engine/src/index.ts`,
   '@examgraph/docparse': `${repoRoot}packages/docparse/src/index.ts`,
+  '@examgraph/docparse/testing/pptx-builder': `${repoRoot}packages/docparse/src/testing/pptx-builder.ts`,
+  '@examgraph/docparse/testing/fixtures': `${repoRoot}packages/docparse/src/testing/fixtures.ts`,
   '@examgraph/agent': `${repoRoot}packages/agent/src/index.ts`,
   '@examgraph/media': `${repoRoot}packages/media/src/index.ts`,
   '@examgraph/eval': `${repoRoot}packages/eval/src/index.ts`,

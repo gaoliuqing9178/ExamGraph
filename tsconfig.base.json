@@ -7,7 +7,6 @@
     "moduleResolution": "Bundler",
     "moduleDetection": "force",
     "types": [],
-
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
@@ -18,19 +17,21 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "forceConsistentCasingInFileNames": true,
-
     "skipLibCheck": true,
     "declaration": true,
     "noEmit": true,
     "resolveJsonModule": true,
-
     "paths": {
       "@examgraph/schema": ["./packages/schema/src/index.ts"],
       "@examgraph/engine": ["./packages/engine/src/index.ts"],
       "@examgraph/docparse": ["./packages/docparse/src/index.ts"],
       "@examgraph/agent": ["./packages/agent/src/index.ts"],
       "@examgraph/media": ["./packages/media/src/index.ts"],
-      "@examgraph/eval": ["./packages/eval/src/index.ts"]
+      "@examgraph/eval": ["./packages/eval/src/index.ts"],
+      "@examgraph/docparse/testing/pptx-builder": [
+        "./packages/docparse/src/testing/pptx-builder.ts"
+      ],
+      "@examgraph/docparse/testing/fixtures": ["./packages/docparse/src/testing/fixtures.ts"]
     }
   }
 }
