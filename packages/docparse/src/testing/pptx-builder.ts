@@ -16,7 +16,7 @@ import { strToU8, zipSync } from 'fflate';
 export const SLIDE_W_EMU = 12192000;
 export const SLIDE_H_EMU = 6858000;
 
-export type ShapeKind = 'text' | 'table' | 'image' | 'group';
+export type ShapeKind = 'text' | 'table' | 'image' | 'group' | 'chart' | 'diagram';
 
 export interface ShapeSpec {
   /** 形状 id（写入 <p:cNvPr id>），同一页内唯一 */
@@ -28,6 +28,13 @@ export interface ShapeSpec {
   y: number;
   cx: number;
   cy: number;
+  /** 旋转角度（度，顺时针），写入 a:xfrm/@rot */
+  rot?: number;
+  flipH?: boolean;
+  flipV?: boolean;
+  /** 组合形状的子坐标空间；缺省时模拟没有 chOff/chExt 的真实文件 */
+  chOff?: { x: number; y: number };
+  chExt?: { cx: number; cy: number };
   /** text 形状的文本，按段落分行 */
   paragraphs?: string[];
   /** 占位符类型：title / ctrTitle / body / null（普通文本框） */
@@ -38,6 +45,10 @@ export interface ShapeSpec {
   rows?: string[][];
   /** group 形状的子形状 */
   children?: ShapeSpec[];
+  /** chart 形状的类别与系列名 */
+  chart?: { categories: string[]; series: string[] };
+  /** 文本形状故意不写 a:xfrm（真实课件里占位符继承版式几何） */
+  noXfrm?: boolean;
 }
 
 export interface SlideSpec {
@@ -46,6 +57,8 @@ export interface SlideSpec {
   shapes: ShapeSpec[];
   /** 备注页文本（notesSlide） */
   notes?: string;
+  /** 备注页额外带一个页码占位符（真实课件的备注常只有 sldNum） */
+  notesSlideNumber?: boolean;
   /** 隐藏页：<p:sld show="0">，解析端必须跳过（PARSE-02 AC2） */
   hidden?: boolean;
 }
@@ -94,9 +107,52 @@ function placeholderTag(shape: ShapeSpec): string {
   return `<p:nvPr><p:ph${type}/></p:nvPr>`;
 }
 
+function xfrmXml(shape: ShapeSpec, tag = 'a'): string {
+  const attrs = [
+    shape.rot !== undefined ? ` rot="${Math.round(shape.rot * 60000)}"` : '',
+    shape.flipH === true ? ' flipH="1"' : '',
+    shape.flipV === true ? ' flipV="1"' : '',
+  ].join('');
+  const child =
+    shape.chOff !== undefined && shape.chExt !== undefined
+      ? `<a:chOff x="${shape.chOff.x}" y="${shape.chOff.y}"/><a:chExt cx="${shape.chExt.cx}" cy="${shape.chExt.cy}"/>`
+      : '';
+  // graphicFrame 的位置写在 p:xfrm 下，子元素仍是 a:off / a:ext
+  const inner = `<a:off x="${shape.x}" y="${shape.y}"/><a:ext cx="${shape.cx}" cy="${shape.cy}"/>${child}`;
+  return `<${tag}:xfrm${attrs}>${inner}</${tag}:xfrm>`;
+}
+
+function chartFrameXml(shape: ShapeSpec): string {
+  const name = esc(shape.name ?? `Chart${shape.id}`);
+  return (
+    `<p:graphicFrame>` +
+    `<p:nvGraphicFramePr><p:cNvPr id="${shape.id}" name="${name}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>` +
+    `${xfrmXml(shape, 'p')}` +
+    `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">` +
+    `<c:chart r:id="${rId(100 + shape.id)}"/>` +
+    `</a:graphicData></a:graphic></p:graphicFrame>`
+  );
+}
+
+function diagramFrameXml(shape: ShapeSpec): string {
+  const name = esc(shape.name ?? `Diagram${shape.id}`);
+  return (
+    `<p:graphicFrame>` +
+    `<p:nvGraphicFramePr><p:cNvPr id="${shape.id}" name="${name}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>` +
+    `${xfrmXml(shape, 'p')}` +
+    `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/diagram">` +
+    `<dgm:relIds xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" r:dm="" r:lo="" r:qs="" r:cs=""/>` +
+    `</a:graphicData></a:graphic></p:graphicFrame>`
+  );
+}
+
 function shapeXml(shape: ShapeSpec): string {
   const name = esc(shape.name ?? `${shape.kind}${shape.id}`);
-  const xfrm = `<a:xfrm><a:off x="${shape.x}" y="${shape.y}"/><a:ext cx="${shape.cx}" cy="${shape.cy}"/></a:xfrm>`;
+
+  if (shape.kind === 'chart') return chartFrameXml(shape);
+  if (shape.kind === 'diagram') return diagramFrameXml(shape);
+
+  const xfrm = xfrmXml(shape);
 
   if (shape.kind === 'group') {
     const children = (shape.children ?? []).map(shapeXml).join('');
@@ -153,7 +209,7 @@ function shapeXml(shape: ShapeSpec): string {
   return (
     `<p:sp>` +
     `<p:nvSpPr><p:cNvPr id="${shape.id}" name="${name}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>${placeholderTag(shape)}</p:nvSpPr>` +
-    `<p:spPr>${xfrm}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>` +
+    `${shape.noXfrm === true ? '<p:spPr/>' : `<p:spPr>${xfrm}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>`}` +
     textBody(shape) +
     `</p:sp>`
   );
@@ -166,6 +222,8 @@ function slideXml(slide: SlideSpec): string {
     XML_DECL +
     `<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ` +
     `xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ` +
+    `xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" ` +
+    `xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" ` +
     `xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"${show}>` +
     `<p:cSld><p:spTree>` +
     `<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>` +
@@ -177,6 +235,12 @@ function slideXml(slide: SlideSpec): string {
 }
 
 function notesXml(slide: SlideSpec): string {
+  const sldNum =
+    slide.notesSlideNumber === true
+      ? `<p:sp><p:nvSpPr><p:cNvPr id="3" name="Slide Number Placeholder"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>` +
+        `<p:nvPr><p:ph type="sldNum" sz="quarter" idx="3"/></p:nvPr></p:nvSpPr><p:spPr/>` +
+        `<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:fld id="{00000000-0000-0000-0000-000000000000}" type="slidenum"><a:t>7</a:t></a:fld></a:p></p:txBody></p:sp>`
+      : '';
   return (
     XML_DECL +
     `<p:notes xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ` +
@@ -185,6 +249,7 @@ function notesXml(slide: SlideSpec): string {
     `<p:cSld><p:spTree>` +
     `<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>` +
     `<p:grpSpPr/>` +
+    sldNum +
     `<p:sp><p:nvSpPr><p:cNvPr id="2" name="Notes Placeholder"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>` +
     `<p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/>` +
     `<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="zh-CN" dirty="0"/>` +
@@ -193,7 +258,12 @@ function notesXml(slide: SlideSpec): string {
   );
 }
 
-const SLIDE_RELS = (slideFileIndex: number, withImage: boolean, withNotes: boolean): string => {
+const SLIDE_RELS = (
+  slideFileIndex: number,
+  withImage: boolean,
+  withNotes: boolean,
+  chartIds: readonly number[],
+): string => {
   const parts = [
     `<Relationship Id="${rId(1)}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>`,
   ];
@@ -205,6 +275,11 @@ const SLIDE_RELS = (slideFileIndex: number, withImage: boolean, withNotes: boole
   if (withNotes) {
     parts.push(
       `<Relationship Id="${rId(3)}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide${slideFileIndex}.xml"/>`,
+    );
+  }
+  for (const id of chartIds) {
+    parts.push(
+      `<Relationship Id="${rId(100 + id)}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart${slideFileIndex}-${id}.xml"/>`,
     );
   }
   return (
@@ -342,6 +417,35 @@ function hasImage(slide: SlideSpec): boolean {
   return walk(slide.shapes);
 }
 
+function collectCharts(shapes: ShapeSpec[], out: ShapeSpec[] = []): ShapeSpec[] {
+  for (const s of shapes) {
+    if (s.kind === 'chart') out.push(s);
+    if (s.children !== undefined) collectCharts(s.children, out);
+  }
+  return out;
+}
+
+function chartPartXml(shape: ShapeSpec): string {
+  const categories = shape.chart?.categories ?? [];
+  const series = shape.chart?.series ?? [];
+  const serXml = series
+    .map(
+      (name, i) =>
+        `<c:ser><c:idx val="${i}"/><c:order val="${i}"/>` +
+        `<c:tx><c:strRef><c:strCache><c:pt idx="0"><c:v>${esc(name)}</c:v></c:pt></c:strCache></c:strRef></c:tx>` +
+        `<c:cat><c:strRef><c:strCache>${categories
+          .map((c, ci) => `<c:pt idx="${ci}"><c:v>${esc(c)}</c:v></c:pt>`)
+          .join('')}</c:strCache></c:strRef></c:cat></c:ser>`,
+    )
+    .join('');
+  return (
+    XML_DECL +
+    `<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart">` +
+    `<c:chart><c:plotArea><c:barChart><c:barDir val="col"/>${serXml}</c:barChart></c:plotArea>` +
+    `<c:plotVisOnly val="1"/></c:chart></c:chartSpace>`
+  );
+}
+
 /**
  * 构建一个最小但结构完整的 PPTX。
  * 输出字节完全由 spec 决定（无时间戳、无随机），可做 golden 断言。
@@ -359,16 +463,23 @@ export function buildPptx(spec: PptxSpec): Uint8Array {
   // ---- slides（按 fileIndex 命名，与 order 无关） ----
   let anyImage = false;
   let anyNotes = false;
+  const chartParts: string[] = [];
   for (const slide of spec.slides) {
     const img = hasImage(slide);
     const notes = slide.notes !== undefined;
+    const charts = collectCharts(slide.shapes);
     anyImage ||= img;
     anyNotes ||= notes;
     put(`ppt/slides/slide${slide.fileIndex}.xml`, slideXml(slide));
     put(
       `ppt/slides/_rels/slide${slide.fileIndex}.xml.rels`,
-      SLIDE_RELS(slide.fileIndex, img, notes),
+      SLIDE_RELS(slide.fileIndex, img, notes, charts.map((c) => c.id)),
     );
+    for (const chart of charts) {
+      const path = `ppt/charts/chart${slide.fileIndex}-${chart.id}.xml`;
+      put(path, chartPartXml(chart));
+      chartParts.push(path);
+    }
     if (notes) {
       put(`ppt/notesSlides/notesSlide${slide.fileIndex}.xml`, notesXml(slide));
       put(
@@ -451,6 +562,10 @@ export function buildPptx(spec: PptxSpec): Uint8Array {
         (s) =>
           `<Override PartName="/ppt/notesSlides/notesSlide${s.fileIndex}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>`,
       ),
+    ...chartParts.map(
+      (p) =>
+        `<Override PartName="/${p}" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`,
+    ),
   ];
   if (anyNotes) {
     overrides.push(
@@ -537,5 +652,20 @@ export const shapes = {
       cy: SLIDE_H_EMU,
       children,
     };
+  },
+  chart(id: number, categories: string[], series: string[], x = 838200, y = 2500000): ShapeSpec {
+    return {
+      id,
+      name: `Chart ${id}`,
+      kind: 'chart',
+      x,
+      y,
+      cx: 8000000,
+      cy: 3000000,
+      chart: { categories, series },
+    };
+  },
+  diagram(id: number, x = 838200, y = 2500000): ShapeSpec {
+    return { id, name: `Diagram ${id}`, kind: 'diagram', x, y, cx: 6000000, cy: 3000000 };
   },
 } as const;
