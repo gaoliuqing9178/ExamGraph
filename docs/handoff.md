@@ -15,10 +15,13 @@
 | SCHEMA-01 | ✅ done（仍待独立复核） | `738719f` |
 | DB-01 | ✅ done（子代理 round 1 全 PASS） | `982d301` |
 | TRACK-01 | ✅ done（子代理 round 2 全 PASS） | `d9f4521` |
+| PARSE-01 | ✅ done（round 3 负责人特批归档） | `0db4982` |
 | PARSE-02 | ✅ done（子代理 round 2 全 PASS） | `f6716ff` |
+| PARSE-03 | ✅ done（子代理 round 2 全 PASS） | `c6efb51` |
+| PARSE-04 | ✅ done（round 2 PASS，round 4 负责人特批归档） | `4801a73` |
 
 已完成 feature 的验收报告在 `qa_reports/`（TRACK-01 经历了 round 1 FAIL → round 2 全 PASS）。
-INFRA-01/02 在索引中没有归档报告，SCHEMA-01 有自评报告，三项均待独立复核。DB-01 是首个独立验收的 feature。PARSE-02 的两轮已验证读出页尺寸，形状坐标留在 PARSE-03；轮次和措辞修订的基线区分见验收索引。TRACK-01 round 2 之后在 `52c71c8` 更换了两门样本，现行 manifest 记录的是维护后的 4 PPTX/4 PDF。
+INFRA-01/02 在索引中没有归档报告，SCHEMA-01 有自评报告，三项均待独立复核。DB-01 是首个独立验收的 feature。PARSE-02 的两轮已验证读出页尺寸，形状坐标留在 PARSE-03；轮次和措辞修订的基线区分见验收索引。TRACK-01 round 2 之后在 `52c71c8` 更换了两门样本，现行 manifest 记录的是维护后的 4 PPTX/4 PDF。D2 的 PARSE-01/04 按负责人特批归档：独立实测通过，但 PARSE-01 round 3 报告草稿证据不完整、PARSE-04 round 4 报告未落盘，历史轮次保留在索引。
 
 ## 二、环境与命令
 
@@ -196,15 +199,15 @@ qa_reports/          验收报告
 
 | 范围 | 条数 |
 |---|---|
-| packages/schema | 72 |
+| packages/schema | 77 |
 | packages/db | 44（38 静态契约 + 6 集成） |
-| packages/docparse | 51（PARSE-02 归档基线） |
+| packages/docparse | 75（含 PARSE-03/04） |
 | apps/api | 4 |
 | apps/web | 1 |
 | packages/{engine,agent,media,eval} 占位 | 各 1 |
-| 根（scripts/，含 AC3 变异测试） | 20 + 27（track01-manifest 守卫） |
+| 根（scripts/，含 AC3 变异测试与真实样本指标） | 49 |
 
-上述数量取自既有交付记录。本次维护只做文档静态核对，没有运行 feature 检查或验收。
+上述数量取自既有交付记录。本次 D2 交付依负责人特批归档；独立验收方已运行 PARSE-01 round 3 与 PARSE-04 round 4 的检查，特批接受两项报告材料缺项，详情见 `qa_reports/INDEX.md`。
 
 ## 十一、规格与清单的冲突
 
@@ -214,7 +217,9 @@ qa_reports/          验收报告
 
 | 问题 | 开发与验收采用的口径 | 依据 |
 |---|---|---|
-| D1 · PARSE-04 AC2 备注顺序，负责人已确认 | 单个备注块留在 `DocPage.blocks`，`kind` 和 `role` 同为 `note`，专用 `order=-1`。正文从 0 连续编号，朗读过滤备注，证据可按页和块 ID 找回原文。**已实现**：Zod 改为备注/正文两分支 union，`DocBlock.json` 与 `DocPage.json` 内联块导出为 `anyOf`（备注 `order.const=-1`，正文 `minimum:0`）。旧数据有非负备注时须在读取边界规范化。备注没有正文位置；D2-1 已裁决 bbox 可选，备注解析省略该字段，缺失时消费方不得画框。 | [§3.2、§5.3](../examgraph.md#32-课件抽象docpage-与-docblock) · [Zod](../packages/schema/src/doc.ts) · [导出](../packages/schema/schemas/DocBlock.json) |
+| D1 · PARSE-04 AC2 备注顺序，负责人已确认 | 单个备注块留在 `DocPage.blocks`，`kind` 和 `role` 同为 `note`，专用 `order=-1`。正文从 0 连续编号，朗读过滤备注，证据可按页和块 ID 找回原文。**契约已落地**：备注/正文两分支 union，`DocBlock.json` 与 `DocPage.json` 内联块以 `anyOf` 表达（备注 `order.const=-1`，正文 `minimum:0`）；D2-1 同步将 `bbox` 改为可选，备注解析省略该字段，消费方须将缺失视为不可画框。旧数据有非负备注时须在读取边界规范化。PARSE-04 round 3 曾因未执行真实 manifest PPTX 逐页对照而 FAIL；round 4 独立实测 AC1–AC3 通过，负责人特批接受报告未落盘并归档结论，详见报告索引。 | [§3.2、§5.3](../examgraph.md#32-课件抽象docpage-与-docblock) · [Zod](../packages/schema/src/doc.ts) · [导出](../packages/schema/schemas/DocBlock.json) |
+| PARSE-01 AC1 统计口径，负责人已确认（2026-12-09） | 5% 偏差门槛按**每份 PDF 的整份汇总**计算：`abs(整份实际文本块数 - 整份基线非空文本行数) / 整份基线非空文本行数 < 0.05`。逐页对照是定位差异与报告证据，不对单页单设 5% 门槛；分母须非零。三份文本 PDF 当前汇总偏差为 2.50%、2.28%、4.32%，逐页偏差仍须如实记录。 | `feature_list.json` PARSE-01 AC1 · 2026-12-09 负责人裁决 |
+| PARSE-01 AC3 真实标题，负责人已确认（2026-12-09） | 保留原有大标题规则，但面积不足 5% 的真实标题也应识别。增加字号明显突出和页首居中章节标记两条紧凑标题规则；真值优先取三份实际 PDF 首页，补独立夹具及无标题对照。线代标题低于页内 P90，不能只降低面积门槛。PARSE-01 round 3 独立实测 AC1–AC4 通过；负责人特批接受报告草稿的证据缺项并归档结论，草稿未伪装为完整报告，详见报告索引。 | [§5.2](../examgraph.md#52-解析层三路课件统一为-docpage) · [round 2](../qa_reports/PARSE-01-round2.md) |
 | PARSE-04 AC3 备注进入抽取 | T2 在 docparse 用确定性函数拼接正文、备注、页号与块 ID。以 `notes-heavy` 源数据验证保真，单独检查无备注页。T6 的 AGENT-03 运行**实际 S3 入口**，在 LLMClient 边界捕获 `request.user`，对比删除备注前后。这样能发现解析侧正确但调用方忘记传备注的回归。跨包新增公开导出仍走 §6。 | [§5.4](../examgraph.md#54-全阶段表s1s12) · [夹具真值](../packages/docparse/src/testing/fixtures.ts) |
 | PARSE-03 AC4 空页 | 可见空页保留原页位置，`blocks: []`。有 `p:pic` 的纯图页应有真实 `image` 块，即使图注失败仍可引用。唯一性只在页内检查。PARSE-06 按 y 分桶、桶内 x，连续 order 只检查可阅读块。 | [empty-slide 与 mixed-shapes](../packages/docparse/src/testing/fixtures.ts) |
 | 专项样本与跨格式集成 | 当前 4 份 PPTX、4 份 PDF。扫描 PDF 取 `ocrDegradationSample`（数据结构），线代 PDF 无法验证 OMML。生理学有 6 个已标注纯图页，PARSE-10 需要补授权独立图例至至少 10 幅。按原格式分列真值，补充或转换的样本标清来源；8 门矩阵仍逐课实跑。200 张 PPTX 上分别验精确率、召回率 ≥98%，块总数相近不足以证明原文抽对。 | [样本与偏差](../data/fixtures/pptx/manifest.json) · [§9.2–9.4](../examgraph.md#92-离线核心指标) |
@@ -230,6 +235,16 @@ qa_reports/          验收报告
 | D2-5 独立图片上传 | 开放为 `DocKind='image'` 文档：单图 → 一个 `image` 块的 DocPage，走 VLM 图注 | FR-01、DocKind schema、JSON Schema 与解析入口已扩展；上传与存储留 API/WEB，图注留 PARSE-10 |
 | D2-6 隐藏页与页号 | `DocPage.page` = 可见页序 1..N；隐藏页不产出；PARSE-08 输出“可见页→渲染页”映射，证据定位按映射 | PARSE-02/08、WEB-15；映射不入 DocPage |
 
+### PARSE-12 提案（2026-12-09，未立项）
+
+负责人已确认存储与上限，但决定**暂不写入 `feature_list.json`**，仅在此记录：
+
+- **目标**：对“由形状/连接线构成的关系图页”生成页级 `caption + keyTerms`，不抽边、不改现有块。
+- **触发**：`p:cxnSp` ≥ 6；或文本块 ≥ 5 且平均文本长度 < 8 字；或无文本层且图片/组合 ≥ 2。触发集合必须可复现。
+- **存储**：`DocPage.pageSummary?: { caption: string; keyTerms: string[] }`，不影响 `blocks`、`order` 与证据 bbox。
+- **上限**：不设单课上限，所有触发页都调用。
+- **依赖**：PARSE-08（渲染）、PARSE-09（诊断）、PARSE-10（vision 适配）；建议 day T4。
+- **立项时待补**：触发规则正反例、真实关系图页抽检、失败降级、现有 blocks/页序不变四条 AC。
 
 本批归档按 2026-12-09 负责人特批执行。SCHEMA-01 round 2 报告完整并独立 PASS；PARSE-04 round 4 独立实测 AC1–AC3 通过，但报告未落盘；PARSE-01 round 3 独立实测 AC1–AC4 通过，但草稿缺少自包含复现步骤及部分原始输出。未补跑测试或伪造验收报告，特批结论和历史轮次见 `qa_reports/INDEX.md`。PARSE-01 round 3 与 PARSE-04 round 4 的独立 `pnpm verify`、`pnpm schema:check` 均退出码为 0；两轮各有 6 条 DB 集成测试跳过。
 
@@ -239,7 +254,6 @@ qa_reports/          验收报告
 - **D3 的答前投影（API-01、WEB-05/09）**。`GET /courses/:id/quiz` 保留现有路径和 `usage/chapter`，返回的每项省略 `answerKey`、`explanation`、`numericTolerance`，前端可按 `nodeId` 筛选。后者包含显式及默认容差，防止通过默认公式还原答案绝对值。完整题留在服务端，提交 `{itemId, answer}` 后由 `/grade` 返回判分与解析。[§7.1](../examgraph.md#71-接口清单)
 - **D3 的数值容差（ENGINE-09、AGENT-08、TRACK-02）**。显式绝对容差优先。缺省时在入库前填 `max(0.01, |标准答案| × 0.01)`，随后运行现有强化校验。标准答案为 0 时取 0.01，为 −200 时取 2；比较包含等号。[§5.11](../examgraph.md#511-题库分级与双通道校验s9) · [现有题型校验](../packages/schema/src/quiz.ts)
 
-- **页级关系图注（后续 feature，本批不实现）**。负责人已决定：关系图不扩 `DocBlock` 的边字段，也不在本批用 `p:cxnSp` 抽边；另立 feature，将含大量连接线/组合的页面渲染成整页图后交 VLM 生成页级关系描述。PARSE-03/04 仍只交付文本/表格/图片块与备注。
 - **PPTX 抽取准确率（PARSE-03）**。在 200 张真实可见幻灯片上分别验精确率、召回率，两项均 ≥98%。每份课件另验计数偏差 <10%，人工计数为零的对照要求实际也为零。
 - **解析失败页率（PARSE-11、TRACK-03）**。每个应处理的可见源页计一次。partial 单列，能交付该页有效内容则可用，无法交付才进入失败分子。正常空白页按成功计，CI 与可行性矩阵用同一分母。[§9.4](../examgraph.md#94-多课程可行性矩阵大部分课程能不能用)
 

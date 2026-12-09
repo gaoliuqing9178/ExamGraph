@@ -18,6 +18,8 @@ coverage/
 .vitest/
 playwright-report/
 test-results/
+# PARSE-01 开发基线脚本的生成物（可复现，不作为交付物）
+data/reports/parse01/
 
 # editor / os
 .vscode/*

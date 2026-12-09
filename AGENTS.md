@@ -309,9 +309,10 @@ PARSE-03 的真实样本对照真值在 `data/fixtures/pptx/parse03-truth.json`�
 | SCHEMA-01 §3 全部 Zod + JSON Schema | ✅ done       |
 | DB-01 §3.8 的 16 张表 Drizzle 迁移  | ✅ done（子代理 round 1 全 PASS） |
 | TRACK-01 8 门样本 + 授权 + 标注规范 | ✅ done（子代理 round 2 全 PASS） |
+| PARSE-01 PDF 文本层提取与标题识别 | ✅ done（round 3 负责人特批归档，`0db4982`） |
 | PARSE-02 PPTX 解包与页序还原 | ✅ done（子代理 round 2 全 PASS，`f6716ff`） |
 | PARSE-03 可见页形状块与坐标 | ✅ done（子代理 round 2 全 PASS，208 页 P/R=1.0000） |
-| PARSE-04 备注收录与抽取输入 | ✅ done（子代理 round 2 全 PASS） |
+| PARSE-04 备注收录与抽取输入 | ✅ done（round 2 全 PASS，round 4 负责人特批归档） |
 
 ### DB-01 已交付
 
