@@ -251,6 +251,8 @@ docker compose ps         # 应看到 3 个 healthy
 | §3.8 表的列范围            | 严格只建规格列出的「关键列」，不补 schema 里的额外字段（nodes 无 summary/pageSpan、quiz_items 无 usage/explanation） |
 | `diagrams` 主键             | `(node_id, seq)`，依据 §3.8 备注「同节点多图时加 seq」   |
 | `learning_events` 主键      | `(id, at)` —— Postgres 强制分区键必须进主键              |
+| 阅读顺序桶内排序 | 按 §3.2 规则 4 字面「桶内按 x 升序」，y 中心只用于 x 并列时兜底；同桶不同视觉行也按 x 先出（2026-12-10 负责人裁决） |
+| 视觉行合并与桶顺序 | §3.2 规则 4 的「合并为同一桶」实现为并查集分组：组内按 x，组间按组内首个块的位置排序，合并组可跨原桶号。见 handoff §十一。 |
 
 ## 10. 待确认的规格疑问
 
@@ -268,11 +270,11 @@ docker compose ps         # 应看到 3 个 healthy
 
 | 范围                                    | 条数 |
 | --------------------------------------- | ---- |
-| packages/schema                         | 77   |
+| packages/schema                         | 81   |
 | packages/db（38 静态契约 + 6 集成）     | 44   |
-| packages/docparse                       | 75（含 PARSE-03/04） |
-| 根 scripts/（含 AC3 变异测试与真实样本指标） | 49   |
-| apps/api                                | 4    |
+| packages/docparse（含 PARSE-03/04/06/07） | 117  |
+| 根 scripts/（含 AC3 变异测试与真实样本指标） | 50   |
+| apps/api                                | 15   |
 | apps/web                                | 1    |
 | packages/{engine,agent,media,eval} 占位 | 各 1 |
 
@@ -313,6 +315,8 @@ PARSE-03 的真实样本对照真值在 `data/fixtures/pptx/parse03-truth.json`�
 | PARSE-02 PPTX 解包与页序还原 | ✅ done（子代理 round 2 全 PASS，`f6716ff`） |
 | PARSE-03 可见页形状块与坐标 | ✅ done（子代理 round 2 全 PASS，208 页 P/R=1.0000） |
 | PARSE-04 备注收录与抽取输入 | ✅ done（round 2 全 PASS，round 4 负责人特批归档） |
+| PARSE-06 阅读顺序推断 | ✅ done（子代理 round 2 全 PASS；桶内按 §3.2 规则 4 字面 x 升序） |
+| PARSE-07 EMU 归一化与长宽比失配 | ✅ done（子代理 round 2 全 PASS；208 页 1709 块坐标全在 [0,1]） |
 
 ### DB-01 已交付
 
