@@ -37,6 +37,9 @@ export type {
 export { parseImage } from './image/parse.js';
 export type { ImageDocPage, ParseImageOptions } from './image/parse.js';
 
+// ---- PARSE-06 阅读顺序 ----
+export { READING_BUCKET_COUNT, applyReadingOrder } from './pptx/reading-order.js';
+
 // ---- PARSE-04 备注与抽取输入 ----
 export { readSlideNotes } from './pptx/notes.js';
 export type { SlideNotesResult } from './pptx/notes.js';

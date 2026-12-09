@@ -1,5 +1,5 @@
 /**
- * PARSE-03/04 的解析入口：字节 → DocPage[]（含备注块）。
+ * PARSE-03/04/06 的解析入口：字节 → DocPage[]（含备注块与阅读顺序）。
  *
  * 页序与尺寸由 PARSE-02 的 readSlideOrder 提供；本层只负责逐页抽块。
  * 单页失败不丢弃其余页：该页保留原页号，依赖块的消费方按 partial 处理。
@@ -9,6 +9,7 @@ import type { DocPage } from '@examgraph/schema';
 import { readSlideNotes } from './notes.js';
 import { readSlideOrder } from './order.js';
 import type { SlideOrder } from './order.js';
+import { applyReadingOrder } from './reading-order.js';
 import { readSlideShapes } from './shapes.js';
 import type { ParseWarning } from './shapes.js';
 import { unzipPptx } from './unzip.js';
@@ -55,8 +56,11 @@ export function parsePptx(bytes: Uint8Array, options: ParsePptxOptions = {}): Pa
     const notes = readSlideNotes(pkg, slide.path, slide.position);
     warnings.push(...shapes.warnings, ...notes.warnings);
 
-    const blocks: DocPage['blocks'] = [...shapes.blocks];
-    if (notes.block !== undefined) blocks.push(notes.block);
+    // PARSE-06：标题前缀、y 分桶、桶内 x，备注保持 order=-1 并排除出正文序列
+    const blocks = applyReadingOrder([
+      ...shapes.blocks,
+      ...(notes.block === undefined ? [] : [notes.block]),
+    ]);
 
     pages.push({
       docId,
