@@ -40,6 +40,12 @@ export type { ImageDocPage, ParseImageOptions } from './image/parse.js';
 // ---- PARSE-06 阅读顺序 ----
 export { READING_BUCKET_COUNT, applyReadingOrder } from './pptx/reading-order.js';
 
+// ---- PARSE-07 坐标归一化与长宽比失配 ----
+export { normalizeBBox } from './pptx/normalize.js';
+export type { EmuBox, PageEmuSize } from './pptx/normalize.js';
+export { LAYOUT_MISMATCH_THRESHOLD, measureLayoutMismatch } from './mismatch.js';
+export type { LayoutMismatchResult, PageSize } from './mismatch.js';
+
 // ---- PARSE-04 备注与抽取输入 ----
 export { readSlideNotes } from './pptx/notes.js';
 export type { SlideNotesResult } from './pptx/notes.js';

@@ -10,6 +10,7 @@
  */
 import type { BBox, DocBlock } from '@examgraph/schema';
 
+import { normalizeBBox } from './normalize.js';
 import { asArray, attr, child, numAttr, parseXml, path, textValue } from './xml.js';
 import type { XmlNode } from './xml.js';
 import type { Relationship } from './rels.js';
@@ -160,17 +161,15 @@ function rectCorners(rect: Rect): Point[] {
   ];
 }
 
-/** 把页内 EMU 矩形变换后归一化为 0~1 bbox；坐标保持 EMU 精度 */
+/** 把页内 EMU 矩形变换后归一化为 0~1 bbox（PARSE-07：clamp 与翻转修正） */
 function toBBox(rect: Rect, m: Matrix, pageW: number, pageH: number): BBox {
   const pts = rectCorners(rect).map((p) => apply(m, p.x, p.y));
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
-  return {
-    x0: Math.min(...xs) / pageW,
-    y0: Math.min(...ys) / pageH,
-    x1: Math.max(...xs) / pageW,
-    y1: Math.max(...ys) / pageH,
-  };
+  return normalizeBBox(
+    { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) },
+    { widthEmu: pageW, heightEmu: pageH },
+  );
 }
 
 function bboxArea(bbox: BBox): number {
