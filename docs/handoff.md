@@ -214,10 +214,24 @@ qa_reports/          验收报告
 
 | 问题 | 开发与验收采用的口径 | 依据 |
 |---|---|---|
-| D1 · PARSE-04 AC2 备注顺序，负责人已确认 | 单个备注块留在 `DocPage.blocks`，`kind` 和 `role` 同为 `note`，专用 `order=-1`。正文从 0 连续编号，朗读过滤备注，证据可按页和块 ID 找回原文。**已实现**：Zod 改为备注/正文两分支 union，`DocBlock.json` 与 `DocPage.json` 内联块导出为 `anyOf`（备注 `order.const=-1`，正文 `minimum:0`）。旧数据有非负备注时须在读取边界规范化。备注没有正文位置，bbox 暂用零几何占位（待 D2 裁决），消费方不得据此高亮。 | [§3.2、§5.3](../examgraph.md#32-课件抽象docpage-与-docblock) · [Zod](../packages/schema/src/doc.ts) · [导出](../packages/schema/schemas/DocBlock.json) |
+| D1 · PARSE-04 AC2 备注顺序，负责人已确认 | 单个备注块留在 `DocPage.blocks`，`kind` 和 `role` 同为 `note`，专用 `order=-1`。正文从 0 连续编号，朗读过滤备注，证据可按页和块 ID 找回原文。**已实现**：Zod 改为备注/正文两分支 union，`DocBlock.json` 与 `DocPage.json` 内联块导出为 `anyOf`（备注 `order.const=-1`，正文 `minimum:0`）。旧数据有非负备注时须在读取边界规范化。备注没有正文位置；D2-1 已裁决 bbox 可选，备注解析省略该字段，缺失时消费方不得画框。 | [§3.2、§5.3](../examgraph.md#32-课件抽象docpage-与-docblock) · [Zod](../packages/schema/src/doc.ts) · [导出](../packages/schema/schemas/DocBlock.json) |
 | PARSE-04 AC3 备注进入抽取 | T2 在 docparse 用确定性函数拼接正文、备注、页号与块 ID。以 `notes-heavy` 源数据验证保真，单独检查无备注页。T6 的 AGENT-03 运行**实际 S3 入口**，在 LLMClient 边界捕获 `request.user`，对比删除备注前后。这样能发现解析侧正确但调用方忘记传备注的回归。跨包新增公开导出仍走 §6。 | [§5.4](../examgraph.md#54-全阶段表s1s12) · [夹具真值](../packages/docparse/src/testing/fixtures.ts) |
 | PARSE-03 AC4 空页 | 可见空页保留原页位置，`blocks: []`。有 `p:pic` 的纯图页应有真实 `image` 块，即使图注失败仍可引用。唯一性只在页内检查。PARSE-06 按 y 分桶、桶内 x，连续 order 只检查可阅读块。 | [empty-slide 与 mixed-shapes](../packages/docparse/src/testing/fixtures.ts) |
 | 专项样本与跨格式集成 | 当前 4 份 PPTX、4 份 PDF。扫描 PDF 取 `ocrDegradationSample`（数据结构），线代 PDF 无法验证 OMML。生理学有 6 个已标注纯图页，PARSE-10 需要补授权独立图例至至少 10 幅。按原格式分列真值，补充或转换的样本标清来源；8 门矩阵仍逐课实跑。200 张 PPTX 上分别验精确率、召回率 ≥98%，块总数相近不足以证明原文抽对。 | [样本与偏差](../data/fixtures/pptx/manifest.json) · [§9.2–9.4](../examgraph.md#92-离线核心指标) |
+
+### D2 裁决（2026-12-09，负责人逐项确认）
+
+| 项目 | 裁决 | 影响的 feature / 后续动作 |
+|---|---|---|
+| D2-1 备注 bbox | `DocBlock.bbox` 改为可选；备注块**省略 bbox**，消费方把缺失视为“不可画框”，禁止高亮 | schema、备注解析、JSON Schema 与开发测试已更新；PARSE-04 round 4 AC1–AC3 独立实测通过，负责人特批接受报告未落盘并归档结论，详见报告索引 |
+| D2-2 扫描页识别 | 上传时**显式标记**“扫描件”；未标记但非空文本行为 0 时仍自动进 OCR 降级并告警 | PARSE-01 解析支持扫描页提示、零文本自动兜底并调用注入的 OCR adapter；API-01 定上传标记字段。生产 OCR 服务另行排定。 |
+| D2-3 逐页诊断 | `DocPage.diagnostics?: DocDiagnostic[]`，code 至少含 `partial / ocr_degraded / render_failed / ratio_mismatch` | schema 与 JSON Schema 已更新；PARSE-09/11、WEB-15 消费，旧数据兼容 |
+| D2-4 私有 PDF 读取 | API 签发 **5 分钟签名 URL**，前端 pdf.js 直读；扫描页再取服务端位图 | WEB-15、API-*；存储凭据不出服务端 |
+| D2-5 独立图片上传 | 开放为 `DocKind='image'` 文档：单图 → 一个 `image` 块的 DocPage，走 VLM 图注 | FR-01、DocKind schema、JSON Schema 与解析入口已扩展；上传与存储留 API/WEB，图注留 PARSE-10 |
+| D2-6 隐藏页与页号 | `DocPage.page` = 可见页序 1..N；隐藏页不产出；PARSE-08 输出“可见页→渲染页”映射，证据定位按映射 | PARSE-02/08、WEB-15；映射不入 DocPage |
+
+
+本批归档按 2026-12-09 负责人特批执行。SCHEMA-01 round 2 报告完整并独立 PASS；PARSE-04 round 4 独立实测 AC1–AC3 通过，但报告未落盘；PARSE-01 round 3 独立实测 AC1–AC4 通过，但草稿缺少自包含复现步骤及部分原始输出。未补跑测试或伪造验收报告，特批结论和历史轮次见 `qa_reports/INDEX.md`。PARSE-01 round 3 与 PARSE-04 round 4 的独立 `pnpm verify`、`pnpm schema:check` 均退出码为 0；两轮各有 6 条 DB 集成测试跳过。
 
 ### 本轮其他负责人裁决
 
@@ -248,7 +262,7 @@ qa_reports/          验收报告
 
 | 编号与最早受影响项 | 原文冲突及待决选择 | 建议和需要留存的证据 |
 |---|---|---|
-| D2 · PARSE-01/04/08/09、WEB-15 | §5.3 要逐页 partial 和渲染失败提示，`DocPage` 与 `CourseGraph.docs` 无对应字段，§7.1 只列布局和位图。FR-03 要扫描 OCR，§5.2 的第三路图片伪页未给上传 `DocKind`。空页证据回退已单独裁决。 | 确认扫描页识别方式、独立图片是否开放上传、逐页诊断与私有 PDF 的读取契约。备注 bbox 为必填数值但无正文位置，须明确占位表示及隐藏页与渲染页号映射。 |
+| D2 · PARSE-01/04/08/09、WEB-15 | §5.3 要逐页 partial 和渲染失败提示，旧 `DocPage` 契约未定义诊断。FR-03 要扫描 OCR，§5.2 的图片伪页未纳入上传 `DocKind`。空页证据回退已单独裁决。 | 已确认扫描件标记、零文本 OCR 兜底、逐页诊断、5 分钟私有 PDF 签名 URL、单图文档和可见页映射；逐项动作见上方 D2 决议表。 |
 | D4 · ENGINE-08/10、API-01/03、WEB-04/07/08/11 | §3.7 用 `LearnMode` 存实际视图，包含 recall 却没有原页；没懂、自检失败和听到 90% 的反馈缺少可重放事件。设置页有考试日期/范围原文，state 无对应字段。每条边只能存一个 action，连续反向和改类型的组合未定义。 | 确认五视图的持久化与旧进度映射、反馈动作/去重/有效期、今日已开始任务 ID、范围更新触发和编辑叠加语义。确定 state 读回、增量合并及 dry-run 输入/环路径的表示。客户端反馈不能靠现有 `view` 动作猜测，判定按 `factors.penalty` 核对。[用户与事件契约](../packages/schema/src/user.ts) |
 | D5 · DB-01 下游、AGENT-07、API-01/03 | §3.8 只建关键列的裁决已生效。仅从现有表还原不了 `CourseGraph` 的章节、summary/pageSpan、输入信号，题目的 usage/explanation，用户编辑与跨设备进度。§7 要登录、课程列表和恢复，但未给身份来源、列表及状态读取契约。 | 确认经授权的完整载荷事实源，以及与关系索引的一致性。建议用 `plans.payload.design` 回放该次判定，`diagram_judgments` 用作当前索引。确定会话、列表和恢复读取方式，明确既有根 `/health` 与 `/api/v1` 身份要求的边界。用第二台设备从服务端读回作证。 |
 | D6 · MEDIA-03、API-04、WEB-16 | §5.8 全局音频哈希与 §8.2 私有删除需同时成立。`audio_assets.hash` 唯一，只关联一个 `node_id` 且随之级联删除。课程又无软删字段，§7.1 未列删除验证与账号注销路径。 | 建议区分哈希内容与私有节点引用，最后一项引用解除才清理物理音频。确认软删状态、所有者验证凭据、注销和硬删期限。两门课复用同一音频时，删除其中一门仍应能播放另一门的音频。[DB 表定义](../packages/db/src/schema.ts) |

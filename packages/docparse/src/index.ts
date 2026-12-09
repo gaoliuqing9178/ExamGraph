@@ -21,6 +21,22 @@ export type {
   SlideShapesResult,
 } from './pptx/shapes.js';
 
+// ---- PARSE-01 PDF 与独立图片页 ----
+export { parsePdf } from './pdf/parse.js';
+export type {
+  ParsePdfOptions,
+  PdfAdapter,
+  PdfDocument,
+  PdfOcrAdapter,
+  PdfOcrRequest,
+  PdfOcrResult,
+  PdfPageMetadata,
+  PdfPageTextResult,
+  PdfTextFragment,
+} from './pdf/types.js';
+export { parseImage } from './image/parse.js';
+export type { ImageDocPage, ParseImageOptions } from './image/parse.js';
+
 // ---- PARSE-04 备注与抽取输入 ----
 export { readSlideNotes } from './pptx/notes.js';
 export type { SlideNotesResult } from './pptx/notes.js';

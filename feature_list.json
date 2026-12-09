@@ -119,8 +119,8 @@
       "specRefs": ["§3.2", "§3.3", "§3.4", "§3.5", "§3.6", "§3.7", "§4.1", "§5.8", "§5.11", "§4.11"],
       "summary": "把文档 §3 的全部类型落成 Zod 模式并导出推导类型，同时导出 JSON Schema 供 LLM Structured Output 使用。前后端与 Agent 共用这一份事实来源。",
       "tasks": [
-        "doc.ts：BBox、DocBlock、DocPage、Evidence、BlockKind、DocKind",
-        "course.ts：Chapter、KnowledgeNode、KnowledgeEdge、ExamQuestion、ScopeSignal、HomeworkItem、CourseGraph、LearnMode",
+        "doc.ts：BBox、DocBlock（bbox 可选）、DocPage（diagnostics 可选）、Evidence、BlockKind、DocKind（pdf/pptx/image）、DocDiagnostic",
+        "course.ts：Chapter、KnowledgeNode、KnowledgeEdge、ExamQuestion、ScopeSignal、HomeworkItem、CourseGraph、LearnMode；DocMeta.kind 复用扩展后的 DocKind",
         "lecture.ts：LectureSection、Lecture",
         "diagram.ts：DiagramNode、DiagramEdge、DiagramSpec、DiagramKind",
         "audio.ts：AudioSegment、AudioAsset、VoiceProfile",
@@ -198,19 +198,19 @@
       "level": "L0",
       "dependsOn": ["SCHEMA-01", "TRACK-01"],
       "specRefs": ["§5.2", "§3.2", "§1.2", "§6.7"],
-      "summary": "PDF 文本层提取为 DocPage[]：每行一个 DocBlock，含归一化 bbox 与字号比例，按字号分位推断 role。",
+      "summary": "PDF 文本层提取为 DocPage[]：每行一个 DocBlock，含归一化 bbox 与字号比例，按字号和版面线索推断 role。",
       "tasks": [
-        "通过宿主适配层取 pdfjs-dist 的 textContent，docparse 用 y 邻近和 x 连续性合并 fragment；宿主文件/进程 IO 不进入可移植包",
-        "bbox 用页面宽高归一化为 0~1",
-        "fontSize 归一化为 字号/页高",
-        "role 推断：字号 ≥ 页内 90 分位且面积占比 > 5% → title，其余 body",
-        "识别原生文本层；短标题页仍有文本层。扫描页进入带原页号的 OCR 降级并提示，宿主核对 OCR 坐标系和页尺寸；识别失败时整页定位。自托管候选与 D2 决策见 docs/upstream-reuse.md"
+        "宿主 pdfjs-dist 适配层返回逐页、未合并的文本 fragments；docparse 按 y 邻近和 x 连续性合并成行，不在可移植包引入 pdfjs-dist 或 node:*",
+        "bbox 用页面宽高归一化为 0~1；fontSize 归一化为字号/页高",
+        "按 §5.2 的字号与版面规则推断 role：保留大标题判定，原生 PDF 增加紧凑标题判定，保持块 ID、位置及顺序不变",
+        "识别原生文本层；短标题页仍有文本层。显式标记扫描件时进入 OCR 降级；未标记但非空文本行为 0 时自动进入 OCR 降级并记录逐页诊断。OCR 坐标需有明确原点、单位与尺寸，识别失败时整页定位",
+        "独立图片输入生成 kind=image 的单页 DocPage，含一个可引用 image block；宿主提供正数尺寸，图注由 PARSE-10 负责"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "原生文本 PDF 的文本块数与非空文本行数偏差 <5%", "check": "从 manifest 选择有文本层的 PDF，用 pdftotext 得到独立基线，逐页对比解析结果；扫描件另验 AC4", "evidence": "每份报告非空基线行数、实际块数、偏差及抽检行定位，分母非零" },
+        { "id": "AC1", "criterion": "每份原生文本 PDF 的整份文本块数与非空文本行数汇总偏差 <5%（偏差 = |整份实际块数 − 整份基线行数| / 整份基线行数）；逐页对照用于定位差异，不单独作为 5% 门槛", "check": "从 manifest 选择有文本层的 PDF，用 pdftotext 得到独立基线，逐页对比解析结果并计算整份汇总偏差；扫描件另验 AC4", "evidence": "每份报告整份非空基线行数、实际块数、汇总偏差及逐页对照数据和抽检行定位；整份基线分母非零" },
         { "id": "AC2", "criterion": "文本行 bbox 均在 [0,1] 且 x0<x1、y0<y1", "check": "在 T2 取 manifest 中全部原生 PDF，逐行验证文本页的坐标和定位，单列扫描页；另在 PARSE-11 比对 8 门原生/转换 PDF", "evidence": "原生样本逐份报告有效行数和坐标违例数，文本行可定位率 100%；无文本页另有明确结果" },
-        { "id": "AC3", "criterion": "人工标定的标题满足字号分位规则", "check": "取 5 份有标题的 PDF 首页，原生样本不足时补已知真值的独立 PDF 夹具，另测无标题页", "evidence": "逐页输入来源与期望/实际标题块 ID，无需 T3 转换服务" },
-        { "id": "AC4", "criterion": "无文本层 PDF 被识别并进入 OCR 降级", "check": "从 manifest.ocrDegradationSample 取数据结构扫描 PDF，核对扫描页、降级入口与提示；用含短标题文本的 PDF 作对照", "evidence": "扫描页 hasTextLayer=false，短标题文本页为 true，记录降级结果" }
+        { "id": "AC3", "criterion": "识别人工标定的 PDF 首页真实标题，包括面积不足 5% 的标题行；无标题页不产生 title 块", "check": "优先取 manifest 中有标题的原生 PDF 首页，按人工标定逐页比对；不足 5 份时用已知真值的独立 PDF 夹具补齐，另测无标题页", "evidence": "逐页列出输入来源、期望和实际标题块 ID（含多行标题及无标题对照），无需 T3 转换服务" },
+        { "id": "AC4", "criterion": "扫描 PDF 显式标记或自动检测后进入 OCR 降级；未标记零文本页自动兜底", "check": "从 manifest.ocrDegradationSample 取数据结构扫描 PDF，使用真实 pdfjs 宿主适配器确认原生文本层为空；注入可记录调用的 OCR adapter，核对降级调用、页号/坐标元数据与 diagnostics；另以未标记零文本假适配器验证自动兜底；用含短标题文本 PDF 作对照", "evidence": "扫描页 hasTextLayer=false、ocr_degraded 诊断及注入 OCR 调用记录；短标题文本页 hasTextLayer=true 且不进入 OCR；未验证生产 OCR 服务的识别质量" }
       ],
       "artifacts": ["packages/docparse/src/pdf/", "packages/docparse/src/__tests__/pdf.test.ts"],
       "hours": 6
@@ -282,12 +282,12 @@
       "tasks": [
         "从 slideN.xml.rels 找 type 含 notesSlide 的关系",
         "从本页 notesSlide 的有效正文提取 a:t，合并为单个 kind=note、role=note 的可引用块；区分页码占位符。用 notes-heavy 原文与含引号的备注验证原文保真，上游显示用 HTML 仅作对照",
-        "备注留在 blocks：kind=role=note 时 order=-1，其余块的 order 为非负整数。按 D1 同步 Zod 源与注册的 JSON Schema 导出（含内联 DocBlock 的类型）",
+        "备注留在 blocks：kind=role=note 时 order=-1、bbox 省略，其余块的 order 为非负整数。同步 Zod 源与注册的 JSON Schema 导出（含内联 DocBlock 的类型）",
         "在 docparse 内确定性拼接带页/块引用的正文与备注抽取输入，供 AGENT-03 的 S3 使用"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "含有效备注正文的可见页 100% 收录，文本正确归属原页", "check": "核对 manifest 中的 PPTX 与 notes-heavy、无备注对照；逐页比对人工识别的备注正文而非 notesSlide 部件数量", "evidence": "逐页列出备注真值与实际块，召回 100%，无备注页无伪备注" },
-        { "id": "AC2", "criterion": "备注专用 order=-1，可按块回查，正文阅读序列不含备注", "check": "取真实备注，分别验证 Zod 及 DocBlock.json、DocPage.json 的内联块：kind/role 均为 note 且 order=-1 通过；仅一个标记 note、正文用 -1、备注用非负数、任何块用 -2 均拒绝。对照添加备注前后的正文 ID", "evidence": "两套契约的正反例、可引用块和相同正文序列；真实口播稿由 MEDIA-02 验" },
+        { "id": "AC2", "criterion": "备注专用 order=-1、bbox 缺失，可按块回查，正文阅读序列不含备注", "check": "取真实备注，分别验证 Zod 及 DocBlock.json、DocPage.json 的内联块：kind/role 均为 note 且 order=-1、bbox 可缺省通过；有 bbox 也可解析，正文有 bbox。仅一个标记 note、正文用 -1、备注用非负数、任何块用 -2 均拒绝。对照添加备注前后的正文 ID", "evidence": "两套契约的正反例；备注不含伪几何、正文仍可定位且序列相同；真实口播稿由 MEDIA-02 验" },
         { "id": "AC3", "criterion": "解析侧生成的抽取输入包含真实备注原文及其归属", "check": "从 notes-heavy 夹具源码取得已知备注，对实际解析结果调用确定性拼接函数；以无备注页作对照", "evidence": "正文与备注片段、页/块引用逐项匹配；真实 S3 调用参数由 AGENT-03 AC4 验证" }
       ],
       "artifacts": ["packages/docparse/src/pptx/notes.ts"],
@@ -410,7 +410,7 @@
       "summary": "区分 §5.3 的五类失败或降级；记录可定位的诊断和用户提示。",
       "tasks": [
         "ZIP 损坏 / 非 pptx → 415 UNSUPPORTED_FORMAT，提示'可能已损坏或为 .ppt 旧格式'",
-        "畸形页记录页号和 partial 诊断，其他页继续，汇总未完整页数；按内部诊断统计，不给 DocPage 添加公开字段",
+        "畸形页记录页号和 partial 诊断，其他页继续，汇总未完整页数；可用 DocPage.diagnostics 表达逐页公开诊断",
         "全篇无文本 → 强制 VLM 图注，提示'该课件为图片型，建议补充 PDF 版'",
         "渲染超时且没有 PDF 时只列原文；有 PDF 但比例失配时展示整页和文本列表并禁画框"
       ],

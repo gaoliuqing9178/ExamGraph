@@ -55,7 +55,7 @@
 
 | ID | 需求 | 优先级 | 验收标准 |
 | --- | --- | --- | --- |
-| FR-01 | 课程创建与课件上传（PPTX / PDF，多文件） | P0 | 单文件 ≤ 200 MB；PPTX 与 PDF 可混合上传并合并为一门课 |
+| FR-01 | 课程创建与课件上传（PPTX / PDF 多文件，或独立图片） | P0 | 单文件 ≤ 200 MB；PPTX 与 PDF 可混合上传并合并为一门课；独立图片生成一个含 image 块的单页文档 |
 | FR-02 | PPTX 解析：幻灯片文本、表格、备注页、图片、公式 | P0 | 抽检 200 张真实可见幻灯片，文本块精确率与召回率均 ≥ 98%；备注页 100% 收录；图片进入 VLM 图注流程 |
 | FR-03 | PDF 解析：文本层提取 + 行级 bbox | P0 | 文本型 PDF 100% 行级可定位；扫描件明确提示并走 OCR 降级 |
 | FR-04 | 章节切分与知识点抽取 | P0 | 30–80 个节点；每节点至少 1 条合法证据 |
@@ -237,7 +237,7 @@ v1.1 的 `Evidence = { docId, page, lineIds }` 只能表达 PDF 的"行"。PPTX 
 
 ```ts
 // packages/schema/src/doc.ts
-export type DocKind = 'pdf' | 'pptx';
+export type DocKind = 'pdf' | 'pptx' | 'image';
 
 /** 归一化 0~1，原点左上 */
 export interface BBox { x0: number; y0: number; x1: number; y1: number }
@@ -248,7 +248,7 @@ export interface DocBlock {
   id: string;                 // 稳定 id：pdf 为 "L<行号>"，pptx 为形状 id "sp3" / 表格单元格 "sp5!r2c1"
   kind: BlockKind;
   text: string;               // 文本内容；image 先为空，由 VLM 回填 caption
-  bbox: BBox;                 // 页内归一化坐标
+  bbox?: BBox;                // 页内归一化坐标；缺失时不可画框（如备注）
   order: number;              // 备注专用 -1；参与阅读的块用非负整数
   role?: 'title' | 'body' | 'note';   // pptx 由占位符/字号推断；pdf 由字号分位推断
   fontSize?: number;          // 归一化到页高的比例，用于标题识别
@@ -264,6 +264,12 @@ export interface DocPage {
   width: number; height: number;        // pt，用于 LibreOffice 转换后的比例校验
   hasTextLayer: boolean;
   blocks: DocBlock[];
+  diagnostics?: DocDiagnostic[]; // 逐页诊断；旧数据可省略
+}
+
+export interface DocDiagnostic {
+  code: 'partial' | 'ocr_degraded' | 'render_failed' | 'ratio_mismatch';
+  message?: string;
 }
 
 /** 证据：页 + 块引用。展示用 quote 由 blocks 文本拼接，永不接受模型自由书写 */
@@ -817,14 +823,23 @@ export interface Step<I, O> {
 ```text
               ┌── PPTX ──▶ fflate 解包 ──▶ OOXML 遍历 ──▶ SlideLayout
 上传文件 ─────┤                                              │
-              ├── PDF  ──▶ pdfjs-dist 文本层 ──▶ PageLayout  │
+              ├── PDF  ──▶ 宿主 pdfjs-dist adapter ──▶ docparse 行合并 / PageLayout │
               │                                              ▼
               └── 图片 ──▶ VLM 图注 ──▶ 伪页            DocPage[]（统一）
                                                              │
                         LibreOffice → PDF → pdf.js 渲染 ◀────┘（仅 PPTX，供前端渲染）
 ```
 
-有文本层的 PDF 优先走 `pdfjs-dist`。扫描页由私有 worker 驱动；D2 的首选试验是本地 Docling Rust 服务，Marker 作独立对照。评估时记录原页号、坐标原点、单位、页面尺寸和实际识别出的块。按源页转换到 §3.2 的左上原点坐标，保留无原生文本层的状态。服务超时或无法提供可信坐标时沿用 §6.7 的整页定位。自托管容器和模型权重的部署待 D2 裁决，课程原件的外发边界见 §8.2。
+有文本层的 PDF 由宿主 `pdfjs-dist` adapter 读取 fragment，docparse 合并文本行为 DocBlock；`pdfjs-dist` 不进入可移植包。扫描页由注入的 OCR adapter 处理；D2 的首选试验是本地 Docling Rust 服务，Marker 作独立对照。评估时记录原页号、坐标原点、单位、页面尺寸和实际识别出的块。按源页转换到 §3.2 的左上原点坐标，保留无原生文本层的状态。服务超时或无法提供可信坐标时沿用 §6.7 的整页定位。生产 OCR 服务和模型权重的部署待后续排定，课程原件的外发边界见 §8.2。
+
+**原生文本 PDF 的行数对照（PARSE-01 AC1）**：以 `pdftotext` 提取的非空文本行作为独立基线。每份 PDF 单独判定，偏差为 `abs(整份实际文本块数 - 整份基线行数) / 整份基线行数`，整份基线行数须非零、偏差须严格小于 5%。逐页记录基线行数、实际块数和偏差，并抽检行定位，用于查找差异；5% 不作为单页门槛。扫描件单独验证 OCR 降级，不纳入此项统计。
+
+**PDF 标题推断（PARSE-01 AC3）**：用合并后的行字号计算页内 P50 和 P90（最近秩）。有可信行框且字号 ≥ P90、行框面积严格大于页面积 5% 时，标记为 `title`。对有至少两行原生文本、未走 OCR 的页面，紧凑标题也可通过以下任一条件标记：
+
+- 字号 ≥ P90 且 ≥ P50 的 1.25 倍，行框位于页首（`y0 ≤ 0.20`）或水平居中（行框中心距页中线 ≤ 页宽的 8%）。
+- 行框位于页首且水平居中，字号 ≥ P50 的 0.95 倍，并有明确章、节等标记（如 `第一章：行列式`、`Chapter 2: Energy`；序号后须有冒号或为行尾）。此分支不强制达到 P90。
+
+其余为 `body`。多行标题分别标记，不合并或改动原有块 ID、顺序及证据坐标。紧凑标题规则不改变 OCR 降级条件，也不用于 OCR 结果。验收优先使用人工标定的真实 PDF 首页，包含面积不足 5% 的标题行；不足五份时用已知真值的独立 PDF 补齐，另测无标题页。
 
 ### 5.3 PPTX 解析（`packages/docparse/src/pptx/`）
 
@@ -1184,7 +1199,7 @@ export interface QuizItem {
 ### 6.7 证据抽屉（沿用 v1.1 + PPTX 适配）
 
 - **PDF 与 PPTX 统一**：服务端把 PPTX 转为 PDF，由 Vue 中的 PDF.js 页面和透明 SVG 层共同显示。抽屉按 `docId/page/blocks` 查回同一页的归一化 bbox，映射到该页的 CSS 显示尺寸。缩放与旋转后按同一 viewport 更新覆盖层，设备像素比只用于位图清晰度。重复文本、同页多个框按块 ID 各自定位。
-- 使用候选 `@tato30/vue-pdf` 时，以 `loaded` 提供的 `PageViewport` 和 `#overlay` 为接入点。`highlightText` 适用于文本查找，证据框一律以 `blocks` 为依据。使用与库匹配的 PDF.js worker，两者一同验证缩放和设备像素比。
+- 使用候选 `@tato30/vue-pdf` 时，以 `loaded` 提供的 `PageViewport` 和 `#overlay` 为接入点。`highlightText` 适用于文本查找，证据框一律以有 bbox 的 `blocks` 为依据。缺少 bbox 的备注只呈现原文和页归属。使用与库匹配的 PDF.js worker，两者一同验证缩放和设备像素比。
 - `layoutMismatch === true`：不画框，改为"整页渲染 + 右侧块文本列表"，点列表项滚动到对应页并闪烁该段。
 - `hasTextLayer === false`（扫描件）：提示"该页无文本层，已为你定位到整页"。
 - 三个 Tab：课件原页 / 关联真题与考情 / 因果解释与调参（可调 `minutes`、`weight`、`p`）。
@@ -1205,12 +1220,12 @@ export interface QuizItem {
 | 方法与路径 | 用途 | 请求 | 响应 |
 | --- | --- | --- | --- |
 | `POST /courses` | 创建课程 | `{ name, licenseAck: true }` | `201 { courseId }` |
-| `POST /courses/:id/documents` | 上传课件（multipart） | 文件 + `kind` | `202 { docId, uploadUrl? }` |
+| `POST /courses/:id/documents` | 上传课件（multipart） | 文件 + `kind`（`pdf` / `pptx` / `image`）；扫描 PDF 可携带扫描件标记（字段名由 API-01 定） | `202 { docId, uploadUrl? }` |
 | `POST /courses/:id/ingest` | 启动解析与图谱管线 | `{ examsText?, scopeText?, homeworkText? }` | `202 { jobId }` |
 | `GET /jobs/:jobId/events` | SSE 订阅进度 | `Last-Event-ID` | `text/event-stream` |
 | `DELETE /jobs/:jobId` | 取消任务 | — | `204` |
 | `GET /courses/:id/graph` | 取图谱 | `?chapter=` | `CourseGraph` |
-| `GET /courses/:id/doc-pages` | 取页面布局 | `?docId=&page=` | `DocPage` |
+| `GET /courses/:id/doc-pages` | 取页面布局 | `?docId=&page=`（`page` 为 `DocPage.page`，PPTX 使用可见页序；渲染 PDF 页号由 PARSE-08 映射） | `DocPage` |
 | `GET /courses/:id/pages/:docId/:page.png` | 页面位图（CDN 直出） | — | `image/webp` |
 | `POST /courses/:id/state` | 写用户状态 | `UserStudyState`（增量） | `200` |
 | `POST /courses/:id/plan` | 计算计划（含二次判定） | `{ state, params }` | `Plan` |
