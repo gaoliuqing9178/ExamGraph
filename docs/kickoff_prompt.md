@@ -16,10 +16,13 @@
 
 | 文件 | 读什么 | 重要性 |
 |---|---|---|
-| `examgraph.md` | 这是唯一规格来源。**先读 §0 变更摘要、§1.4 完整跑通定义、§2.3 架构决策、§5 内容生成 Agent、§4.11 难懂判定** | 权威规格，冲突时以它为准 |
-| `feature_list.json` | `meta` + `conventions` 必读；再读本轮候选 feature 的条目 | 你的执行清单 |
-| `AGENTS.md` | §3 工作协议、§4 提交前检查 | 本轮选项、负责人审核和独立验收的入口 |
-| `qa_template.md` | 第三部分「判定细则」必读 | 你的代码会被这样验收 |
+| `AGENTS.md` | **先读总地图**、§3 工作协议、§4 提交前必跑、§5 八条硬约束、§6 停下来问的条件 | 工作契约与文档导航入口 |
+| `docs/handoff.md` | 当前进度（已完成 / 待补验收 / 下批候选）、踩坑清单、已裁决设计决策与待决冲突（D4–D11） | 接手现状总册 |
+| `docs/upstream-reuse.md` | 10 项开源候选的选型边界、许可义务与版本门禁 | 涉及三方复用或新增依赖前必读 |
+| `examgraph.md` | 唯一规格来源；按本轮 feature 的 `specRefs` 精读对应章节（首次接手可先看 §0、§1.4、§2.3） | 权威规格，冲突时以它为准 |
+| `feature_list.json` | `meta` + `conventions` + 本轮候选 feature 的 `status`/`tasks`/`acceptance` | 执行清单 |
+| `qa_template.md` | 第一/二部分派工与报告格式、第三部分「判定细则」（反作弊条款与人工凭据口径） | 你的代码会被这样验收 |
+| `qa_reports/INDEX.md` | 历史验收轮次与特批归档记录（只增不改） | 事实进度核对 |
 
 精读本轮获批清单中的 `specRefs`、`tasks` 和 `acceptance`，据此安排实现与验收。
 
@@ -32,6 +35,7 @@
 5. **不许自作主张加功能**。规格里没写的，不做。想做的先提，别直接写。
 6. **不许把密钥写进代码或仓库**。API Key、数据库连接串一律环境变量，本地用 `.env.local`（已 gitignore）。
 7. **不许为了让测试通过而改断言**。测试红了就修实现，除非你判断断言本身写错了——那种情况在日报里说明并等我确认。
+8. **强制独立子代理验收**：本轮全部 feature 实现并跑通 `pnpm verify` 后，必须派全新上下文、未参与实现的子代理按 `qa_template.md` 独立验证并写 `qa_reports/<ID>-round<N>.md`；**开发方不得自判 PASS 或自写验收报告**（详见 `AGENTS.md` §3.5 与 §5）。
 
 ## 四、工作协议
 
@@ -66,7 +70,7 @@ git commit -m "PARSE-03: pptx 形状遍历（文本/表格/组合/图片）"
 
 ## 五、启动阶段的交付示例
 
-以下是最初的四项交付。接手时以 `AGENTS.md` §14 和验收记录为准，再提出下一批范围。
+以下是最初的四项交付（现阶段已推进至 PARSE 批次）。接手时以 [`docs/handoff.md` §一](handoff.md#一当前状态)、`feature_list.json` 与 `qa_reports/INDEX.md` 为准，再提出下一批范围。
 
 | 顺序 | feature | 交付 |
 |---|---|---|
@@ -101,8 +105,8 @@ git commit -m "PARSE-03: pptx 形状遍历（文本/表格/组合/图片）"
 ## 七、环境信息
 
 - 工作目录：`H:\ExamGraph`
-- 系统：Windows 11，shell 为 Git Bash
-- 接手前用 `git status` 查看当前分支和工作区，用 `AGENTS.md` §14 与 `qa_reports/INDEX.md` 核对进度。
+- 系统：Windows 11（PowerShell / Git Bash；Git Bash 执行容器路径时须 `export MSYS_NO_PATHCONV=1`，详见 `docs/handoff.md` §三）
+- 接手前用 `git status` 查看当前分支和工作区，用 `AGENTS.md` §7、`docs/handoff.md` §一与 `qa_reports/INDEX.md` 核对进度。
 
 ## 八、开始
 

@@ -115,7 +115,7 @@ v1.1 的验收只看"排期结果对不对"，导致演示像流程动画。v2.0
 
 ### 2.1 技术栈
 
-版本以实际 lockfile 为准。Vue 3 + Node 22 是应用边界；开源组件按原有接口接入，候选、固定源码与夹具实测见[开源选型记录](docs/upstream-reuse.md)。选型记录中的候选不自动成为运行时依赖。
+版本以实际 lockfile 为准。Vue 3 + Node 22 是应用边界；开源组件按原有接口接入，候选、固定源码与夹具实测见[开源选型记录](docs/upstream-reuse.md)。选型记录中的候选不自动成为运行时依赖；引入生产包、移植上游源码/提示词或增加容器时，须在对应 feature 范围审核中单列版本、传递依赖、Node 下限与许可义务（移植代码保留版权、许可证、NOTICE 与改动说明）。
 
 | 层 | 选型 | 用途与理由 |
 | --- | --- | --- |
@@ -123,17 +123,18 @@ v1.1 的验收只看"排期结果对不对"，导致演示像流程动画。v2.0
 | 前端状态 / 路由 | Pinia、Vue Router | 轻量、TS 友好 |
 | UI 组件 | Naive UI | 中文生态、表格与表单完善 |
 | 依赖画布 | Vue Flow + elkjs | 有向图层级布局成熟；elkjs 服务端与浏览器同源 |
-| 文档渲染 | PDF.js（PDF 与 PPTX 转出的 PDF 共用）；Vue 宿主候选 `@tato30/vue-pdf` | 用页面 overlay 定位证据。2.3.1 的依赖要求 Node ≥22.13，实际安装前须解决当前 22.12 下限 |
-| 图表渲染 | Vue Flow（只读模式）+ 服务端 SVG 导出 | 可交互、可导出到答辩 PPT |
-| 前端存储 | IndexedDB（仅缓存：最近课程、音频分片、渲染位图） | 缓存而非事实源 |
+| 文档渲染 | PDF.js（PDF 与 PPTX 转出的 PDF 共用）；Vue 宿主候选 `@tato30/vue-pdf` | 用 `#overlay` 与 `PageViewport` 定位证据（不以 `highlightText` 替代块框）。`2.3.1` 精确依赖 `pdfjs-dist@6.5.438`（要求 Node ≥22.13），低于项目当前 `>=22.12.0 <23.0.0` 下限且高于服务端现用 `pdfjs-dist@5.4.624`；采用前须先批准调高 Node 下限并统一核对前后端版本与 worker（默认自带或 `/minimal` 自配），否则选用兼容 22.12 的 PDF.js 版本 |
+| 图表渲染 | Vue Flow（只读模式）+ 服务端 SVG 导出 | 可交互、可导出到答辩 PPT；不接入 React 白板渲染器（见 §5.10） |
+| 前端存储 | IndexedDB（仅缓存：最近课程、音频分片、渲染位图） | 缓存而非事实源，不可充当 `job_events` 重放源 |
 | 后端运行时 | **Node.js 22 LTS** + TypeScript | 见 ADR-3 的论证 |
 | 后端框架 | Fastify + Zod + pino + `@fastify/rate-limit` | 轻量、Schema 校验、结构化日志 |
 | 数据库 | PostgreSQL 16 + Drizzle ORM | 图谱、任务、学习事件；JSONB 存结构化产物 |
 | 队列 | pg-boss（基于 Postgres） | 长任务持久化队列，免引入 Redis |
 | 对象存储 | S3 兼容（生产 Cloudflare R2，本地 SILO，保留 S3 API） | 原件、抽取图片、TTS 音频、SVG |
-| 文档解析 | `fflate` + `fast-xml-parser` 读取原生 OOXML，选用 pptxtojson 的形状计算思路；pdfjs-dist 处理 PDF 文本层 | 沿用可见页、原文与块身份，在 §5.3 单独适配组合坐标和表格 |
+| 文档解析 | `fflate` + `fast-xml-parser` 原生解析 OOXML；宿主 `apps/api` 用 `pdfjs-dist` 提取 PDF 文本层并注入 `packages/docparse` | 原生 OOXML 链路已独立实现可见页、形状/表格、备注、阅读顺序与归一化（未引入 `pptxtojson` 运行时依赖；OMML 分支保留作 PARSE-05 对照） |
+| OCR 降级（扫描 PDF，可选） | 注入 `PdfOcrAdapter`；本地首选试验 `docling-project/docling.rs`（`docling-serve`，MIT），`datalab-to/marker` 仅作对照 | 仅由私有 worker 调用，不在默认 Compose 启动下载权重；生产服务部署与模型权重许可另行审批（见 §5.2 与 [docs/upstream-reuse.md](docs/upstream-reuse.md)） |
 | 版式转换 | LibreOffice headless（独立容器） | PPTX → PDF，保真渲染 |
-| 语音合成 | `LLMClient` 旁的 `TTSClient` 适配层 | 主：Azure 神经语音（带 WordBoundary）；备：火山引擎 |
+| 语音合成 | `LLMClient` 旁的 `TTSClient` 适配层 | 主：Azure 神经语音（带 WordBoundary，参考上游 SDK `1.49.0`）；备：火山引擎 |
 | 视觉模型 | `vision` tier（Qwen-VL / 豆包视觉 / Gemini Flash 任一） | 图片图注、公式截图转 LaTeX |
 | Agent 编排 | 自研 `packages/agent`（确定性工作流 + LLM 步骤 + 状态机） | 见 ADR-4 |
 | 求解器（仅评估） | highs (WASM) | ILP 对照，保持单一语言栈 |
@@ -215,8 +216,12 @@ examgraph/
 ├─ docker/
 │  ├─ Dockerfile.api          # node:22-alpine + 字体
 │  └─ Dockerfile.libreoffice  # soffice headless
-├─ data/presets/<courseId>/   # 开放授权预置课：manifest / graph / lecture / quiz / slides.pdf
-├─ docs/                      # 本文件、标注规范、实验方案、隐私政策
+├─ data/
+│  ├─ fixtures/pptx/          # 合成 PPTX 夹具 + 8 门开放授权真实样本与 manifest
+│  └─ presets/<courseId>/     # 开放授权预置课：manifest / graph / lecture / quiz / slides.pdf
+├─ scripts/                   # 边界/严格模式检查、Schema 导出、DB 运维与解析指标脚本
+├─ qa_reports/                # 独立子代理验收报告与汇总索引
+├─ docs/                      # 交接手册、开源选型、标注规范、实验方案、隐私政策
 └─ .github/workflows/
 ```
 
@@ -285,7 +290,7 @@ export interface Evidence { docId: string; page: number; blocks: string[] }
 2. 有备注的页在 DocPage.blocks 中保留一个 kind=role='note' 的块，专用 order=-1。
    备注按 docId/page/blockId 回查，排除出正文阅读与朗读；仅参与阅读的块从 0 连续编号。
 3. 其余块按 y 中心分桶（桶高 = 页高 / 12），桶间按 y 升序
-4. 桶内按 x 升序；若两块的 y 重叠超过 60% 且 x 区间不重叠，视为同一视觉行，合并为同一桶
+4. 桶内按 x 升序（y 中心仅用于 x 并列时兜底）；若两块的 y 重叠超过 60% 且 x 区间不重叠，视为同一视觉行，按并查集合并为同一组：组内按 x 升序，组间按组内首个块位置排序（合并组可跨原桶号）
 5. 分组形状（grpSp）递归展开后再参与排序，避免整块被当成一个单元
 ```
 
@@ -498,7 +503,7 @@ export interface LearningEvent {
 | --- | --- | --- | --- |
 | users | id | email, created_at, deleted_at | 软删除，24 h 后硬清 |
 | courses | id | user_id, name, license, status, created_at | status: parsing / ready / failed |
-| documents | id | course_id, kind, filename, sha256, pages, storage_key, parse_status | kind: pdf / pptx |
+| documents | id | course_id, kind, filename, sha256, pages, storage_key, parse_status | kind: pdf / pptx（D2-5 新增的 `image` 迁移随 API-01 扩展） |
 | doc_pages | `[doc_id, page]` | layout jsonb | DocPage，含 blocks |
 | nodes | id | course_id, chapter_id, title, node_type, difficulty, minutes, weight jsonb, evidence jsonb, terms jsonb | |
 | edges | id | course_id, source, target, type, confidence, why, evidence jsonb, origin | |
@@ -606,7 +611,7 @@ interface Plan {
 
 1. 合成有效图：对 CourseGraph 应用 UserEdits。
 2. 约束边选择：只有 `hard` 与（promote 模式下）`soft` 参与约束；置信度 < 0.5 且未确认的边不参与，仅作虚线提示。`related` 永不参与。
-3. 无环校验（Kahn）。用户新增 / 反向 / 改类型先试算，成环则拒绝并返回环路径。
+3. 无环校验（Kahn）。用户新增 / 反向 / 改类型遵循「改动预览（草稿）→ 确认 → 基线版本冲突检查」（参考 LearnGraph 编辑工作流，见 [docs/upstream-reuse.md](docs/upstream-reuse.md)），试算成环则拒绝并返回环路径；不引入上游“未满足先修标阻塞 / 超期排期”模型，排期仍严格按 §4.4–§4.5 执行。
 4. 传递约简仅用于画布展示；闭包计算用完整约束边。
 5. 结果按（节点集合、约束边集合、参数）哈希缓存。
 
@@ -830,7 +835,7 @@ export interface Step<I, O> {
                         LibreOffice → PDF → pdf.js 渲染 ◀────┘（仅 PPTX，供前端渲染）
 ```
 
-有文本层的 PDF 由宿主 `pdfjs-dist` adapter 读取 fragment，docparse 合并文本行为 DocBlock；`pdfjs-dist` 不进入可移植包。扫描页由注入的 OCR adapter 处理；D2 的首选试验是本地 Docling Rust 服务，Marker 作独立对照。评估时记录原页号、坐标原点、单位、页面尺寸和实际识别出的块。按源页转换到 §3.2 的左上原点坐标，保留无原生文本层的状态。服务超时或无法提供可信坐标时沿用 §6.7 的整页定位。生产 OCR 服务和模型权重的部署待后续排定，课程原件的外发边界见 §8.2。
+有文本层的 PDF 由宿主 `pdfjs-dist` adapter 读取 fragment，docparse 合并文本行为 DocBlock；`pdfjs-dist` 不进入可移植包。扫描页由注入的 `PdfOcrAdapter` 处理（上传可显式标记扫描件，未标记但零文本行时仍自动兜底）。本地 OCR 首选试验 `docling-project/docling.rs`（`docling-serve`，`/v1/convert/file`），仅由私有 worker 调用，优先传待识别页或受控服务端副本并保留原文档页号；PDF 左下原点 pt 与 PPTX 左上 EMU 属不同坐标系，须按每条 provenance 自身的原点及对应页尺寸转换到 §3.2 左上归一化坐标，跨页元素分别绑定到各来源页；不在默认 Compose 启动时下载权重，具体模型与许可按上游固定清单单独核验。`datalab-to/marker` 仅作扫描 PDF / 表格 / 公式的独立对照（其 PDF 页索引从 0 起、块框左上原点）；**禁止用于 PPTX**（其先转 HTML 再转临时 PDF，无法证明原幻灯片位置），且其模型采用修改版 OpenRAIL-M（含营收/融资与竞争限制），生产采用须按使用主体与权重逐项审查。服务超时或无法提供可信坐标时沿用 §6.7 的整页定位，课程原件外发边界见 §8.2。
 
 **原生文本 PDF 的行数对照（PARSE-01 AC1）**：以 `pdftotext` 提取的非空文本行作为独立基线。每份 PDF 单独判定，偏差为 `abs(整份实际文本块数 - 整份基线行数) / 整份基线行数`，整份基线行数须非零、偏差须严格小于 5%。逐页记录基线行数、实际块数和偏差，并抽检行定位，用于查找差异；5% 不作为单页门槛。扫描件单独验证 OCR 降级，不纳入此项统计。
 
@@ -843,7 +848,7 @@ export interface Step<I, O> {
 
 ### 5.3 PPTX 解析（`packages/docparse/src/pptx/`）
 
-**复用范围**。PARSE-02 已提供可见页、源部件路径和原始尺寸。后续形状遍历在这条路径上复用经过夹具验证的组合坐标、单元格网格计算。`pptxtojson@3.0.2` 能返回元素 ID、尺寸、表格和备注，实测也会返回隐藏页，并在缺少子坐标的组合上中断整份解析。保留源 XML 的页块身份、正文与备注，按 §3.2 生成阅读顺序；只在局部引入通过对照的计算。选型记录含可复验的输入和结果。[上游实测记录](docs/upstream-reuse.md)
+**复用范围**。PARSE-02/03/04/06/07 已在 `packages/docparse` 原生 OOXML 路径上独立实现并验收通过（含可见页序、组合仿射变换、表格网格、备注原文与阅读顺序），未引入 `pptxtojson` 运行时依赖，也未抄录上游代码。`pptxtojson@3.0.2` 的本地对照证据（含隐藏页、缺失 `chOff/chExt` 与 OMML 分支分析）归档于[上游实测记录](docs/upstream-reuse.md)，供后续维护与 PARSE-05 公式对照参考。
 
 **解包与遍历**
 
@@ -854,7 +859,7 @@ export interface Step<I, O> {
    **不是**按 rels 文件里 Relationship 条目的出现顺序，也不是按文件名字典序（否则页序会乱，
    这是最常见的坑：slide10.xml 会排在 slide2.xml 前面；真实课件里 rels 条目顺序与演示顺序往往完全无关）
 4. 对每张 slide：
-   a. 跳过 show="0"（隐藏页）
+   a. 跳过 show="0"（隐藏页不产出 DocPage；DocPage.page 按可见页序 1..N 编号，PARSE-08 另维护“可见页 → 渲染 PDF 页号”映射，映射不入 DocPage）
    b. 遍历 p:spTree 的子元素：
       p:sp        → 文本形状：a:p / a:r / a:t 取 run 文本；a:pPr 取段落属性
       p:graphicFrame → a:graphic/a:graphicData：
@@ -866,13 +871,13 @@ export interface Step<I, O> {
       mc:AlternateContent → 优先 Choice（含 m:oMath 公式），fallback 是图片
    c. 形状坐标：a:xfrm/a:off(x,y) 与 a:ext(cx,cy)，EMU → 归一化 (x/cxPage, y/cyPage)
    d. 备注页：slideN.xml.rels 里 type 含 "notesSlide" → 读 a:t，合并为 role='note' 的单个 block，
-      **保留在本页 blocks 中，order=-1，排除出正文阅读顺序**，但作为讲义的强证据（老师口述重点往往只在备注里——这是 PPTX 相对 PDF 的最大红利）
+      **保留在本页 blocks 中，order=-1、省略 bbox，排除出正文阅读顺序**，但作为讲义的强证据（老师口述重点往往只在备注里——这是 PPTX 相对 PDF 的最大红利）
 5. role 推断：<p:ph type="title|ctrTitle"> → title；字号为页内最大且面积 > 8% → title；
    notesSlide → note；其余 body
 6. 阅读顺序按 §3.2 的规则推断
 ```
 
-**公式处理**：`m:oMath` 里的 `m:t` 拼起来是线性文本（如 `E=mc2`），直接展示会丢结构。做法：抽出线性文本后交给 `vision` tier 还原 LaTeX，并同时生成口语读法写入 `speech`（TTS 用）。**这是唯一允许模型"改写"原文的地方**，因为它作用在一个结构化的数学片段上，且结果不回写原文。
+**公式处理**：`m:oMath` 里的 `m:t` 拼起来是线性文本（如 `E=mc2`），直接展示会丢结构。做法：抽出线性文本后交给 `vision` tier 还原 LaTeX，并同时生成口语读法写入 `speech`（TTS 用）。**这是唯一允许模型"改写"原文的地方**，因为它作用在一个结构化的数学片段上，且结果不回写原文。`pptxtojson` 的 OMML 转 LaTeX 分支仅作离线对照参考，不替代线性原文保留、vision 读法与超时回退链路（见 [docs/upstream-reuse.md](docs/upstream-reuse.md)）。
 
 **图片与 VLM 触发条件**（成本控制的关键）：
 
@@ -933,6 +938,9 @@ VLM 返回 `{ caption, keyTerms[], type, latex? }`，写入 block 的 `caption /
 - **结构化约束**：所有抽取与生成阶段 JSON Schema / Structured Output，温度 0.1（出题 0.3，讲义 0.4）。
 - **证据防幻觉**：Prompt 只允许输出 `{ page, blocks }`，禁止模型自由改写原文摘录；展示文本始终由 `DocPage` 按 block 拼出。
 - **自动修复**：Zod 校验失败时把错误拼入修复提示重试（最多 2 次），仍失败走该阶段降级策略。
+- **流式解析与中文提示参考**（[docs/upstream-reuse.md](docs/upstream-reuse.md)）：
+  - 流式增量抽取可借鉴 KnowGraph `partialJson.js`，在 worker 内仅提取已闭合的白名单字段，须正确处理跨分片 UTF-8 与同字段重复更新；最终产物仍须全量通过 Zod 校验后才落库发布。
+  - S3/S5/S8 的中文提示词与后处理分工可参考 DeepTutor（提示词结合章节覆盖、引用与概念图，代码负责去环、排序与补覆盖），所有证据仍按 ExamGraph 的 `docId/page/blocks` 校验，不引入上游后端、PDF 工具链、素材或权重。
 
 ### 5.6 确定性校验与剪环（S5）
 
@@ -963,7 +971,7 @@ VLM 返回 `{ caption, keyTerms[], type, latex? }`，写入 block 的 `caption /
 第 3 轮（可选，仅预置课程）：人工抽检
 ```
 
-**降级**：模型不可用或超预算时，用原页块拼一个"原文大纲"作为降级讲义（`status = 'degraded'`），至少保证学习页不是空白。**这条是 I10 不变量的实现前提**——不能因为讲义生成失败就让用户卡住。
+**降级**：模型不可用或超预算时，用原页块拼一个"原文大纲"作为降级讲义（`status = 'degraded'`），至少保证学习页不是空白。**这条是 I10 不变量的实现前提**——不能因为讲义生成失败就让用户卡住。分阶段组织可参考 OpenMAIC 的“大纲 → 讲解 → 动作”思路（[docs/upstream-reuse.md](docs/upstream-reuse.md)），但仅允许通过校验的内容成为 `Lecture`，不接入其课堂编辑器、数据库、按设备保存的游标或 Node 文件读取入口。
 
 **成本**：单节点输入约 1500 token、输出约 900 token；60 节点约 15 万 token。
 
@@ -991,7 +999,7 @@ export interface TTSClient {
 }
 ```
 
-**时间单位**。provider 回调先在 `packages/media` 内换算。Azure 的音频偏移及词时长使用 100 ns ticks，除以 10,000 得到毫秒；`textOffset` 与 `wordLength` 定位口播文本。每片的时间从片首算，拼接时加上之前各片的实际音频时长。Vue 只消费 `AudioAsset.segments`，用 `currentTime × 1000` 对齐，倍速和跳句共用同一时间轴。[Azure 词边界事件](https://github.com/microsoft/cognitive-services-speech-sdk-js/blob/06763b75b14cea010a99e2ee1807961a0c4668da/src/sdk/SpeechSynthesisWordBoundaryEventArgs.ts)
+**时间单位与对齐边界**。provider 回调先在 `packages/media` 内换算。Azure 适配可参考 `speakAI` 的官方 SDK（上游锁定 `1.49.0`）`wordBoundary` 订阅、SSML 构造与分片合并，但须注意上游 `ticks / 10,000,000` 得到秒，本项目使用 `ticks / 10,000` 得到毫秒；`textOffset` 与 `wordLength` 定位口播文本。**不得复用上游基于空白和 ASCII 词元的英文词对齐**——中文须按口播稿句 ID、`textOffset` 与标点聚合成 `AudioAsset.segments`，**缺词边界时严禁伪造精确时间轴**。每片时间从片首算，拼接时加上之前各片的实际音频时长。Vue 只消费 `AudioAsset.segments`，用 `currentTime × 1000` 对齐，倍速（走 `playbackRate`，不进 SSML）和跳句共用同一时间轴。Azure 与火山服务条款须按 §8.2 单独核查。[Azure 词边界事件](https://github.com/microsoft/cognitive-services-speech-sdk-js/blob/06763b75b14cea010a99e2ee1807961a0c4668da/src/sdk/SpeechSynthesisWordBoundaryEventArgs.ts) · [开源选型](docs/upstream-reuse.md)
 
 **流程**
 
@@ -1002,9 +1010,10 @@ export interface TTSClient {
    - 插入引导语："这一节我们讲 CIDR 与子网划分。先说结论：……"
    - 段间插 400 ms 停顿（SSML <break time="400ms"/>）
    - 段首不加"第一点/第二点"之类的序号词，避免听感机械
+   - 借鉴 open-notebook 分阶段持久化：讲义、口播稿与音频独立保存，TTS 合成失败仍可取回已生成文本
 2. 分片：按句切成 ≤ 200 字的片，p-limit(3) 并行合成
 3. 拼接：mp3 帧顺序拼接；时间轴按片偏移累加
-4. 句级对齐：WordBoundary 按标点聚合到句，写入 segments[]
+4. 句级对齐：WordBoundary 按句 ID、textOffset 与中文标点聚合到句，写入 segments[]（缺词边界不伪造时间）
 5. 落库：audio_assets(hash) + 对象存储 audio/<hash>.mp3
 6. 通知：SSE 推 asset_ready
 ```
@@ -1040,7 +1049,7 @@ export interface LLMResponse<T> {
 | `verify` | S9 双通道独立解题 | **必须与出题不同模型或不同温度、且不给答案提示** |
 | `vision` | S1 图片图注、公式转 LaTeX | 支持多图输入 |
 
-**降级链与并发**：每 tier 主备 2 个模型（`primary → fallback`）；单任务 `p-limit(4)`；429/5xx 指数退避（1s / 2s / 4s）；主模型连续失败 2 次切备。
+**降级链与并发**：每 tier 主备 2 个模型（`primary → fallback`）；单任务 `p-limit(4)`；429/5xx 指数退避（1s / 2s / 4s）；主模型连续失败 2 次切备。按任务选择 provider 的工厂组织可参考 `open-notebook`（[docs/upstream-reuse.md](docs/upstream-reuse.md)），并发、切备、预算与校验仍由 `LLMClient` 统一掌控。
 
 ### 5.10 图表生成（S11）
 
@@ -1069,7 +1078,7 @@ C4 一致性：图里出现的术语必须在该节点 terms 或讲义中出现�
 再失败 → status = 'degraded'，降级为"分步列表 + 对比表"（纯文本，仍可读）
 ```
 
-**课堂白板参考**。OpenMAIC 可从动作序列推导板书状态。S11 借鉴分步组织讲解的方式，输出仍为可回查、可独立校验的 `DiagramSpec`。生成中的绘制指令只作内部中间结果；Vue 学习页展示通过 C1–C4 的图或降级文本。
+**课堂白板参考**。OpenMAIC 可从动作序列推导板书状态（`fold.ts`）。S11 借鉴分步组织讲解与动作折叠的思路，输出仍为可回查、可独立校验的 `DiagramSpec`；生成中的绘制指令只作内部中间结果，Vue 学习页展示通过 C1–C4 的图或降级文本。不接入 OpenMAIC 的 React `SlideCanvas`、编辑器、数据库或按设备播放游标；`@openmaic/geometry` 因传递依赖 `svg-pathdata@8.0.0` 要求 Node ≥22.16，仅在几何需求、正确性与 Node 版本升级均获批后才考虑包级引入（见 [docs/upstream-reuse.md](docs/upstream-reuse.md)）。
 
 **布局**：服务端用 elkjs（`layered`，方向 `RIGHT`，间距随节点数自适应）算出坐标写回 `spec.layout`，前端只做渲染与悬浮。同一份坐标也用于服务端导出 SVG（答辩 PPT 与导出用）。
 
@@ -1178,7 +1187,7 @@ export interface QuizItem {
 ```
 
 - 整段讲义作为**字幕**滚动展示，当前句按 `segments[].startMs/endMs` 高亮，`timeupdate` 每 250 ms 比对一次（对齐误差 < 300 ms）。
-- 点任意一句跳到该时间点；暂停后点击某句 = 从该句重播。
+- 点任意一句跳到该时间点；暂停后点击某句 = 从该句重播；**暂停状态下拖动进度条也须立即更新当前高亮句**（不沿用上游将倍速写入 SSML 的做法）。
 - 倍速用 `playbackRate`，不重新合成（不改变音色）。
 - 无音频时（`audio = 'none'`）显示"语音未生成，[开始生成]（占用 320 字配额）"。
 - **无障碍**：全键盘可操作，`aria-live` 播报当前句切换。
@@ -1198,8 +1207,8 @@ export interface QuizItem {
 
 ### 6.7 证据抽屉（沿用 v1.1 + PPTX 适配）
 
-- **PDF 与 PPTX 统一**：服务端把 PPTX 转为 PDF，由 Vue 中的 PDF.js 页面和透明 SVG 层共同显示。抽屉按 `docId/page/blocks` 查回同一页的归一化 bbox，映射到该页的 CSS 显示尺寸。缩放与旋转后按同一 viewport 更新覆盖层，设备像素比只用于位图清晰度。重复文本、同页多个框按块 ID 各自定位。
-- 使用候选 `@tato30/vue-pdf` 时，以 `loaded` 提供的 `PageViewport` 和 `#overlay` 为接入点。`highlightText` 适用于文本查找，证据框一律以有 bbox 的 `blocks` 为依据。缺少 bbox 的备注只呈现原文和页归属。使用与库匹配的 PDF.js worker，两者一同验证缩放和设备像素比。
+- **PDF 与 PPTX 统一**：服务端把 PPTX 转为 PDF，由 API 签发 **5 分钟签名 URL** 给前端 PDF.js 直读（D2-4，存储凭据不出服务端；扫描页另取服务端位图），由 Vue 中的 PDF.js 页面和透明 SVG 层共同显示。抽屉按 `docId/page/blocks` 查回同一页的归一化 bbox（PPTX 页号经 PARSE-08 的“可见页 → 渲染 PDF 页号”映射转换，D2-6），映射到该页的 CSS 显示尺寸。缩放与旋转后按同一 viewport 更新覆盖层，设备像素比只用于位图清晰度。重复文本、同页多个框按块 ID 各自定位。
+- 使用候选 `@tato30/vue-pdf` 时，以 `loaded` 提供的 `PageViewport` 和 `#overlay` 为接入点。`highlightText` 适用于文本查找，证据框一律以有 bbox 的 `blocks` 为依据。缺少 bbox 的备注只呈现原文和页归属。使用与库匹配的 PDF.js worker（默认入口自带或 `/minimal` 自配同版本 worker），与服务端文本层现用 `pdfjs-dist` 版本及 Node 下限统一核对，并共同验证缩放与设备像素比（见 [docs/upstream-reuse.md](docs/upstream-reuse.md)）。
 - `layoutMismatch === true`：不画框，改为"整页渲染 + 右侧块文本列表"，点列表项滚动到对应页并闪烁该段。
 - `hasTextLayer === false`（扫描件）：提示"该页无文本层，已为你定位到整页"。
 - 三个 Tab：课件原页 / 关联真题与考情 / 因果解释与调参（可调 `minutes`、`weight`、`p`）。
@@ -1277,7 +1286,7 @@ id: 60
 data: {"courseId":"c_1","stats":{…},"cost":{"tokens":412000,"chars":88000}}
 ```
 
-**断线续跑**：前端每收到 `checkpoint` 就缓存 `jobId + lastEventId`；重连带 `Last-Event-ID`。模型流中尚未闭合的 JSON 只用于工作进程内解析。每个可发布事件须先完成结构校验和所属课程检查，写入 `job_events` 后按该 job 的递增 `seq` 发给订阅者。重连时重新鉴权，只重放该游标之后已提交的事件；15 秒注释心跳不占业务序号。S5 的依赖校验和编辑拒环仍分别按 §5.6、§4.3 执行。
+**断线续跑**：前端每收到 `checkpoint` 就缓存 `jobId + lastEventId`；重连带 `Last-Event-ID`。模型流中尚未闭合的 JSON 只用于工作进程内解析（须处理跨分片 UTF-8 与同字段重复更新）。每个可发布事件须先完成结构校验和所属课程检查，写入 `job_events` 后按该 job 的递增 `seq` 发给订阅者。**浏览器 IndexedDB 仅作本地缓存，不能充当 `job_events` 重放源**（见 [docs/upstream-reuse.md](docs/upstream-reuse.md)）。重连时重新鉴权，拒绝跨账号访问，只重放该游标之后已提交的事件；15 秒注释心跳不占业务序号。S5 的依赖校验和编辑拒环仍分别按 §5.6、§4.3 执行。
 
 ### 7.3 错误码、限流与配额
 
@@ -1433,7 +1442,7 @@ Cloudflare Pages / Vercel ── 前端静态资源
 ```
 
 - **SSE 必须关掉代理 buffering**：Nginx 配 `proxy_buffering off; proxy_read_timeout 300s;`，否则进度条会"蹦字"。
-- **LibreOffice 隔离**：单独容器 + 单并发锁 + 90 s 超时 + 内存上限 2 GB，防止畸形 pptx 拖垮主进程。
+- **LibreOffice 隔离**：单独容器 + 单并发锁 + 90 s 超时 + 内存上限 2 GB，防止畸形 pptx 拖垮主进程。若后续批准启用本地 OCR 容器（如 `docling-serve`），同样部署于内部网络、仅 worker 可访问，且不在默认 Compose 启动时下载模型权重。
 - **密钥**：模型 Key、TTS Key、数据库连接全部环境变量注入，不入库不入仓。
 - **冷启动**：api 容器保持 min 1 实例；比赛演示当天预热。
 

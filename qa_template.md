@@ -9,6 +9,7 @@
 ## 第一部分 · 派工单（父 Agent 填写并发送给子 Agent）
 
 > Agent 先提出本轮 feature 的数量、ID 和依赖顺序，由负责人审核。获批的 feature 全部实现后，父 Agent 才把整批交给未参与实现的全新子 Agent。整批使用同一份候选代码，全量检查执行一次，每个 feature 单独判 AC、留证、写报告。
+> 父 Agent 填写派工单时**不得**透露实现思路或期望结论，以免污染验收方独立性；验收方的目标是让问题暴露，不是让报告好看。
 
 ```markdown
 # 验收派工单
@@ -214,7 +215,7 @@ cd H:/ExamGraph && pnpm --filter @examgraph/docparse test -- pptx-order
 |------|------|
 | 代码有缺陷、输出不符预期 | FAIL |
 | 测试存在但断言与 AC 不对应 | FAIL |
-| 依赖服务未启动、密钥缺失、网络不通，且已尝试按 README 排除 | BLOCKED |
+| 依赖服务未启动、密钥缺失、网络不通，且已尝试按 `docs/handoff.md` §二排除 | BLOCKED |
 | 缺少前置实现或产物，导致 `check` 无法执行 | BLOCKED（点名前置 feature 和缺少的产物）。同批前置实现已就绪时，按依赖顺序继续验收。 |
 | 需要人工凭据的 AC（双人标注独立性等）凭据缺失，或声明人就是开发 Agent | FAIL（不是 BLOCKED，见 §3.5） |
 | 验收方自己不确定 | FAIL，并在「规格疑问」写清不确定点 |

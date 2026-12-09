@@ -30,9 +30,9 @@
 ## 说明
 
 - DB-01 是第一个走完「子代理独立验收」流程的 feature（`AGENTS.md` §3.5）。
-- INFRA-01 / INFRA-02 / SCHEMA-01 的结论来自开发 Agent 自查，按 `AGENTS.md` §3.5「已交付 feature 的补救」需重新独立验收。
+- `INFRA-01` / `INFRA-02` 的结论来自开发 Agent 自查，仍待按 `AGENTS.md` §3.5 补派独立子代理验收；`SCHEMA-01` 原 round 1 为开发自评，已于 2026-12-09 由独立子代理完成 round 2 复验并全项 PASS（见 `qa_reports/SCHEMA-01-round2.md`）。
 - DB-01 round 1 的规格疑问见 `qa_reports/DB-01-round1.md` §八；其中 `Plan.sprint` 已由负责人裁决（保持 `string[]`），
-  分区滚动创建、`check:strict --negative` 接入 `verify` 属遗留待排期。
+  分区滚动创建、`check:strict --negative` 接入 `verify` 两项遗留均已于 2026-12-08（`52c71c8`）落地。
 - TRACK-01 round 1 按当时的 4 条 AC 判定（AC1 FAIL / AC2 PASS / AC3 PASS / AC4 FAIL）。round 1 之后负责人裁决
   把原 AC4 拆成 AC4（标注规范完备，机器可判）+ AC5（κ ≥ 0.70，需独立凭据），并新增 `qa_template.md` §3.5
   「需要人工凭据的 AC」的判定口径；**round 2 起按 5 条 AC 判定**。
@@ -42,7 +42,7 @@
 - PARSE-02 round 1（`qa_reports/PARSE-02-round1.md`）AC1–AC3 全 PASS，验收方指出「rels 文件顺序」这一错误实现
   在原夹具下不会被挡住（合成夹具的 rels 与 `sldIdLst` 同序）。补 2 条 rels 乱序守卫测试后，round 2
   （`qa_reports/PARSE-02-round2.md`）在同一批 AC 上全量复验仍全 PASS。
-- PARSE-02 两轮共同提出、**待负责人裁决**的规格疑问：`examgraph.md` §5.3 第 3 步与 `feature_list.json` 的 PARSE-02 summary
+- PARSE-02 两轮共同提出、并已于 round 2 后按负责人裁决修订的规格疑问（见下条）：`examgraph.md` §5.3 第 3 步与 `feature_list.json` 的 PARSE-02 summary
   字面写「按 `ppt/_rels/presentation.xml.rels` 的顺序取 slideN」，但实测 144 页真实课件的 rels 文件顺序与 `sldIdLst`
   在 144/144 个位置都不同，按字面实现会整体打乱页序、违反 AC1。实现取 `sldIdLst` + rels 的 rId→Target 映射。
   非阻塞遗留：`p:sld/@show` 只认 `"0"` 不认 `"false"`（规格字面只写 `show="0"`）；`isHiddenSlide` 整页解析，
@@ -54,7 +54,8 @@
 - PARSE-03 AC1 的真值口径：独立 OOXML 枚举草稿（`scripts/parse03-truth.ts`）+ 负责人抽检确认
   （`data/fixtures/pptx/parse03-truth.json`、`parse03-truth-review.md`）。round 1 的 FAIL 仅因指标用例
   超时抖动，AC 实质指标在 round 1/2 均为 208 页、1478 单元、P/R=1.0000。
-- 负责人裁决：关系图的结构化表达**不并入本批**，另立“页级图注”feature（整页渲染后交 VLM 生成页级关系描述）；
+- 负责人裁决：关系图的结构化表达**不并入本批**，另立“页级图注”feature（整页渲染后交 VLM 生成页级关系描述，提案暂记于 `docs/handoff.md` §十一 PARSE-12）；
   PARSE-03/04 仍只交付文本/表格/图片块与备注。
+- PARSE-06 round 2（`qa_reports/PARSE-06-round2.md`）与 PARSE-07 round 2（`qa_reports/PARSE-07-round2.md`）均于 2026-12-10 通过独立子代理全项 PASS 并归档；两项非阻塞规格/分工口径（桶内 x 升序 + 并查集视觉行合并；`CourseGraph.docs[].layoutMismatch` 写入归属 PARSE-08）已同步写入 `examgraph.md` 与 `docs/handoff.md`。
 
 
