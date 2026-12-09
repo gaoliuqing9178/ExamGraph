@@ -78,6 +78,7 @@ describe('AC3：JSON Schema 与 Zod 一致', () => {
   it('D1 备注顺序约束被导出为 DocBlock / DocPage 的 anyOf', () => {
     interface Branch {
       properties?: Record<string, { const?: unknown; enum?: unknown[]; minimum?: number }>;
+      required?: string[];
     }
     interface UnionSchema {
       anyOf?: Branch[];
@@ -88,6 +89,7 @@ describe('AC3：JSON Schema 与 Zod 一致', () => {
       expect(noteBranch, `${where} 应有 note 分支`).toBeDefined();
       expect(noteBranch?.properties?.['role']?.['const']).toBe('note');
       expect(noteBranch?.properties?.['order']?.['const']).toBe(-1);
+      expect(noteBranch?.required).not.toContain('bbox');
 
       const contentBranch = schema.anyOf?.find(
         (b) => b.properties?.['kind']?.['enum'] !== undefined,
@@ -95,6 +97,7 @@ describe('AC3：JSON Schema 与 Zod 一致', () => {
       expect(contentBranch, `${where} 应有正文分支`).toBeDefined();
       expect(contentBranch?.properties?.['order']?.['minimum']).toBe(0);
       expect(contentBranch?.properties?.['role']?.['enum']).toEqual(['title', 'body']);
+      expect(contentBranch?.required).not.toContain('bbox');
     }
 
     const docBlock = JSON.parse(

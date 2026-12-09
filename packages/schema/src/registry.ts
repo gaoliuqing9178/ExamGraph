@@ -17,7 +17,13 @@ import {
   ScopeSignalSchema,
 } from './course.js';
 import { DiagramEdgeSchema, DiagramNodeSchema, DiagramSpecSchema } from './diagram.js';
-import { BBoxSchema, DocBlockSchema, DocPageSchema, EvidenceSchema } from './doc.js';
+import {
+  BBoxSchema,
+  DocBlockSchema,
+  DocDiagnosticSchema,
+  DocPageSchema,
+  EvidenceSchema,
+} from './doc.js';
 import { LectureSchema, LectureSectionSchema } from './lecture.js';
 import {
   ConfusionFactorsSchema,
@@ -59,7 +65,12 @@ export const schemaRegistry: readonly SchemaEntry[] = [
     schema: DocBlockSchema,
     description: '课件块：文本/表格/图片/公式/图表/备注',
   },
-  { name: 'DocPage', schema: DocPageSchema, description: '课件页：含块列表与页面尺寸' },
+  {
+    name: 'DocDiagnostic',
+    schema: DocDiagnosticSchema,
+    description: '课件页级解析、OCR 与渲染诊断',
+  },
+  { name: 'DocPage', schema: DocPageSchema, description: '课件页：含块列表、页面尺寸与可选诊断' },
   { name: 'Evidence', schema: EvidenceSchema, description: '证据：页 + 块引用' },
   // §3.3
   { name: 'Chapter', schema: ChapterSchema, description: '章节' },

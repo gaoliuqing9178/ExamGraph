@@ -6,9 +6,24 @@
  */
 import { z } from 'zod';
 
-/** 课件类型 */
-export const DocKindSchema = z.enum(['pdf', 'pptx']);
+/** 课件类型；image 为独立图片上传形成的单页文档。 */
+export const DocKindSchema = z.enum(['pdf', 'pptx', 'image']);
 export type DocKind = z.infer<typeof DocKindSchema>;
+
+/** 逐页解析/渲染诊断码（D2-3）。 */
+export const DocDiagnosticCodeSchema = z.enum([
+  'partial',
+  'ocr_degraded',
+  'render_failed',
+  'ratio_mismatch',
+]);
+export type DocDiagnosticCode = z.infer<typeof DocDiagnosticCodeSchema>;
+
+export const DocDiagnosticSchema = z.object({
+  code: DocDiagnosticCodeSchema,
+  message: z.string().optional(),
+});
+export type DocDiagnostic = z.infer<typeof DocDiagnosticSchema>;
 
 /**
  * 归一化坐标，原点左上，取值 0~1。
@@ -42,7 +57,8 @@ const docBlockBase = {
   id: z.string().min(1),
   /** 文本内容；image 先为空，由 VLM 回填 caption */
   text: z.string(),
-  bbox: BBoxSchema,
+  /** 备注等没有可绘制位置的块可省略；缺失时消费方不得画框。 */
+  bbox: BBoxSchema.optional(),
   /** 归一化到页高的比例，用于标题识别 */
   fontSize: z.number().optional(),
   /** 仅 image：VLM 生成的一句话图注 */
@@ -88,6 +104,8 @@ export const DocPageSchema = z.object({
   height: z.number().positive(),
   hasTextLayer: z.boolean(),
   blocks: z.array(DocBlockSchema),
+  /** 逐页解析、OCR 与渲染状态；旧数据可省略。 */
+  diagnostics: z.array(DocDiagnosticSchema).optional(),
 });
 export type DocPage = z.infer<typeof DocPageSchema>;
 

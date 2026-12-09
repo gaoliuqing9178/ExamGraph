@@ -15,6 +15,7 @@ import * as fx from '../__fixtures__/samples.js';
 const SAMPLES: Record<string, unknown> = {
   BBox: fx.bbox,
   DocBlock: fx.docBlock,
+  DocDiagnostic: { code: 'partial' },
   DocPage: fx.docPage,
   Evidence: fx.evidence,
   Chapter: fx.chapter,
@@ -120,6 +121,28 @@ describe('AC1 正向：关键契约字段', () => {
   it('DiagramNode.label 长度不在 schema 层限制（已裁决，交给 §5.10 校验器）', () => {
     const long = 'x'.repeat(40);
     expect(S.DiagramNodeSchema.safeParse({ ...fx.diagramNode, label: long }).success).toBe(true);
+  });
+
+  it('D2 DocKind 支持独立图片，DocPage 诊断与 bbox 缺失向后兼容', () => {
+    expect(S.DocKindSchema.parse('image')).toBe('image');
+    expect(S.CourseGraphSchema.parse({
+      ...fx.courseGraph,
+      docs: fx.courseGraph.docs.map((doc) => ({ ...doc, kind: 'image' })),
+    }).docs[0]?.kind).toBe('image');
+    expect(S.DocPageSchema.safeParse({ ...fx.docPage, kind: 'image' }).success).toBe(true);
+    expect(
+      S.DocPageSchema.safeParse({
+        ...fx.docPage,
+        diagnostics: [
+          { code: 'partial' },
+          { code: 'ocr_degraded', message: 'OCR fallback used' },
+          { code: 'render_failed' },
+          { code: 'ratio_mismatch' },
+        ],
+      }).success,
+    ).toBe(true);
+    expect(S.DocPageSchema.parse(fx.docPage)).not.toHaveProperty('diagnostics');
+    expect(S.DocBlockSchema.safeParse({ ...fx.docBlock, bbox: undefined }).success).toBe(true);
   });
 
   it('LearnMode 覆盖 §3.3 的 5 种学习方式', () => {

@@ -45,7 +45,8 @@
           "kind": {
             "enum": [
               "pdf",
-              "pptx"
+              "pptx",
+              "image"
             ],
             "type": "string"
           },

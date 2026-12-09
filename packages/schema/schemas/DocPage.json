@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "课件页：含块列表与页面尺寸",
+  "description": "课件页：含块列表、页面尺寸与可选诊断",
   "properties": {
     "blocks": {
       "items": {
@@ -74,7 +74,6 @@
             "required": [
               "id",
               "text",
-              "bbox",
               "kind",
               "role",
               "order"
@@ -159,13 +158,36 @@
             "required": [
               "id",
               "text",
-              "bbox",
               "kind",
               "order"
             ],
             "type": "object"
           }
         ]
+      },
+      "type": "array"
+    },
+    "diagnostics": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "partial",
+              "ocr_degraded",
+              "render_failed",
+              "ratio_mismatch"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
       },
       "type": "array"
     },
@@ -183,7 +205,8 @@
     "kind": {
       "enum": [
         "pdf",
-        "pptx"
+        "pptx",
+        "image"
       ],
       "type": "string"
     },
