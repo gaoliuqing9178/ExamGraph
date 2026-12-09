@@ -50,10 +50,10 @@ describe('PARSE-03 AC1 —— 文本形状与基础坐标', () => {
     const block = pages[0]?.blocks.find((b) => b.id === 'sp2');
     const title = shapes.title(2, '标题');
 
-    expect(block?.bbox.x0).toBeCloseTo(title.x / SLIDE_W_EMU, 7);
-    expect(block?.bbox.y0).toBeCloseTo(title.y / SLIDE_H_EMU, 7);
-    expect(block?.bbox.x1).toBeCloseTo((title.x + title.cx) / SLIDE_W_EMU, 7);
-    expect(block?.bbox.y1).toBeCloseTo((title.y + title.cy) / SLIDE_H_EMU, 7);
+    expect(block?.bbox?.x0).toBeCloseTo(title.x / SLIDE_W_EMU, 7);
+    expect(block?.bbox?.y0).toBeCloseTo(title.y / SLIDE_H_EMU, 7);
+    expect(block?.bbox?.x1).toBeCloseTo((title.x + title.cx) / SLIDE_W_EMU, 7);
+    expect(block?.bbox?.y1).toBeCloseTo((title.y + title.cy) / SLIDE_H_EMU, 7);
   });
 
   it('占位符没有自带 xfrm 时继承版式几何', () => {
@@ -62,10 +62,10 @@ describe('PARSE-03 AC1 —— 文本形状与基础坐标', () => {
     const block = pages[0]?.blocks.find((b) => b.id === 'sp2');
 
     // 合成版式的 title 占位符：838200, 365125, 10515600 × 1325563
-    expect(block?.bbox.x0).toBeCloseTo(838200 / SLIDE_W_EMU, 7);
-    expect(block?.bbox.y0).toBeCloseTo(365125 / SLIDE_H_EMU, 7);
-    expect(block?.bbox.x1).toBeCloseTo((838200 + 10515600) / SLIDE_W_EMU, 7);
-    expect(block?.bbox.y1).toBeCloseTo((365125 + 1325563) / SLIDE_H_EMU, 7);
+    expect(block?.bbox?.x0).toBeCloseTo(838200 / SLIDE_W_EMU, 7);
+    expect(block?.bbox?.y0).toBeCloseTo(365125 / SLIDE_H_EMU, 7);
+    expect(block?.bbox?.x1).toBeCloseTo((838200 + 10515600) / SLIDE_W_EMU, 7);
+    expect(block?.bbox?.y1).toBeCloseTo((365125 + 1325563) / SLIDE_H_EMU, 7);
   });
 });
 
@@ -92,12 +92,12 @@ describe('PARSE-03 AC2 —— 组合形状子坐标', () => {
     const b = blocks.find((b) => b.id === 'sp7');
 
     // 上游真值：A 页内 (120,130)，尺寸 (60,30)；B 页内 (200,70)
-    expect(a?.bbox.x0).toBeCloseTo((120 * PT) / SLIDE_W_EMU, 6);
-    expect(a?.bbox.y0).toBeCloseTo((130 * PT) / SLIDE_H_EMU, 6);
-    expect(a?.bbox.x1).toBeCloseTo((180 * PT) / SLIDE_W_EMU, 6);
-    expect(a?.bbox.y1).toBeCloseTo((160 * PT) / SLIDE_H_EMU, 6);
-    expect(b?.bbox.x0).toBeCloseTo((200 * PT) / SLIDE_W_EMU, 6);
-    expect(b?.bbox.y0).toBeCloseTo((70 * PT) / SLIDE_H_EMU, 6);
+    expect(a?.bbox?.x0).toBeCloseTo((120 * PT) / SLIDE_W_EMU, 6);
+    expect(a?.bbox?.y0).toBeCloseTo((130 * PT) / SLIDE_H_EMU, 6);
+    expect(a?.bbox?.x1).toBeCloseTo((180 * PT) / SLIDE_W_EMU, 6);
+    expect(a?.bbox?.y1).toBeCloseTo((160 * PT) / SLIDE_H_EMU, 6);
+    expect(b?.bbox?.x0).toBeCloseTo((200 * PT) / SLIDE_W_EMU, 6);
+    expect(b?.bbox?.y0).toBeCloseTo((70 * PT) / SLIDE_H_EMU, 6);
   });
 
   it('嵌套组合逐层叠加变换', () => {
@@ -128,10 +128,10 @@ describe('PARSE-03 AC2 —— 组合形状子坐标', () => {
     ]);
     const block = parse(spec).pages[0]?.blocks.find((b) => b.id === 'sp7');
 
-    expect(block?.bbox.x0).toBeCloseTo(1200 / SLIDE_W_EMU, 7);
-    expect(block?.bbox.y0).toBeCloseTo(2200 / SLIDE_H_EMU, 7);
-    expect(block?.bbox.x1).toBeCloseTo(1600 / SLIDE_W_EMU, 7);
-    expect(block?.bbox.y1).toBeCloseTo(2600 / SLIDE_H_EMU, 7);
+    expect(block?.bbox?.x0).toBeCloseTo(1200 / SLIDE_W_EMU, 7);
+    expect(block?.bbox?.y0).toBeCloseTo(2200 / SLIDE_H_EMU, 7);
+    expect(block?.bbox?.x1).toBeCloseTo(1600 / SLIDE_W_EMU, 7);
+    expect(block?.bbox?.y1).toBeCloseTo(2600 / SLIDE_H_EMU, 7);
   });
 
   it('旋转 90° 的 bbox 按外接矩形计算', () => {
@@ -140,10 +140,10 @@ describe('PARSE-03 AC2 —— 组合形状子坐标', () => {
     ]);
     const block = parse(spec).pages[0]?.blocks.find((b) => b.id === 'sp8');
 
-    expect(block?.bbox.x0).toBeCloseTo(1500000 / SLIDE_W_EMU, 6);
-    expect(block?.bbox.x1).toBeCloseTo(2500000 / SLIDE_W_EMU, 6);
-    expect(block?.bbox.y0).toBeCloseTo(500000 / SLIDE_H_EMU, 6);
-    expect(block?.bbox.y1).toBeCloseTo(2500000 / SLIDE_H_EMU, 6);
+    expect(block?.bbox?.x0).toBeCloseTo(1500000 / SLIDE_W_EMU, 6);
+    expect(block?.bbox?.x1).toBeCloseTo(2500000 / SLIDE_W_EMU, 6);
+    expect(block?.bbox?.y0).toBeCloseTo(500000 / SLIDE_H_EMU, 6);
+    expect(block?.bbox?.y1).toBeCloseTo(2500000 / SLIDE_H_EMU, 6);
   });
 
   it('组合缺少 chOff/chExt 时保留子块并记 warning，不中断整页', () => {
@@ -186,8 +186,12 @@ describe('PARSE-03 AC3 —— 表格单元格', () => {
     expect(a).toBeDefined();
     expect(b).toBeDefined();
     if (a !== undefined && b !== undefined) {
-      expect(a.bbox.x1).toBeCloseTo(b.bbox.x0, 7);
-      expect(a.bbox.y0).toBeCloseTo(b.bbox.y0, 7);
+      expect(a.bbox).toBeDefined();
+      expect(b.bbox).toBeDefined();
+      if (a.bbox !== undefined && b.bbox !== undefined) {
+        expect(a.bbox.x1).toBeCloseTo(b.bbox.x0, 7);
+        expect(a.bbox.y0).toBeCloseTo(b.bbox.y0, 7);
+      }
     }
   });
 });
@@ -275,6 +279,7 @@ describe('PARSE-04 AC1 —— 备注收录与归属', () => {
       const note = page.blocks.find((b) => b.kind === 'note');
       expect(note?.text).toBe(expected[i]);
       expect(note?.role).toBe('note');
+      expect(note).not.toHaveProperty('bbox');
       expect(note?.order).toBe(-1);
     });
   });

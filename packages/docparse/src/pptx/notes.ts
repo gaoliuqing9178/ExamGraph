@@ -82,13 +82,12 @@ export function readSlideNotes(
 
   if (lines.length === 0) return { warnings };
 
-  // D2 尚未裁决“备注无正文位置”的占位表示：这里用零几何，消费方不得据此高亮。
+  // D2-1：备注没有可绘制位置；省略 bbox，消费方不得据此高亮。
   const block: DocBlock = {
     id: `note!sp${noteId ?? '?'}`,
     kind: 'note',
     role: 'note',
     text: lines.join('\n'),
-    bbox: { x0: 0, y0: 0, x1: 0, y1: 0 },
     order: -1,
   };
 
