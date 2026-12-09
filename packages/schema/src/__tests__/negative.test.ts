@@ -218,6 +218,55 @@ describe('AC2：其他 schema 的非法输入与错误路径', () => {
   });
 });
 
+describe('D1：备注块的 kind/role/order 组合', () => {
+  const noteBlock = {
+    id: 'note!sp2',
+    kind: 'note',
+    role: 'note',
+    text: '这一页的口述重点',
+    bbox: fx.bbox,
+    order: -1,
+  };
+
+  it('合法的备注块通过 DocBlock 与 DocPage', () => {
+    expect(S.DocBlockSchema.safeParse(noteBlock).success).toBe(true);
+    expect(
+      S.DocPageSchema.safeParse({ ...fx.docPage, blocks: [fx.docBlock, noteBlock] }).success,
+    ).toBe(true);
+  });
+
+  it('kind / role 只标一个 note 被拒', () => {
+    expect(S.DocBlockSchema.safeParse({ ...noteBlock, role: 'body' }).success).toBe(false);
+    expect(S.DocBlockSchema.safeParse({ ...noteBlock, kind: 'text' }).success).toBe(false);
+    expect(
+      S.DocBlockSchema.safeParse({ ...noteBlock, kind: 'text', role: 'note', order: 0 }).success,
+    ).toBe(false);
+  });
+
+  it('正文块用 order=-1 被拒', () => {
+    expect(S.DocBlockSchema.safeParse({ ...fx.docBlock, order: -1 }).success).toBe(false);
+    expect(
+      S.DocPageSchema.safeParse({
+        ...fx.docPage,
+        blocks: [{ ...fx.docBlock, order: -1 }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('备注块用非负 order 被拒', () => {
+    expect(S.DocBlockSchema.safeParse({ ...noteBlock, order: 0 }).success).toBe(false);
+    expect(
+      S.DocPageSchema.safeParse({ ...fx.docPage, blocks: [noteBlock, { ...noteBlock, order: 3 }] })
+        .success,
+    ).toBe(false);
+  });
+
+  it('任何块用 order=-2 被拒', () => {
+    expect(S.DocBlockSchema.safeParse({ ...noteBlock, order: -2 }).success).toBe(false);
+    expect(S.DocBlockSchema.safeParse({ ...fx.docBlock, order: -2 }).success).toBe(false);
+  });
+});
+
 describe('QuizItem 题型交叉约束', () => {
   it('single_choice 缺 options 被拒，路径为 options', () => {
     const rest = omit(fx.quizItem, 'options');

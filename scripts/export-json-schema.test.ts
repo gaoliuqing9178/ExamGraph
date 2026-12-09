@@ -75,6 +75,41 @@ describe('AC3：JSON Schema 与 Zod 一致', () => {
     expect(params.required).toHaveLength(13);
   });
 
+  it('D1 备注顺序约束被导出为 DocBlock / DocPage 的 anyOf', () => {
+    interface Branch {
+      properties?: Record<string, { const?: unknown; enum?: unknown[]; minimum?: number }>;
+    }
+    interface UnionSchema {
+      anyOf?: Branch[];
+    }
+
+    function assertNoteUnion(schema: UnionSchema, where: string): void {
+      const noteBranch = schema.anyOf?.find((b) => b.properties?.['kind']?.['const'] === 'note');
+      expect(noteBranch, `${where} 应有 note 分支`).toBeDefined();
+      expect(noteBranch?.properties?.['role']?.['const']).toBe('note');
+      expect(noteBranch?.properties?.['order']?.['const']).toBe(-1);
+
+      const contentBranch = schema.anyOf?.find(
+        (b) => b.properties?.['kind']?.['enum'] !== undefined,
+      );
+      expect(contentBranch, `${where} 应有正文分支`).toBeDefined();
+      expect(contentBranch?.properties?.['order']?.['minimum']).toBe(0);
+      expect(contentBranch?.properties?.['role']?.['enum']).toEqual(['title', 'body']);
+    }
+
+    const docBlock = JSON.parse(
+      readFileSync(join(SCHEMAS_DIR, 'DocBlock.json'), 'utf8'),
+    ) as UnionSchema;
+    assertNoteUnion(docBlock, 'DocBlock');
+
+    const docPage = JSON.parse(readFileSync(join(SCHEMAS_DIR, 'DocPage.json'), 'utf8')) as {
+      properties?: Record<string, { items?: UnionSchema }>;
+    };
+    const inline = docPage.properties?.['blocks']?.items;
+    expect(inline, 'DocPage.blocks 应内联块 schema').toBeDefined();
+    if (inline !== undefined) assertNoteUnion(inline, 'DocPage.blocks');
+  });
+
   it('每个 JSON Schema 都带 title 与 description（供 LLM Structured Output 自解释）', () => {
     const names = ['Evidence', 'CourseGraph', 'Lecture', 'DiagramSpec', 'Plan', 'QuizItem'];
     for (const name of names) {

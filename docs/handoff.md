@@ -214,7 +214,7 @@ qa_reports/          验收报告
 
 | 问题 | 开发与验收采用的口径 | 依据 |
 |---|---|---|
-| D1 · PARSE-04 AC2 备注顺序，负责人已确认 | 单个备注块留在 `DocPage.blocks`，`kind` 和 `role` 同为 `note`，专用 `order=-1`。正文从 0 连续编号，朗读过滤备注，证据可按页和块 ID 找回原文。当前 Zod 第 48 行和导出仍为 `minimum: 0`，实现在这里仍会失败。PARSE-04 必须同时更新 Zod 与所有引用它的导出，分别验证合法备注、正文误用 -1、备注误用非负数、任意块用 -2。旧数据有非负备注时须在读取边界规范化。 | [§3.2、§5.3](../examgraph.md#32-课件抽象docpage-与-docblock) · [Zod](../packages/schema/src/doc.ts) · [导出](../packages/schema/schemas/DocBlock.json) |
+| D1 · PARSE-04 AC2 备注顺序，负责人已确认 | 单个备注块留在 `DocPage.blocks`，`kind` 和 `role` 同为 `note`，专用 `order=-1`。正文从 0 连续编号，朗读过滤备注，证据可按页和块 ID 找回原文。**已实现**：Zod 改为备注/正文两分支 union，`DocBlock.json` 与 `DocPage.json` 内联块导出为 `anyOf`（备注 `order.const=-1`，正文 `minimum:0`）。旧数据有非负备注时须在读取边界规范化。备注没有正文位置，bbox 暂用零几何占位（待 D2 裁决），消费方不得据此高亮。 | [§3.2、§5.3](../examgraph.md#32-课件抽象docpage-与-docblock) · [Zod](../packages/schema/src/doc.ts) · [导出](../packages/schema/schemas/DocBlock.json) |
 | PARSE-04 AC3 备注进入抽取 | T2 在 docparse 用确定性函数拼接正文、备注、页号与块 ID。以 `notes-heavy` 源数据验证保真，单独检查无备注页。T6 的 AGENT-03 运行**实际 S3 入口**，在 LLMClient 边界捕获 `request.user`，对比删除备注前后。这样能发现解析侧正确但调用方忘记传备注的回归。跨包新增公开导出仍走 §6。 | [§5.4](../examgraph.md#54-全阶段表s1s12) · [夹具真值](../packages/docparse/src/testing/fixtures.ts) |
 | PARSE-03 AC4 空页 | 可见空页保留原页位置，`blocks: []`。有 `p:pic` 的纯图页应有真实 `image` 块，即使图注失败仍可引用。唯一性只在页内检查。PARSE-06 按 y 分桶、桶内 x，连续 order 只检查可阅读块。 | [empty-slide 与 mixed-shapes](../packages/docparse/src/testing/fixtures.ts) |
 | 专项样本与跨格式集成 | 当前 4 份 PPTX、4 份 PDF。扫描 PDF 取 `ocrDegradationSample`（数据结构），线代 PDF 无法验证 OMML。生理学有 6 个已标注纯图页，PARSE-10 需要补授权独立图例至至少 10 幅。按原格式分列真值，补充或转换的样本标清来源；8 门矩阵仍逐课实跑。200 张 PPTX 上分别验精确率、召回率 ≥98%，块总数相近不足以证明原文抽对。 | [样本与偏差](../data/fixtures/pptx/manifest.json) · [§9.2–9.4](../examgraph.md#92-离线核心指标) |
@@ -225,6 +225,7 @@ qa_reports/          验收报告
 - **D3 的答前投影（API-01、WEB-05/09）**。`GET /courses/:id/quiz` 保留现有路径和 `usage/chapter`，返回的每项省略 `answerKey`、`explanation`、`numericTolerance`，前端可按 `nodeId` 筛选。后者包含显式及默认容差，防止通过默认公式还原答案绝对值。完整题留在服务端，提交 `{itemId, answer}` 后由 `/grade` 返回判分与解析。[§7.1](../examgraph.md#71-接口清单)
 - **D3 的数值容差（ENGINE-09、AGENT-08、TRACK-02）**。显式绝对容差优先。缺省时在入库前填 `max(0.01, |标准答案| × 0.01)`，随后运行现有强化校验。标准答案为 0 时取 0.01，为 −200 时取 2；比较包含等号。[§5.11](../examgraph.md#511-题库分级与双通道校验s9) · [现有题型校验](../packages/schema/src/quiz.ts)
 
+- **页级关系图注（后续 feature，本批不实现）**。负责人已决定：关系图不扩 `DocBlock` 的边字段，也不在本批用 `p:cxnSp` 抽边；另立 feature，将含大量连接线/组合的页面渲染成整页图后交 VLM 生成页级关系描述。PARSE-03/04 仍只交付文本/表格/图片块与备注。
 - **PPTX 抽取准确率（PARSE-03）**。在 200 张真实可见幻灯片上分别验精确率、召回率，两项均 ≥98%。每份课件另验计数偏差 <10%，人工计数为零的对照要求实际也为零。
 - **解析失败页率（PARSE-11、TRACK-03）**。每个应处理的可见源页计一次。partial 单列，能交付该页有效内容则可用，无法交付才进入失败分子。正常空白页按成功计，CI 与可行性矩阵用同一分母。[§9.4](../examgraph.md#94-多课程可行性矩阵大部分课程能不能用)
 

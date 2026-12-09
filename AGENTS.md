@@ -268,10 +268,10 @@ docker compose ps         # 应看到 3 个 healthy
 
 | 范围                                    | 条数 |
 | --------------------------------------- | ---- |
-| packages/schema                         | 72   |
+| packages/schema                         | 77   |
 | packages/db（38 静态契约 + 6 集成）     | 44   |
-| packages/docparse                       | 51（PARSE-02 归档基线） |
-| 根 scripts/（含 AC3 变异测试）          | 20   |
+| packages/docparse                       | 75（含 PARSE-03/04） |
+| 根 scripts/（含 AC3 变异测试与真实样本指标） | 49   |
 | apps/api                                | 4    |
 | apps/web                                | 1    |
 | packages/{engine,agent,media,eval} 占位 | 各 1 |
@@ -289,6 +289,8 @@ docker compose ps         # 应看到 3 个 healthy
 字节数一致、≤5 MB、OCR 降级样本唯一。**改动样本或 manifest 时必须同步**。
 
 **测试要能容忍真实样本目录为空 —— 缺样本时 skip 而非 fail。** 合成夹具继续用于确定性单测。
+
+PARSE-03 的真实样本对照真值在 `data/fixtures/pptx/parse03-truth.json`（`pnpm parse03:truth` 重新生成），守卫是 `scripts/parse03-metrics.test.ts`。真值由独立 OOXML 枚举草稿 + 负责人复核产生，只统计非空文本形状与表格单元格，不含备注与图片。
 
 ## 13. 常见陷阱速查
 
@@ -308,6 +310,8 @@ docker compose ps         # 应看到 3 个 healthy
 | DB-01 §3.8 的 16 张表 Drizzle 迁移  | ✅ done（子代理 round 1 全 PASS） |
 | TRACK-01 8 门样本 + 授权 + 标注规范 | ✅ done（子代理 round 2 全 PASS） |
 | PARSE-02 PPTX 解包与页序还原 | ✅ done（子代理 round 2 全 PASS，`f6716ff`） |
+| PARSE-03 可见页形状块与坐标 | ✅ done（子代理 round 2 全 PASS，208 页 P/R=1.0000） |
+| PARSE-04 备注收录与抽取输入 | ✅ done（子代理 round 2 全 PASS） |
 
 ### DB-01 已交付
 

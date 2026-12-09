@@ -13,6 +13,10 @@
 | TRACK-01 | 2 | 2026-12-08 / T1 | PASS | — | — | 已归档；可进下一个 feature |
 | PARSE-02 | 1 | 2026-12-08 / T2 | PASS | — | — | 验收方指出守卫缺口（rels 顺序与 sldIdLst 同序时挡不住错误实现）→ 补 2 条 rels 乱序守卫后开 round 2 |
 | PARSE-02 | 2 | 2026-12-08 / T2 | PASS | — | — | 已归档；规格 §5.3 第 3 步措辞待负责人裁决（见下） |
+| PARSE-03 | 1 | 2026-12-09 / T2 | FAIL | AC1 | 指标用例超过 Vitest 默认 5 s，`pnpm verify` 红；合成夹具未随 builder 重建 | 指标用例加 60 s 超时、重建夹具、备注期望改为从夹具源码派生、真值缺失由 skip 改为 fail 后开 round 2 |
+| PARSE-03 | 2 | 2026-12-09 / T2 | PASS | — | — | 已归档；指标用例连续 3 次 5.8–5.9 s 通过，208 页 1478 单元 P/R=1.0000 |
+| PARSE-04 | 1 | 2026-12-09 / T2 | FAIL（自身 AC 全过；同基线 `pnpm verify` 未通过） | — | 同基线 PARSE-03 AC1 超时导致 `pnpm verify` 红 | 随 PARSE-03 修复后开 round 2 |
+| PARSE-04 | 2 | 2026-12-09 / T2 | PASS | — | — | 已归档 |
 
 ## 说明
 
@@ -38,5 +42,10 @@
   `feature_list.json` 的 PARSE-02 summary/tasks（按负责人裁决），以及 `src/pptx/order.ts` 与
   `src/__tests__/pptx-order.test.ts` 各一处文件头注释；无行为变更。修订后 `pnpm verify` 退出码 0、
   docparse 51 条测试通过、包边界 0 违规。提交基线以 round 2 的验收结论为准。
+- PARSE-03 AC1 的真值口径：独立 OOXML 枚举草稿（`scripts/parse03-truth.ts`）+ 负责人抽检确认
+  （`data/fixtures/pptx/parse03-truth.json`、`parse03-truth-review.md`）。round 1 的 FAIL 仅因指标用例
+  超时抖动，AC 实质指标在 round 1/2 均为 208 页、1478 单元、P/R=1.0000。
+- 负责人裁决：关系图的结构化表达**不并入本批**，另立“页级图注”feature（整页渲染后交 VLM 生成页级关系描述）；
+  PARSE-03/04 仍只交付文本/表格/图片块与备注。
 
 
