@@ -74,7 +74,7 @@ git commit -m "PARSE-03: pptx 形状遍历（文本/表格/组合/图片）"
   - `BLOCKED`：先解阻塞，再开新一轮，不得跳过。
   - **同一 AC 连续 3 轮 FAIL**：升级处理，重审该 AC 可达性或拆分 feature。
   - `PASS`：只增不改归档到 `qa_reports/` 并追加 `qa_reports/INDEX.md`；本批全过才可提交。
-- **历史补救**：`INFRA-01`、`INFRA-02` 仍缺独立验收报告，待补派子代理验收（`SCHEMA-01` 已于 round 2 完成独立验收并 PASS，详见 [`qa_reports/INDEX.md`](qa_reports/INDEX.md)）。
+- **历史补救**：`INFRA-01`、`INFRA-02` 已于 2026-12-10 补派 round 1（前者三条 AC 均 PASS 但当时主仓 lint 被仓内 worktree 阻断、判 BLOCKED；后者 Docker daemon 不可用、判 BLOCKED），待开 round 2 复验（`SCHEMA-01` 已于 round 2 完成独立验收并 PASS，详见 [`qa_reports/INDEX.md`](qa_reports/INDEX.md)）。
 
 ## 4. 提交前必跑
 
@@ -115,7 +115,7 @@ pnpm schema:export && pnpm schema:check
 
 ## 7. 当前进度速览（2026-12-10）
 
-- **已完成**：**11 / 69**（`feature_list.json` 中 9 项 `done`：`SCHEMA-01`、`DB-01`、`TRACK-01`、`PARSE-01/02/03/04/06/07`；2 项 `review`：`INFRA-01`、`INFRA-02` 待补独立验收；58 项 `todo`）。
+- **已完成**：**12 / 69**（`feature_list.json` 中 10 项 `done`：`SCHEMA-01`、`DB-01`、`TRACK-01`、`PARSE-01/02/03/04/06/07`、`ENGINE-01`；2 项 `review`：`INFRA-01`、`INFRA-02` 待 round 2 复验；57 项 `todo`）。
 - **设计同步**：`docs/upstream-reuse.md` 的 10 项开源选型边界与 D1/D2/PARSE-06/07 裁决已同步至 `examgraph.md` 与 `feature_list.json`。
-- **下一步候选**：T2 尾项 `PARSE-05`，T3 剩余 `PARSE-08` / `PARSE-10`（完成后解阻 `PARSE-09` / `PARSE-11`），或并行启动 `ENGINE-01`；并安排 `INFRA-01` / `INFRA-02` 补验。
-- **实时详情**：逐项状态、commit、312 条测试分布、目录结构与遗留清单统一查 [`docs/handoff.md`](docs/handoff.md)、[`feature_list.json`](feature_list.json) 与 [`qa_reports/INDEX.md`](qa_reports/INDEX.md)。
+- **下一步候选**：T4 `ENGINE-02`（已解阻）、T2 尾项 `PARSE-05`，T3 剩余 `PARSE-08` / `PARSE-10`（完成后解阻 `PARSE-09` / `PARSE-11`）；并安排 `INFRA-01` / `INFRA-02` round 2 复验。
+- **实时详情**：逐项状态、commit、344 条测试分布、目录结构与遗留清单统一查 [`docs/handoff.md`](docs/handoff.md)、[`feature_list.json`](feature_list.json) 与 [`qa_reports/INDEX.md`](qa_reports/INDEX.md)。
