@@ -29,11 +29,13 @@
 | ENGINE-01 | 1 | 2026-12-10 / T4 | PASS（附 1 条非阻断 task 疑问） | — | task 6 的「确认 / 基线版本冲突检查」无函数级产物 | 负责人裁决归属 API-01/WEB-11，已改 `feature_list.json` 措辞；代码 commit `d2ea2b9` 已合入 dev |
 | INFRA-01 | 1 | 2026-12-10 / T1 | BLOCKED（3 条 AC 均 PASS） | — | 主仓 `pnpm lint` 被仓内其他 agent 的 `.worktrees/` 阻断（218 个 TSConfigRootDirs 错误） | `eslint.config.js` 增加 `**/.worktrees/**` 忽略后主仓 `pnpm verify` 退出码 0，待开 round 2 复验归档 |
 | INFRA-02 | 1 | 2026-12-10 / T1 | BLOCKED | AC1,AC2,AC3 | Docker daemon 不可达（npipe 不存在） | 启动 Docker Desktop 后开 round 2；另需处理「两份样本 SHA256 相同」与 `verify:s3` 离线假阳性 |
+| INFRA-01 | 2 | 2026-12-10 / T1 | PASS | — | — | 已归档；round 1 的 `.worktrees` lint 阻断已由 `a065333` 的 eslint 忽略解除，`pnpm verify` 原命令六阶段全绿 |
+| INFRA-02 | 2 | 2026-12-10 / T1 | PASS | — | — | 已归档；AC2 改用 `cjk-fonts.pptx` + `mixed-shapes.pptx` 两份不同样本（`1541180`），文本层/墨迹/重复行分别成立 |
 
 ## 说明
 
 - DB-01 是第一个走完「子代理独立验收」流程的 feature（`AGENTS.md` §3.5）。
-- `INFRA-01` / `INFRA-02` 的结论来自开发 Agent 自查，仍待按 `AGENTS.md` §3.5 补派独立子代理验收；`SCHEMA-01` 原 round 1 为开发自评，已于 2026-12-09 由独立子代理完成 round 2 复验并全项 PASS（见 `qa_reports/SCHEMA-01-round2.md`）。
+- `INFRA-01` / `INFRA-02` 的结论最初来自开发 Agent 自查；2026-12-10 补派独立子代理，round 1 均 BLOCKED（lint 被仓内 worktree 阻断 / Docker daemon 不可用），round 2 两项全项 PASS 并归档（`qa_reports/INFRA-01-round2.md`、`INFRA-02-round2.md`）。`SCHEMA-01` 原 round 1 为开发自评，已于 2026-12-09 由独立子代理完成 round 2 复验并全项 PASS（见 `qa_reports/SCHEMA-01-round2.md`）。
 - DB-01 round 1 的规格疑问见 `qa_reports/DB-01-round1.md` §八；其中 `Plan.sprint` 已由负责人裁决（保持 `string[]`），
   分区滚动创建、`check:strict --negative` 接入 `verify` 两项遗留均已于 2026-12-08（`52c71c8`）落地。
 - TRACK-01 round 1 按当时的 4 条 AC 判定（AC1 FAIL / AC2 PASS / AC3 PASS / AC4 FAIL）。round 1 之后负责人裁决

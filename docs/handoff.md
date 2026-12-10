@@ -8,12 +8,12 @@
 
 ## 一、当前状态
 
-截至 **2026-12-10**（HEAD `d2ea2b9`），全量 69 个 feature 已交付 **12 项**（`feature_list.json` 中 10 项 `done`、2 项 `review`、57 项 `todo`）：
+截至 **2026-12-10**（HEAD `1541180`），全量 69 个 feature 已交付 **12 项**（`feature_list.json` 中 12 项 `done`、0 项 `review`、57 项 `todo`）：
 
 | feature | day | 状态 | commit |
 |---|---|---|---|
-| INFRA-01 | T1 | 🟡 review（已实现并开发自查，独立验收待补） | `2991a97` + `28fffb9` |
-| INFRA-02 | T1 | 🟡 review（已实现并开发自查，独立验收待补） | `0ebb49e` |
+| INFRA-01 | T1 | ✅ done（子代理 round 2 全 PASS，八工作区 + strict/边界机器检查） | `2991a97` + `28fffb9` + `a065333` |
+| INFRA-02 | T1 | ✅ done（子代理 round 2 全 PASS，三服务 healthy + 两份不同样本字形验收） | `0ebb49e` + `1541180` |
 | SCHEMA-01 | T1 | ✅ done（子代理 round 2 全 PASS，32 个 schema） | `738719f` + `7f9786e` |
 | DB-01 | T1 | ✅ done（子代理 round 1 全 PASS + 滚动分区维护） | `982d301` + `52c71c8` |
 | TRACK-01 | T1 | ✅ done（子代理 round 2 全 PASS，κ = 0.8980） | `d9f4521` + `52c71c8` |
@@ -25,7 +25,7 @@
 | PARSE-07 | T3 | ✅ done（子代理 round 2 全 PASS，1709 块全在 `[0,1]`） | `5e6e698` + `a412e3d` |
 | ENGINE-01 | T4 | ✅ done（子代理 round 1 全 PASS；task 6 归属 API-01/WEB-11） | `d2ea2b9` |
 
-- **验收与补救**：已完成 feature 的验收报告在 `qa_reports/`（索引见 [`qa_reports/INDEX.md`](../qa_reports/INDEX.md)）。`SCHEMA-01` 已于 2026-12-09 完成独立子代理 round 2 复验并全项 PASS（`qa_reports/SCHEMA-01-round2.md`）。`INFRA-01` / `INFRA-02` 已于 2026-12-10 补派 round 1：前者三条 AC 均 PASS，但主仓 lint 被其他 agent 的仓内 worktree 阻断，按模板判 BLOCKED（已在 `eslint.config.js` 忽略 `**/.worktrees/**`，主仓 `pnpm verify` 已恢复 0）；后者因 Docker daemon 不可达判 BLOCKED。两者待开 round 2 复验归档。TRACK-01 round 2 之后在 `52c71c8` 更换了两门样本，现行 manifest 为 4 PPTX / 4 PDF。D2 的 PARSE-01/04 按负责人特批归档（独立实测通过，但 PARSE-01 round 3 报告草稿证据不完整、PARSE-04 round 4 报告未落盘，历史轮次保留在索引）。
+- **验收与补救**：已完成 feature 的验收报告在 `qa_reports/`（索引见 [`qa_reports/INDEX.md`](../qa_reports/INDEX.md)）。`SCHEMA-01` 已于 2026-12-09 完成独立子代理 round 2 复验并全项 PASS（`qa_reports/SCHEMA-01-round2.md`）。`INFRA-01` / `INFRA-02` 已于 2026-12-10 补派独立子代理：round 1 均 BLOCKED（前者主仓 lint 被其他 agent 的仓内 worktree 阻断，已由 `eslint.config.js` 忽略 `**/.worktrees/**` 解除；后者 Docker daemon 不可达），round 2 两项全项 PASS 并归档（`qa_reports/INFRA-01-round2.md`、`INFRA-02-round2.md`）。TRACK-01 round 2 之后在 `52c71c8` 更换了两门样本，现行 manifest 为 4 PPTX / 4 PDF。D2 的 PARSE-01/04 按负责人特批归档（独立实测通过，但 PARSE-01 round 3 报告草稿证据不完整、PARSE-04 round 4 报告未落盘，历史轮次保留在索引）。
 - **下一批未阻塞候选**（按 `day` 与 `dependsOn`）：
   - T2 尾项：`PARSE-05`（OMML 公式提取与 vision 注入）
   - T3 剩余：`PARSE-08`（LibreOffice 渲染 + 失配写回 + D2-6 页号映射）、`PARSE-10`（图片 VLM 图注）；两项完成后解阻 `PARSE-09`（降级）与 T4 `PARSE-11`（8 门解析回归矩阵）
