@@ -46,6 +46,28 @@ export type { EmuBox, PageEmuSize } from './pptx/normalize.js';
 export { LAYOUT_MISMATCH_THRESHOLD, measureLayoutMismatch } from './mismatch.js';
 export type { LayoutMismatchResult, PageSize } from './mismatch.js';
 
+// ---- PARSE-08 PPTX → PDF 渲染契约（纯函数侧） ----
+export {
+  RENDER_TIMEOUT_MS,
+  RenderChannelError,
+  markDocLayoutMismatch,
+  needsPptxRender,
+  pageBitmapKey,
+  renderPdfKey,
+  renderPptx,
+  resolveRenderPageMap,
+  toRenderedPage,
+} from './render.js';
+export type {
+  PptxRenderChannel,
+  PptxRenderOutput,
+  PptxRenderRequest,
+  PptxRenderResult,
+  RenderFailureCode,
+  RenderPageMap,
+  RenderPptxOptions,
+} from './render.js';
+
 // ---- PARSE-04 备注与抽取输入 ----
 export { readSlideNotes } from './pptx/notes.js';
 export type { SlideNotesResult } from './pptx/notes.js';

@@ -24,6 +24,7 @@
     "schema:export": "tsx scripts/export-json-schema.ts",
     "schema:check": "tsx scripts/export-json-schema.ts --check",
     "parse03:truth": "tsx scripts/parse03-truth.ts",
+    "parse08:render": "tsx scripts/parse08-render.ts",
     "db:generate": "pnpm --filter @examgraph/db generate",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:check": "tsx scripts/db-check.ts",

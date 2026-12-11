@@ -1,1 +1,5 @@
 deploy/cron.d/* text eol=lf
+# 容器内脚本必须保持 LF：Windows 检出（core.autocrlf=true）成 CRLF 时，
+# `#!/bin/sh\r` 解释器不存在，LibreOffice 容器健康检查会以
+# `exec /usr/local/bin/lo-healthcheck: no such file or directory` 失败（PARSE-08 round 1 F1）
+docker/*.sh text eol=lf

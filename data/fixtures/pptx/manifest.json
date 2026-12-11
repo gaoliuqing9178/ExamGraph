@@ -1,8 +1,59 @@
 {
   "feature": "TRACK-01",
-  "updatedAt": "2026-12-08",
+  "updatedAt": "2026-12-10",
   "description": "§9.4 的 8 门跨学科样本。pages 为页数。imageBlocks 统计幻灯片内的 <a:blip> 图片引用，PDF 按 pdfimages 计数。mediaFiles 统计 ppt/media 下的图片文件。notesPages 统计 ppt/notesSlides/notesSlideN.xml 条目。imageOnlyPages 如有记录，按演示顺序从 1 起，表示该页有图片且无可抽取的正文。",
   "ocrDegradationSample": "data-structures/exam-papers-p1-6.pdf",
+  "supplementalNote": "PARSE-08 AC1 的补充样本：samples 里只有 4 份 PPTX，另补 4 份独立授权的真实课件，使可转换 PPTX 达到 8 份。它们不属于 TRACK-01 的 8 门课矩阵，逐份授权与风险见各自 license.md。",
+  "supplementalPptx": [
+    {
+      "slug": "public-health-prevention-effectiveness",
+      "file": "public-health-prevention-effectiveness/introduction-to-prevention-effectiveness.pptx",
+      "licenseFile": "public-health-prevention-effectiveness/license.md",
+      "format": "pptx",
+      "bytes": 3654152,
+      "pages": 40,
+      "license": "Public Domain",
+      "source": "cdc-public-health-101",
+      "sourceUrl": "https://www.cdc.gov/training-publichealth101/php/training/introduction-to-prevention-effectiveness.html",
+      "author": "U.S. Centers for Disease Control and Prevention (CDC)"
+    },
+    {
+      "slug": "public-health-surveillance",
+      "file": "public-health-surveillance/introduction-to-surveillance.pptx",
+      "licenseFile": "public-health-surveillance/license.md",
+      "format": "pptx",
+      "bytes": 4163290,
+      "pages": 58,
+      "license": "Public Domain",
+      "source": "cdc-public-health-101",
+      "sourceUrl": "https://www.cdc.gov/training-publichealth101/php/training/introduction-to-public-health-surveillance.html",
+      "author": "U.S. Centers for Disease Control and Prevention (CDC)"
+    },
+    {
+      "slug": "web-applications",
+      "file": "web-applications/03-web-applications.pptx",
+      "licenseFile": "web-applications/license.md",
+      "format": "pptx",
+      "bytes": 1542877,
+      "pages": 26,
+      "license": "CC BY 4.0",
+      "source": "cuni-nswi142-web",
+      "sourceUrl": "https://teaching.mff.cuni.cz/nswi142-web/",
+      "author": "Petr Škoda (Charles University, MFF UK)"
+    },
+    {
+      "slug": "pacific-war-history",
+      "file": "pacific-war-history/Japanese-Occupation-of-Guam.pptx",
+      "licenseFile": "pacific-war-history/license.md",
+      "format": "pptx",
+      "bytes": 689443,
+      "pages": 20,
+      "license": "Public Domain",
+      "source": "nps-wapa-powerpoint-lectures",
+      "sourceUrl": "https://www.nps.gov/wapa/learn/education/powerpoint-lectures.htm",
+      "author": "U.S. National Park Service, War In The Pacific NHP"
+    }
+  ],
   "samples": [
     {
       "course": "计算机网络",
