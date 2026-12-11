@@ -23,6 +23,26 @@ export type {
   EffectiveGraphOptions,
 } from './effective-graph.js';
 
+// ---- ENGINE-08 掌握度更新规则 ----
+export {
+  HEARD_RATIO,
+  applyHardPrereqCap,
+  applyMasteryEvent,
+  displayMastery,
+  initializeFromQuiz,
+  interpolateUntested,
+  isHeard,
+  quizPosterior,
+} from './mastery.js';
+export type {
+  MasteryContext,
+  MasteryEvent,
+  MasterySignals,
+  MasterySnapshot,
+  MasteryUpdateResult,
+  QuizInitInput,
+} from './mastery.js';
+
 // ---- ENGINE-09 确定性判分 ----
 export {
   defaultNumericTolerance,
