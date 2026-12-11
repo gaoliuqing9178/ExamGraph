@@ -16,7 +16,15 @@ import { strToU8, zipSync } from 'fflate';
 export const SLIDE_W_EMU = 12192000;
 export const SLIDE_H_EMU = 6858000;
 
-export type ShapeKind = 'text' | 'table' | 'image' | 'group' | 'chart' | 'diagram';
+export type ShapeKind =
+  | 'text'
+  | 'table'
+  | 'image'
+  | 'group'
+  | 'chart'
+  | 'diagram'
+  /** mc:AlternateContent：Choice（含 m:oMath 公式）+ 可选 Fallback 图片（PARSE-05） */
+  | 'alternate';
 
 export interface ShapeSpec {
   /** 形状 id（写入 <p:cNvPr id>），同一页内唯一 */
@@ -49,6 +57,16 @@ export interface ShapeSpec {
   chart?: { categories: string[]; series: string[] };
   /** 文本形状故意不写 a:xfrm（真实课件里占位符继承版式几何） */
   noXfrm?: boolean;
+  /** alternate：mc:Choice 内的 oMath 列表，每个元素是一个 oMath 的 m:t run 序列 */
+  choiceMath?: string[][];
+  /** alternate：直接给 oMath 的原始 XML（需要 m:r / m:sSub 交错等真实结构时用，优先于 choiceMath） */
+  choiceMathXml?: string[];
+  /** alternate：mc:Choice 内的普通文本段落 */
+  choiceParagraphs?: string[];
+  /** alternate：是否用 m:oMathPara 包裹全部 oMath（真实课件的显示公式） */
+  mathPara?: boolean;
+  /** alternate：mc:Fallback 内容；缺省或 'none' 时不写 Fallback */
+  fallback?: 'image' | 'none';
 }
 
 export interface SlideSpec {
@@ -151,6 +169,7 @@ function shapeXml(shape: ShapeSpec): string {
 
   if (shape.kind === 'chart') return chartFrameXml(shape);
   if (shape.kind === 'diagram') return diagramFrameXml(shape);
+  if (shape.kind === 'alternate') return alternateXml(shape);
 
   const xfrm = xfrmXml(shape);
 
@@ -212,6 +231,59 @@ function shapeXml(shape: ShapeSpec): string {
     `${shape.noXfrm === true ? '<p:spPr/>' : `<p:spPr>${xfrm}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>`}` +
     textBody(shape) +
     `</p:sp>`
+  );
+}
+
+function oMathXml(runs: readonly string[]): string {
+  const rs = runs.map((run) => `<m:r><m:t>${esc(run)}</m:t></m:r>`).join('');
+  return `<m:oMath>${rs}</m:oMath>`;
+}
+
+/**
+ * mc:AlternateContent：Choice 里放含 m:oMath 的 p:sp（真实 PowerPoint 用 a14:m 包一层），
+ * Fallback 里放同一形状 id 的 p:pic —— 解析端必须在 Choice 无可读内容时才回退。
+ */
+function alternateXml(shape: ShapeSpec): string {
+  const name = esc(shape.name ?? `Alt${shape.id}`);
+  const xfrm = xfrmXml(shape);
+  const math = shape.choiceMathXml ?? (shape.choiceMath ?? []).map(oMathXml);
+  const mathBody =
+    math.length === 0
+      ? ''
+      : shape.mathPara === true
+        ? `<a:p><a14:m><m:oMathPara>${math.join('')}</m:oMathPara></a14:m></a:p>`
+        : math.map((omath) => `<a:p><a14:m>${omath}</a14:m></a:p>`).join('');
+  const paras = (shape.choiceParagraphs ?? [])
+    .map((p) => `<a:p><a:r><a:rPr lang="zh-CN" dirty="0"/><a:t>${esc(p)}</a:t></a:r></a:p>`)
+    .join('');
+
+  const choice =
+    `<mc:Choice Requires="m">` +
+    `<p:sp>` +
+    `<p:nvSpPr><p:cNvPr id="${shape.id}" name="${name}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr/></p:nvSpPr>` +
+    `<p:spPr>${xfrm}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>` +
+    `<p:txBody><a:bodyPr/><a:lstStyle/>${paras}${mathBody}</p:txBody>` +
+    `</p:sp>` +
+    `</mc:Choice>`;
+
+  const fallback =
+    shape.fallback === 'image'
+      ? `<mc:Fallback>` +
+        `<p:pic>` +
+        `<p:nvPicPr><p:cNvPr id="${shape.id}" name="${name}"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr>` +
+        `<p:blipFill><a:blip r:embed="${rId(2)}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>` +
+        `<p:spPr>${xfrm}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>` +
+        `</p:pic>` +
+        `</mc:Fallback>`
+      : '';
+
+  return (
+    `<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" ` +
+    `xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" ` +
+    `xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main">` +
+    choice +
+    fallback +
+    `</mc:AlternateContent>`
   );
 }
 
@@ -412,8 +484,13 @@ const TINY_PNG = Uint8Array.from([
 ]);
 
 function hasImage(slide: SlideSpec): boolean {
-  const walk = (shapes: ShapeSpec[]): boolean =>
-    shapes.some((s) => s.kind === 'image' || (s.children !== undefined && walk(s.children)));
+  const walk = (list: ShapeSpec[]): boolean =>
+    list.some(
+      (s) =>
+        s.kind === 'image' ||
+        (s.kind === 'alternate' && s.fallback === 'image') ||
+        (s.children !== undefined && walk(s.children)),
+    );
   return walk(slide.shapes);
 }
 

@@ -51,3 +51,46 @@ export { readSlideNotes } from './pptx/notes.js';
 export type { SlideNotesResult } from './pptx/notes.js';
 export { buildExtractionSegments, renderExtractionInput } from './pptx/extraction.js';
 export type { ExtractionSegment } from './pptx/extraction.js';
+
+// ---- PARSE-05 公式：OMML 线性文本与 vision 转写 ----
+export { collectFormulaTexts, transcribeFormulas } from './pptx/formula.js';
+export type {
+  FormulaBranch,
+  FormulaTranscription,
+  FormulaTranscriptionStatus,
+  FormulaVisionAdapter,
+  FormulaVisionRequest,
+  FormulaVisionResult,
+  TranscribeFormulasOptions,
+  TranscribeFormulasResult,
+} from './pptx/formula.js';
+export { DEFAULT_VISION_TIMEOUT_MS, VisionTimeoutError, withVisionTimeout } from './vision.js';
+
+// ---- PARSE-10 图片 VLM 图注：触发条件与 120 次上限 ----
+export {
+  VLM_CALL_LIMIT,
+  VLM_FIRST_PAGES,
+  VLM_IMAGE_AREA_RULE1,
+  VLM_IMAGE_AREA_RULE2,
+  VLM_SHORT_LABEL_AVG,
+  VLM_TEXT_ON_PAGE_MAX,
+  captionImages,
+  collectCaptionCandidates,
+  computePageTextStats,
+  evaluateTrigger,
+  imageAreaOf,
+  matchTrigger,
+  selectCaptionCandidates,
+} from './vlm.js';
+export type {
+  CaptionCandidate,
+  CaptionImagesOptions,
+  CaptionImagesResult,
+  ImageCaptionAdapter,
+  ImageCaptionRecord,
+  ImageCaptionRequest,
+  ImageCaptionResult,
+  ImageCaptionStatus,
+  PageTextStats,
+  VlmTriggerRule,
+} from './vlm.js';

@@ -145,6 +145,23 @@ drizzle-kit 不建模分区，`learning_events` 的 `PARTITION BY RANGE ("at")` 
 `db.execute()` 抛的是 `DrizzleQueryError`，原始 SQLSTATE 在 `err.cause.code`（不是 `err.code`）。
 断言唯一约束冲突要写 `rejects.toMatchObject({ cause: { code: '23505' } })`。
 
+### 13. fast-xml-parser 会把同名兄弟节点聚成数组 → 文档序丢失（PARSE-05 踩到）
+
+默认解析下对象键是「每个标签首次出现的位置」，同名兄弟节点被收进一个数组。
+于是 `m:r` 与 `m:sSub` / `m:d` **交错**时，按 `Object.entries` 遍历会把后面的 `m:r` 提前，
+公式线性文本的字符全对、顺序全错（真实样本上 41 个公式只有 15 个文本对得上）。
+
+- ❌ 不要用默认解析树遍历出「文档序」的文本
+- ✅ 公式单独用 `new XMLParser({ preserveOrder: true })` 再解析一次（`pptx/formula.ts` 的 `collectFormulaTexts`），
+  形状几何仍用默认解析树；按「分支 + 形状 id」索引，遍历口径与 `shapes.ts` 一致
+- 守卫：`pptx-formula.test.ts` 的「m:r 与 m:sSub 交错」用例 + 真实样本召回（`pnpm parse05:recall`）
+
+### 14. 新 worktree 首次跑 `scripts/export-json-schema.test.ts` 会红 2 条（Windows）
+
+`core.autocrlf=true` 时签出的 `packages/schema/schemas/*.json` 是 CRLF，而导出脚本写 LF，
+字节比对第一次必红、把文件改写成 LF 后才绿。**与本批改动无关**，别去改断言；
+提交时不要带上这些仅换行符的改动。
+
 ## 四、架构约束与测试文化
 
 - **八条硬约束**以 [`../AGENTS.md` §5](../AGENTS.md#5-硬约束违反会被打回) 为唯一口径（技术栈锁定、ADR-3 包边界、Schema 唯一事实来源、引擎纯函数确定性、不加范围外功能、密钥不入库、不改断言凑绿、强制全新上下文子代理独立验收）。
@@ -173,6 +190,22 @@ drizzle-kit 不建模分区，`learning_events` 的 `PARTITION BY RANGE ("at")` 
 | 空页证据回退（AGENT-05） | §5.6 只在同文档的节点页幅内找真实依据；回退成功则降置信度并告警，整段无据标待补并排除发布 | 负责人裁决 |
 | 答前取题投影（API-01 / WEB-05/09） | §7.1 保留现有 quiz 路径与筛选；响应省略 `answerKey`、`explanation` 与 `numericTolerance`，完整题仅供服务端 `/grade` 判分 | 负责人裁决 |
 | 数值题容差（ENGINE-09 / AGENT-08） | §5.11 显式绝对容差优先；缺省时入库前填 `max(0.01, abs(key) × 0.01)`，比较含等号 | 负责人裁决 |
+
+### PARSE-05 / PARSE-10（2026-12-10 负责人裁决）
+
+| 议题 | 裁决 | 出处 / 备注 |
+|---|---|---|
+| Choice / Fallback 选择 | `mc:AlternateContent` 优先 `mc:Choice`；**Choice 产不出任何可读块**（既无 `m:oMath` 也无文本）时才回退 `mc:Fallback` 并记 `formula_fallback` 警告 | 修掉原实现「无条件取 Choice → 含 oMath 的 Choice 文本为空、整块丢弃、Fallback 图片永不产出」的缺陷 |
+| 公式块与 id | 每个 `m:oMath` 一个 `formula` 块，`text` 为该 oMath 内 `m:t` 按**文档序**精确拼接（不 trim、不插分隔符）；形状只有一个 oMath 且无文本块时 id 取 `spN`，否则取 `spN!fK`（K 从 1 起），避免与文本块或彼此撞号 | 文档序必须用 `preserveOrder` 二次解析（见 §三 坑 13）；默认解析树会把交错节点聚成数组 |
+| vision 转写契约 | 注入 `FormulaVisionAdapter.transcribe({docId,page,blockId,text,bbox?,signal}) → {latex,speech}`；`parsePptx` 保持同步与确定性，转写是独立异步 pass `transcribeFormulas`；成功判定 = latex 与 speech 均非空且 speech 不含反斜杠命令 | 生产 provider 归 AGENT-02；T2 用契约替身 |
+| 超时与失败回退 | `withVisionTimeout`（Web 标准 `setTimeout` + `AbortController`）默认 20 s，超时同时 abort 与 reject；失败或超时一律不写 `latex`/`speech`、不伪造成功，`text` 始终保留线性原文 | `src/vision.ts`，PARSE-05 与 PARSE-10 共用 |
+| KaTeX（AC2 渲染器） | 批准 `katex@0.19.1`（MIT）作 `@examgraph/docparse` 的 **devDependency**，只用于测试里的渲染适配器；不引入运行时依赖 | 负责人批准，见 [upstream-reuse.md](upstream-reuse.md) |
+| 公式真值与召回（AC1） | 真值由 `src/testing/omml-truth.ts` 在可见页 XML 原文上独立标签扫描（顶层 oMath、`m:t` 非空、不在 `mc:Fallback` 内）；召回 = 命中真值文本的 formula 块数 / 真值数；新样本登记在 `manifest.formulaSamples`，**不计入 §9.4 的 8 门**（避免动既有守卫断言） | `pnpm parse05:recall` 与 `scripts/parse05-formula-recall.test.ts` |
+| 真实公式样本（AC1） | `data/fixtures/pptx/discrete-math/10-groups-and-rings.pptx`（cuit_sharing，MIT，1,678,060 字节，75 页；41 个 `m:oMath` 全部在 `mc:Choice` 内、`mc:Fallback` 是图片）。实测 **真值 41 / 解析 41 / 匹配 41 / 召回 100%**，无额外块 | 来源与许可待负责人终审（见该目录 `license.md` 的「已知风险」） |
+| VLM 触发口径 | `textOnPage` = 该页 `kind=text` 块字符数合计；② = 该页存在 `role=title` 块且 `imageArea > 0.15`；③ = 该页 `role=body` 的 text/table 块平均字符数（trim 后）< 6，**页面没有正文块（含正文块 trim 后全空）时按平均 0 字处理、同样命中 ③**，`chart`/`formula` 不计入正文平均，放宽 ③ 后已覆盖纯图页不再单写文档级强制路径；④ = `page ≤ 3`；命中按 ①→④ 固定优先级返回规则号 | ③ 的「无正文块」与细则口径为 2026-12-10 / 2026-12-11 负责人裁决；`src/__tests__/vlm-trigger.test.ts` 保持恰好 8 条正反用例，放宽口径的守卫在 `vlm-caption.test.ts` |
+| 图注上限排序 | 排序键 = `page × imageArea` 降序，并列按 `blockId` 升序（再按页号、docId、块序兜底）；实际调用集合 = 排名前 120 的候选，按 `(pageIndex, blockIndex)` 定位入选块防止页内重复 `blockId` 超限；**上限按 docId 分组各自计 120**（每门课独立配额） | 分组口径（2026-12-10）与页内重复 `blockId` 防御加固（2026-12-11）均获负责人裁决 |
+| 图注结果字段 | `caption`/`keyTerms`/`latex` 写入 DocBlock；模型返回的 `type` **只进 `captionImages` 的结果列表，不写入 DocBlock**（不改 schema 契约）；失败或超时保留可引用的 image 块且 caption 省略 | 2026-12-10 负责人裁决 |
+| AC3 解剖图样本与真实 vision（PARSE-10） | 生理学原样本 6 幅去重纯图页 + `data/fixtures/pptx/anatomy-supplement/` 6 幅 Servier Medical Art（CC BY 4.0）独立解剖图（登记于 `manifest.captionSamples`），合并去重共 **12 幅独立解剖图**；2026-12-11 负责人显式授权使用本机 `DASHSCOPE_API_KEY` + `qwen3-vl-plus`（`dashscope.aliyuncs.com/compatible-mode/v1`；旧名 `qwen-vl-plus` 已 404 退役）跑 `pnpm parse10:caption` 实测 | 解除 round 1–3 AC3 阻塞；生产 provider 仍归 AGENT-02 |
 
 ## 六、规格疑问索引
 
@@ -280,6 +313,7 @@ docs/                     handoff.md / upstream-reuse.md / annotation-guide.md /
 | PARSE-06 视觉行合并与桶顺序 | 「合并为同一桶」实现为并查集分组：组内按 x，组间按组内首个块的位置排序，因此合并组可跨原桶号。round 2 验收方建议记录该口径，已写入[第五节](#五已裁决的设计决策不要重新讨论)与 `examgraph.md` §3.2。 | [round 2 §八](../qa_reports/PARSE-06-round2.md) |
 | PARSE-07 task 4 接线归属 | `CourseGraph.docs[].layoutMismatch` 的写入不在 PARSE-07 交付：本项只交付纯函数判定与解析产物归一化；实际转换尺寸的对照与字段置位由 PARSE-08 的「对实际转换出的 PPTX/PDF 尺寸复用 PARSE-07 判定，记录每文档失配」承担。两轮验收均按 AC 判 PASS。 | [PARSE-08 tasks](../feature_list.json) · [round 2 §八](../qa_reports/PARSE-07-round2.md) |
 | 专项样本与跨格式集成 | 当前 4 份 PPTX、4 份 PDF。扫描 PDF 取 `ocrDegradationSample`（数据结构），线代 PDF 无法验证 OMML。生理学有 6 个已标注纯图页，PARSE-10 需要补授权独立图例至至少 10 幅。按原格式分列真值，补充或转换的样本标清来源；8 门矩阵仍逐课实跑。200 张 PPTX 上分别验精确率、召回率 ≥98%，块总数相近不足以证明原文抽对。 | [样本与偏差](../data/fixtures/pptx/manifest.json) · [§9.2–9.4](../examgraph.md#92-离线核心指标) |
+| PARSE-10 规则 ③「无正文块」口径，负责人已确认（2026-12-10 / 2026-12-11） | 页面没有 `role=body` 的非空 text/table 块（含空白正文块）时按「平均 0 字」处理，命中规则 ③；`chart`/`formula` 不计入正文平均；放宽 ③ 后已覆盖纯图页，不再单写文档级强制路径。**规格 §5.3 的 ③ 措辞已同步（2026-12-10）**。 | `feature_list.json` PARSE-10 AC1/AC3 · 2026-12-10/11 负责人裁决 · [round 1](../qa_reports/PARSE-10-round1.md) · [round 3](../qa_reports/PARSE-10-round3.md) |
 
 ### D2 裁决（2026-12-09，负责人逐项确认）
 
