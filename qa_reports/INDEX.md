@@ -31,6 +31,9 @@
 | INFRA-02 | 1 | 2026-12-10 / T1 | BLOCKED | AC1,AC2,AC3 | Docker daemon 不可达（npipe 不存在） | 启动 Docker Desktop 后开 round 2；另需处理「两份样本 SHA256 相同」与 `verify:s3` 离线假阳性 |
 | INFRA-01 | 2 | 2026-12-10 / T1 | PASS | — | — | 已归档；round 1 的 `.worktrees` lint 阻断已由 `a065333` 的 eslint 忽略解除，`pnpm verify` 原命令六阶段全绿 |
 | INFRA-02 | 2 | 2026-12-10 / T1 | PASS | — | — | 已归档；AC2 改用 `cjk-fonts.pptx` + `mixed-shapes.pptx` 两份不同样本（`1541180`），文本层/墨迹/重复行分别成立 |
+| ENGINE-09 | 1 | 2026-12-11 / T5 | PASS | — | — | 已归档；独立黑盒验收 AC1–AC4 全过（1000 次唯一、48/48 变体、等号与 `0`/`-200` 容差边界、纯计算 0 网络调用） |
+| ENGINE-08 | 1 | 2026-12-11 / T5 | PASS | — | — | 已归档；独立黑盒验收 AC1–AC4 全过（Beta 未舍入存储、硬先修上限及 `manual` 例外、自检失败移出 `done` 产信号、1000 次随机更新 0 越界） |
+| ENGINE-02 | 1 | 2026-12-11 / T4 | PASS | — | — | 已归档；独立黑盒验收 AC1–AC5 全过（随机 200 组 I1/I2 违例 0、50 次及跨进程确定性、100 组及固定/软边 1-swap、零/负净预算与 `pPost<=pFloor` 边界） |
 
 ## 说明
 
@@ -63,6 +66,7 @@
   PARSE-03/04 仍只交付文本/表格/图片块与备注。
 - PARSE-06 round 2（`qa_reports/PARSE-06-round2.md`）与 PARSE-07 round 2（`qa_reports/PARSE-07-round2.md`）均于 2026-12-10 通过独立子代理全项 PASS 并归档；两项非阻塞规格/分工口径（桶内 x 升序 + 并查集视觉行合并；`CourseGraph.docs[].layoutMismatch` 写入归属 PARSE-08）已同步写入 `examgraph.md` 与 `docs/handoff.md`。
 - ENGINE-01 round 1（`qa_reports/ENGINE-01-round1.md`）AC1–AC4 全 PASS：验收方用包公开导出编写独立黑盒脚本，验证五种编辑往返（哈希 `7bb2454cd4f81165`）、新增 C→A 返回 `["A","B","C","A"]`、低置信边 confirm 后成环、reverse 字段保留、哈希与缓存不复用旧结果；附加检查 `pnpm verify` 退出码 0。唯一非阻断问题 task 6 的归属已由负责人裁决为 API-01/WEB-11（持久化层），`feature_list.json` 已同步措辞。
-- INFRA-01 / INFRA-02 已于 2026-12-10 补派独立子代理（round 1）：INFRA-01 三条 AC 均 PASS，但当时主仓 lint 被其他 agent 的仓内 `.worktrees/` 阻断，按模板判 BLOCKED；INFRA-02 因 Docker daemon 不可达判 BLOCKED。两者均需开 round 2 复验后才能归档为 PASS。
+- `INFRA-01` / `INFRA-02` 已于 2026-12-10 补派独立子代理（round 1）：INFRA-01 三条 AC 均 PASS，但当时主仓 lint 被其他 agent 的仓内 `.worktrees/` 阻断，按模板判 BLOCKED；INFRA-02 因 Docker daemon 不可达判 BLOCKED。两者均需开 round 2 复验后才能归档为 PASS。
+- `ENGINE-09`、`ENGINE-08`、`ENGINE-02` 已于 2026-12-11 由全新上下文独立子代理完成 round 1 整批黑盒验收并全项 PASS（`qa_reports/ENGINE-09-round1.md`、`ENGINE-08-round1.md`、`ENGINE-02-round1.md`）；共同基线 `pnpm verify`、`pnpm --filter @examgraph/engine build`、`pnpm schema:check` 与无密钥扫描均全绿。非阻断集成备忘已分别记录在对应报告 §八（不构成 FAIL）。
 
 

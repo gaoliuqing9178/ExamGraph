@@ -113,9 +113,9 @@ pnpm schema:export && pnpm schema:check
 
 已裁决设计决策见 [`docs/handoff.md` §五](docs/handoff.md#五已裁决的设计决策不要重新讨论)；尚未裁决的跨项冲突（**D4–D11**）见 [`docs/handoff.md` §十一](docs/handoff.md#仍需负责人裁决)。
 
-## 7. 当前进度速览（2026-12-10）
+## 7. 当前进度速览（2026-12-11）
 
-- **已完成**：**12 / 69**（`feature_list.json` 中 12 项 `done`：`SCHEMA-01`、`DB-01`、`TRACK-01`、`INFRA-01/02`、`PARSE-01/02/03/04/06/07`、`ENGINE-01`；57 项 `todo`）。
-- **设计同步**：`docs/upstream-reuse.md` 的 10 项开源选型边界与 D1/D2/PARSE-06/07 裁决已同步至 `examgraph.md` 与 `feature_list.json`。
-- **下一步候选**：T4 `ENGINE-02`（已解阻）、T2 尾项 `PARSE-05`，T3 剩余 `PARSE-08` / `PARSE-10`（完成后解阻 `PARSE-09` / `PARSE-11`）。
-- **实时详情**：逐项状态、commit、344 条测试分布、目录结构与遗留清单统一查 [`docs/handoff.md`](docs/handoff.md)、[`feature_list.json`](feature_list.json) 与 [`qa_reports/INDEX.md`](qa_reports/INDEX.md)。
+- **已完成**：**15 / 69**（`feature_list.json` 中 15 项 `done`：`SCHEMA-01`、`DB-01`、`TRACK-01`、`INFRA-01/02`、`PARSE-01/02/03/04/06/07`、`ENGINE-01/02/08/09`；54 项 `todo`）。
+- **设计同步**：`docs/upstream-reuse.md` 的 10 项开源选型边界与 D1/D2/PARSE-06/07 裁决已同步至 `examgraph.md` 与 `feature_list.json`；ENGINE-02 的 3 项口径裁决已同步至 `docs/handoff.md` §十一。
+- **下一步候选**：引擎主线 `ENGINE-03`（已由 `ENGINE-02` 解阻）→ `ENGINE-04` / `ENGINE-07` / `ENGINE-05`；解析线 `PARSE-05/08/10` 待补齐授权样本、模型密钥与渲染库确认；亦可并行 `AGENT-01` / `WEB-01` / `MEDIA-04`。
+- **实时详情**：逐项状态、commit、430 条测试分布、目录结构与遗留清单统一查 [`docs/handoff.md`](docs/handoff.md)、[`feature_list.json`](feature_list.json) 与 [`qa_reports/INDEX.md`](qa_reports/INDEX.md)。

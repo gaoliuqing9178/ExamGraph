@@ -1,6 +1,6 @@
 # ExamGraph 开发交接文档（Handoff）
 
-> 最后更新：2026-12-10 / [开源复用选型与实测](upstream-reuse.md)；已裁决设计决策见[第五节](#五已裁决的设计决策不要重新讨论)，跨项口径与待裁决冲突（D4–D11）见[第十一节](#十一规格与清单的冲突)
+> 最后更新：2026-12-11 / [开源复用选型与实测](upstream-reuse.md)；已裁决设计决策见[第五节](#五已裁决的设计决策不要重新讨论)，跨项口径与待裁决冲突（D4–D11）见[第十一节](#十一规格与清单的冲突)
 > 面向：接手继续开发的 Agent 或工程师
 >
 > **先读 [`../AGENTS.md`](../AGENTS.md)** —— 那是文档地图与不可违背的工作契约。
@@ -8,7 +8,7 @@
 
 ## 一、当前状态
 
-截至 **2026-12-10**（HEAD `1541180`），全量 69 个 feature 已交付 **12 项**（`feature_list.json` 中 12 项 `done`、0 项 `review`、57 项 `todo`）：
+截至 **2026-12-11**（代码提交 `261c4bf` / `d4e2ace` / `cf7202c`），全量 69 个 feature 已交付 **15 项**（`feature_list.json` 中 15 项 `done`、0 项 `review`、54 项 `todo`）：
 
 | feature | day | 状态 | commit |
 |---|---|---|---|
@@ -24,12 +24,15 @@
 | PARSE-06 | T3 | ✅ done（子代理 round 2 全 PASS，桶内 x 升序） | `c7b042d` + `a412e3d` |
 | PARSE-07 | T3 | ✅ done（子代理 round 2 全 PASS，1709 块全在 `[0,1]`） | `5e6e698` + `a412e3d` |
 | ENGINE-01 | T4 | ✅ done（子代理 round 1 全 PASS；task 6 归属 API-01/WEB-11） | `d2ea2b9` |
+| ENGINE-02 | T4 | ✅ done（子代理 round 1 全 PASS；闭包比率贪心 + 1-swap + D8 三项口径落地） | `cf7202c` |
+| ENGINE-08 | T5 | ✅ done（子代理 round 1 全 PASS；微测/插值/硬先修上限/四种更新路径） | `d4e2ace` |
+| ENGINE-09 | T5 | ✅ done（子代理 round 1 全 PASS；单选/判断/数值容差纯计算判分） | `261c4bf` |
 
 - **验收与补救**：已完成 feature 的验收报告在 `qa_reports/`（索引见 [`qa_reports/INDEX.md`](../qa_reports/INDEX.md)）。`SCHEMA-01` 已于 2026-12-09 完成独立子代理 round 2 复验并全项 PASS（`qa_reports/SCHEMA-01-round2.md`）。`INFRA-01` / `INFRA-02` 已于 2026-12-10 补派独立子代理：round 1 均 BLOCKED（前者主仓 lint 被其他 agent 的仓内 worktree 阻断，已由 `eslint.config.js` 忽略 `**/.worktrees/**` 解除；后者 Docker daemon 不可达），round 2 两项全项 PASS 并归档（`qa_reports/INFRA-01-round2.md`、`INFRA-02-round2.md`）。TRACK-01 round 2 之后在 `52c71c8` 更换了两门样本，现行 manifest 为 4 PPTX / 4 PDF。D2 的 PARSE-01/04 按负责人特批归档（独立实测通过，但 PARSE-01 round 3 报告草稿证据不完整、PARSE-04 round 4 报告未落盘，历史轮次保留在索引）。
 - **下一批未阻塞候选**（按 `day` 与 `dependsOn`）：
-  - T2 尾项：`PARSE-05`（OMML 公式提取与 vision 注入）
-  - T3 剩余：`PARSE-08`（LibreOffice 渲染 + 失配写回 + D2-6 页号映射）、`PARSE-10`（图片 VLM 图注）；两项完成后解阻 `PARSE-09`（降级）与 T4 `PARSE-11`（8 门解析回归矩阵）
-  - 已解阻的可并行项：`ENGINE-02`（T4，依赖 ENGINE-01）、`ENGINE-08/09`（T5）、`AGENT-01`（T6）、`WEB-01`（T7）
+  - 引擎主线：`ENGINE-03`（T4，拓扑装箱 + 学习会话合并，已由 ENGINE-02 解阻；完成后继续 `ENGINE-04` 三档分级、`ENGINE-05` 性质测试）、`ENGINE-07`（T5，四路权重融合与估时）
+  - 解析剩余（需先补样本/密钥/依赖报审）：T2 尾项 `PARSE-05`（缺授权 OMML PPTX 样本与渲染库确认），T3 `PARSE-08`（缺补足 8 份授权 PPTX）、`PARSE-10`（缺真实 vision 密钥与 10+ 授权解剖图）
+  - 其他已解阻可并行项：`AGENT-01`（T6）、`WEB-01`（T7）、`MEDIA-01/04`（T10）
 
 ## 二、环境与命令
 
@@ -247,7 +250,7 @@ docs/                     handoff.md / upstream-reuse.md / annotation-guide.md /
 2. §9.4 当前形态偏差：现为 4 PPTX / 4 PDF；微观经济学（12 页 16 幅供需图）与生理学（13 页 6 张纯图页）均为开放材料改编英文节选；数据结构、线代、法理学为 PDF，概率论缺配套 PDF，近现代史有文本层，唯一 OCR 样本由数据结构承担。各课详情见 `data/fixtures/pptx/manifest.json`。
 3. §9.1 主金标仍缺同课 6–8 章、120–180 页的配套 PDF 份（当前计网仅含第 1 章 144 页 PPTX）—— 归 `TRACK-02`。
 
-## 十、测试现状（2026-12-10 实跑）
+## 十、测试现状（2026-12-11 实跑）
 
 | 范围 | 条数 | 说明 |
 |---|---|---|
@@ -256,10 +259,10 @@ docs/                     handoff.md / upstream-reuse.md / annotation-guide.md /
 | `packages/docparse` | 117 | PARSE-01/02/03/04/06/07 + 单图页 + 合成夹具构建器 |
 | `apps/api` | 15 | server / db / pdfjs adapter / pdf-title |
 | `apps/web` | 1 | 占位首页组件测试 |
-| `packages/engine` | 33 | ENGINE-01 有效图/约束筛选/环检测/哈希缓存 + 占位导出 |
+| `packages/engine` | 119 | ENGINE-01(32) + ENGINE-02(24) + ENGINE-08(16) + ENGINE-09(46) + 占位导出(1) |
 | `packages/{agent,media,eval}` 占位 | 3（各 1） | 占位导出单测 |
 | 根 `scripts/` | 50 | track01-manifest(27)、check-boundaries(11)、export-json-schema(10)、parse03-metrics(1)、parse07-real-samples(1) |
-| **合计** | **344** | `pnpm verify` 全量通过 |
+| **合计** | **430** | `pnpm verify` 全量通过 |
 
 历史归档注记：D2 批次的 PARSE-01 round 3 与 PARSE-04 round 4 依负责人特批归档（独立实测均通过，特批接受报告材料缺项）；PARSE-06 与 PARSE-07 均已于 2026-12-10 通过独立子代理 round 2 全项 PASS。详情见 [`qa_reports/INDEX.md`](../qa_reports/INDEX.md)。
 
@@ -360,4 +363,4 @@ docs/                     handoff.md / upstream-reuse.md / annotation-guide.md /
   4. `MEDIA-01..03 / WEB-12` 借鉴 `speakAI` 事件接线（Azure SDK 参考 `1.49.0`）与 `open-notebook` 分阶段持久化，但中文句级毫秒对齐自研、缺词边界禁伪造时间、倍速仅用前端 `playbackRate` 且暂停拖动立即更新当前句；Azure/火山条款单核。
   5. `ENGINE-01 / WEB-11` 借鉴 `LearnGraph` 的“改动预览（草稿）→ 确认 → 基线版本冲突处理”，排期仍严格沿用 §4.4–§4.5；`AGENT-02 / API-01 / WEB-03` 借鉴 `KnowGraph` 的 `partialJson` 思路与 `DeepTutor` 提示词/去环分工，但 SSE 重放严格走 Postgres `job_events`（禁以浏览器 IndexedDB 替代）。
 
-**下一批建议范围**：优先提请负责人审核 T2/T3 剩余解析项（`PARSE-05` + `PARSE-08` + `PARSE-10`，完成后解阻 `PARSE-09` 与 `PARSE-11`），或并行启动引擎起点 `ENGINE-01`；同时安排对 `INFRA-01` / `INFRA-02` 补齐独立子代理验收。未决契约 D4–D11 仍按[第十一节](#仍需负责人裁决)在触及对应批次前裁决。
+**下一批建议范围**：优先延续纯函数引擎主线（`ENGINE-03` 拓扑装箱 → `ENGINE-04` 三档分级 → `ENGINE-07` 权重融合与估时，或合并 `ENGINE-05` 性质测试；推进前按需裁决 D8 剩余项），或在补齐授权样本/模型密钥/KaTeX 审批后切回解析剩余项（`PARSE-05/08/10`）。未决契约 D4–D11 仍按[第十一节](#仍需负责人裁决)在触及对应批次前裁决。
