@@ -33,6 +33,8 @@ export { packTasks } from './pack.js';
 export type { PackInput, PackResult, ScheduledTask } from './pack.js';
 export { deriveSessions } from './session.js';
 export type { StudySession } from './session.js';
+export { DEFER_NOTICE, classifyTiers, floorNodes, planSchedule } from './tiers.js';
+export type { ScheduleInput, TierInput } from './tiers.js';
 
 // ---- ENGINE-08 掌握度更新规则 ----
 export {
