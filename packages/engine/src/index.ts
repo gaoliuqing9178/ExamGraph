@@ -23,6 +23,17 @@ export type {
   EffectiveGraphOptions,
 } from './effective-graph.js';
 
+// ---- ENGINE-02 闭包比率贪心与 1-swap 局部改进 ----
+export { SelectionModel } from './closure.js';
+export { selectNodes, selectionGain } from './greedy.js';
+export type {
+  SelectInput,
+  SelectPhase,
+  SelectPick,
+  SelectResult,
+  SelectSwap,
+} from './greedy.js';
+
 // ---- ENGINE-08 掌握度更新规则 ----
 export {
   HEARD_RATIO,
