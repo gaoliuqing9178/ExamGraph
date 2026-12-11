@@ -22,3 +22,12 @@ export type {
   EffectiveGraphCache,
   EffectiveGraphOptions,
 } from './effective-graph.js';
+
+// ---- ENGINE-09 确定性判分 ----
+export {
+  defaultNumericTolerance,
+  grade,
+  normalizeAnswer,
+  withDefaultNumericTolerance,
+} from './grade.js';
+export type { GradeResult } from './grade.js';
