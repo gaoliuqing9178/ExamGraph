@@ -10,18 +10,21 @@ ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8
 
+# webp（cwebp）：PARSE-08 的页位图缓存要 .webp，而 poppler 只出 PNG/PPM，需转码一次。
 RUN apt-get update && apt-get install -y --no-install-recommends \
       libreoffice-impress \
       libreoffice-core \
       fonts-noto-cjk \
       poppler-utils \
+      webp \
       ca-certificates \
     && fc-cache -f \
     && rm -rf /var/lib/apt/lists/*
 
 COPY lo-healthcheck.sh /usr/local/bin/lo-healthcheck
 COPY lo-healthcheck.pptx /opt/lo-healthcheck.pptx
-RUN chmod +x /usr/local/bin/lo-healthcheck
+# 兜底清除可能残留的 CRLF（与 .gitattributes 的 docker/*.sh text eol=lf 双重保障，PARSE-08 round 1 F1）
+RUN sed -i 's/\r$//' /usr/local/bin/lo-healthcheck && chmod +x /usr/local/bin/lo-healthcheck
 
 # 供 worker 挂载的交换目录
 VOLUME ["/work"]

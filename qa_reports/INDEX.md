@@ -26,6 +26,11 @@
 | PARSE-06 | 2 | 2026-12-10 / T3 | PASS | — | — | 已归档；桶内 x 升序 + 同桶异行/59%-61% 合并边界守卫 |
 | PARSE-07 | 1 | 2026-12-10 / T3 | PASS（附非阻塞 task 缺口） | — | task 4 的 `CourseGraph.docs[].layoutMismatch` 无调用点 | 归属 PARSE-08 的「复用 PARSE-07 判定记录失配」，已记入 handoff §十一 |
 | PARSE-07 | 2 | 2026-12-10 / T3 | PASS | — | — | 已归档；真实 4 课件 208 页 1709 块 bbox 全在 [0,1] |
+| PARSE-05 | 1 | 2026-12-10 / T2 | PASS（附 2 条非阻塞规格疑问） | — | — | 已归档；AC2「显示端渲染器」口径与新公式样本上游版权已由负责人终审通过（2026-12-10），可提交 |
+| PARSE-10 | 1 | 2026-12-10 / T3 | BLOCKED | AC3 | 仓库内仅 6 幅独立解剖图（不足 10 幅），且真实 vision 调用未获授权（环境有 `DASHSCOPE_API_KEY` 但外发图片需显式授权） | 已开 round 2 |
+| PARSE-10 | 2 | 2026-12-10 / T3 | BLOCKED | AC3 | 同 round 1；AC1/AC2/AC4 复验 PASS | 按裁决放宽规则 ③、120 上限改按 docId 分组、同步 §5.3 措辞后开 round 3 |
+| PARSE-10 | 3 | 2026-12-10 / T3 | BLOCKED | AC3 | 同上；AC1/AC2/AC4 复验 PASS（含两门课合并调用各 120 次、真实样本调用量未超上限） | **AC3 已连续三轮阻塞，建议负责人升级裁决**（补 ≥10 幅授权解剖图 + 接线 provider，或拆分 AC3）；另记：页内重复 `blockId` 时实际调用可达 121 次（现解析器产物不产生页内重复 id） |
+| PARSE-10 | 4 | 2026-12-11 / T3 | PASS | — | — | 已归档；补 6 幅 Servier Medical Art（CC BY 4.0）解剖图共 12 幅，经授权实测 `qwen3-vl-plus` 本课 6/6（100%）/ 全体 12/12（100%），并加固页内重复 `blockId` 上限 120 |
 | ENGINE-01 | 1 | 2026-12-10 / T4 | PASS（附 1 条非阻断 task 疑问） | — | task 6 的「确认 / 基线版本冲突检查」无函数级产物 | 负责人裁决归属 API-01/WEB-11，已改 `feature_list.json` 措辞；代码 commit `d2ea2b9` 已合入 dev |
 | INFRA-01 | 1 | 2026-12-10 / T1 | BLOCKED（3 条 AC 均 PASS） | — | 主仓 `pnpm lint` 被仓内其他 agent 的 `.worktrees/` 阻断（218 个 TSConfigRootDirs 错误） | `eslint.config.js` 增加 `**/.worktrees/**` 忽略后主仓 `pnpm verify` 退出码 0，待开 round 2 复验归档 |
 | INFRA-02 | 1 | 2026-12-10 / T1 | BLOCKED | AC1,AC2,AC3 | Docker daemon 不可达（npipe 不存在） | 启动 Docker Desktop 后开 round 2；另需处理「两份样本 SHA256 相同」与 `verify:s3` 离线假阳性 |
@@ -65,8 +70,10 @@
 - 负责人裁决：关系图的结构化表达**不并入本批**，另立“页级图注”feature（整页渲染后交 VLM 生成页级关系描述，提案暂记于 `docs/handoff.md` §十一 PARSE-12）；
   PARSE-03/04 仍只交付文本/表格/图片块与备注。
 - PARSE-06 round 2（`qa_reports/PARSE-06-round2.md`）与 PARSE-07 round 2（`qa_reports/PARSE-07-round2.md`）均于 2026-12-10 通过独立子代理全项 PASS 并归档；两项非阻塞规格/分工口径（桶内 x 升序 + 并查集视觉行合并；`CourseGraph.docs[].layoutMismatch` 写入归属 PARSE-08）已同步写入 `examgraph.md` 与 `docs/handoff.md`。
-- ENGINE-01 round 1（`qa_reports/ENGINE-01-round1.md`）AC1–AC4 全 PASS：验收方用包公开导出编写独立黑盒脚本，验证五种编辑往返（哈希 `7bb2454cd4f81165`）、新增 C→A 返回 `["A","B","C","A"]`、低置信边 confirm 后成环、reverse 字段保留、哈希与缓存不复用旧结果；附加检查 `pnpm verify` 退出码 0。唯一非阻断问题 task 6 的归属已由负责人裁决为 API-01/WEB-11（持久化层），`feature_list.json` 已同步措辞。
+- ENGINE-01 round 1（`qa_reports/ENGINE-01-round1.md`）AC1–AC4 全 PASS：验收方用包公开导出编写独立黑盒脚本，验证五种编辑往返（哈希 `7bb2454cd4f81165`）、新增 C→A 返回 `["A","B","C","A"]`、低置信边 confirm 后成环、reverse 字段保留、哈希与缓存不复用旧结果；附加检查 `pnpm verify` 退出码 0。唯一非阻塞问题 task 6 的归属已由负责人裁决为 API-01/WEB-11（持久化层），`feature_list.json` 已同步措辞。
 - `INFRA-01` / `INFRA-02` 已于 2026-12-10 补派独立子代理（round 1）：INFRA-01 三条 AC 均 PASS，但当时主仓 lint 被其他 agent 的仓内 `.worktrees/` 阻断，按模板判 BLOCKED；INFRA-02 因 Docker daemon 不可达判 BLOCKED。两者均需开 round 2 复验后才能归档为 PASS。
 - `ENGINE-09`、`ENGINE-08`、`ENGINE-02` 已于 2026-12-11 由全新上下文独立子代理完成 round 1 整批黑盒验收并全项 PASS（`qa_reports/ENGINE-09-round1.md`、`ENGINE-08-round1.md`、`ENGINE-02-round1.md`）；共同基线 `pnpm verify`、`pnpm --filter @examgraph/engine build`、`pnpm schema:check` 与无密钥扫描均全绿。非阻断集成备忘已分别记录在对应报告 §八（不构成 FAIL）。
+- PARSE-05 round 1（`qa_reports/PARSE-05-round1.md`）于 2026-12-10 全项 PASS：离散数学真实课件 41 个 `m:oMath` 100% 召回，Choice/Fallback、KaTeX 测试适配器渲染、speech 与超时回退全部通过；两项非阻塞疑问（测试期渲染适配器口径、离散数学上游版权）均获负责人终审通过。
+- PARSE-10 round 1–3（`qa_reports/PARSE-10-round1.md` / `round2.md` / `round3.md`）AC1/AC2/AC4 连续 PASS、AC3 因缺 ≥10 幅独立解剖图与外部 vision 授权连续 BLOCKED；2026-12-11 经负责人裁决采纳方案 A（补 6 幅 Servier Medical Art CC BY 4.0 解剖图入 `manifest.captionSamples` 共 12 幅 + 显式授权使用 `DASHSCOPE_API_KEY` 调 DashScope 兼容端点在役模型 `qwen3-vl-plus`）并加固 `vlm.ts` 页内重复 `blockId` 上限 120 后，round 4（`qa_reports/PARSE-10-round4.md`）独立复验 AC1–AC4 与全量附加检查全项 PASS（本课组 6/6=100%、全体组 12/12=100%，语义核查 5/6=83.3% / 11/12=91.7%）。
 
 
