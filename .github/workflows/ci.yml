@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, dev]
+  pull_request:
+
+jobs:
+  lint-and-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.12.0'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm schema:check
+      - run: pnpm check:boundaries
+      - run: pnpm check:strict
+      - run: pnpm check:strict --negative
+
+  test-and-bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.12.0'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm bench:engine
+
+  test-parsers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.12.0'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - name: Start isolated LibreOffice container
+        run: |
+          docker build -f docker/Dockerfile.libreoffice -t examgraph-libreoffice docker
+          docker run -d --name examgraph-libreoffice --memory=2g --memory-swap=4g examgraph-libreoffice
+          docker exec examgraph-libreoffice /usr/local/bin/lo-healthcheck
+      - name: Run 8-course parser regression & malformed suite
+        env:
+          LIBREOFFICE_CONTAINER: examgraph-libreoffice
+        run: pnpm test:parsers --require-render --no-write
+      - name: Run docparse malformed/degrade unit tests
+        run: pnpm --filter @examgraph/docparse test
+      - name: Cleanup LibreOffice container
+        if: always()
+        run: docker rm -f examgraph-libreoffice || true

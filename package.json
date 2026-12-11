@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json && pnpm -r typecheck",
     "test": "pnpm -r test && vitest run",
+    "test:parsers": "tsx scripts/test-parsers.ts",
     "bench:engine": "pnpm --filter @examgraph/engine bench",
     "check:boundaries": "tsx scripts/check-boundaries.ts",
     "check:strict": "tsx scripts/check-strict.ts",
