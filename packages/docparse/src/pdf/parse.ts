@@ -1,5 +1,6 @@
 import type { BBox, DocBlock, DocPage } from '@examgraph/schema';
 
+import { DocParseError } from '../errors.js';
 import type { ParsePdfOptions, PdfPageMetadata, PdfPageTextResult, PdfTextFragment } from './types.js';
 
 interface PdfLineDraft {
@@ -201,7 +202,16 @@ function diagnostic(
 
 export async function parsePdf(options: ParsePdfOptions): Promise<DocPage[]> {
   const { bytes, docId = 'doc', adapter, ocr, scanPages = [] } = options;
-  const document = await adapter.open(bytes);
+  let document;
+  try {
+    document = await adapter.open(bytes);
+  } catch (error) {
+    if (error instanceof DocParseError) throw error;
+    throw new DocParseError(
+      'invalid_pdf',
+      `PDF 打开失败：${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
   const pages: DocPage[] = [];
   const hintedScans = new Set(scanPages);
 

@@ -5,9 +5,11 @@
  * 文本 run 里的尾随空格有意义（"foo " + "bar" 不能粘成 "foobar"），
  * 实体（&amp; / &quot;）由解析器统一解码，保留原文。
  */
-import { XMLParser } from 'fast-xml-parser';
+import { XMLParser, XMLValidator } from 'fast-xml-parser';
 
 export type XmlNode = Record<string, unknown>;
+
+export type XmlValidationResult = { ok: true } | { ok: false; message: string };
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -16,6 +18,20 @@ const parser = new XMLParser({
   parseAttributeValue: false,
   trimValues: false,
 });
+
+/** 校验 XML 良构性；fast-xml-parser 的 parse 默认不做严格校验，畸形页须显式验证 */
+export function validateXml(xml: string): XmlValidationResult {
+  if (xml.trim() === '') {
+    return { ok: false, message: 'XML 内容为空' };
+  }
+  const result = XMLValidator.validate(xml);
+  if (result === true) return { ok: true };
+  const err = result.err;
+  return {
+    ok: false,
+    message: `${err.code}（行 ${err.line} 列 ${err.col}）：${err.msg}`,
+  };
+}
 
 export function parseXml(xml: string): XmlNode {
   return parser.parse(xml) as XmlNode;

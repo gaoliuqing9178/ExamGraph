@@ -13,13 +13,14 @@ import type { BBox, DocBlock } from '@examgraph/schema';
 import { collectFormulaTexts, formulaKey } from './formula.js';
 import type { FormulaBranch } from './formula.js';
 import { normalizeBBox } from './normalize.js';
-import { asArray, attr, child, numAttr, parseXml, path, textValue } from './xml.js';
+import { asArray, attr, child, numAttr, parseXml, path, textValue, validateXml } from './xml.js';
 import type { XmlNode } from './xml.js';
 import type { Relationship } from './rels.js';
-import { readRelationships, resolvePartPath } from './rels.js';
+import { readRelationships, resolvePartPath, tryReadRelationships } from './rels.js';
 import type { PptxPackage } from './unzip.js';
 
 export type ParseWarningCode =
+  | 'slide_xml_malformed'
   | 'shape_unreadable'
   | 'geometry_missing'
   | 'graphic_unsupported'
@@ -240,9 +241,15 @@ function collectPlaceholderGeometry(
   into: { byTypeIdx: Map<string, Xfrm>; byType: Map<string, Xfrm> },
 ): void {
   const xml = pkg.text(partPath);
-  if (xml === undefined) return;
-  const tree = path(parseXml(xml), 'p:sldLayout', 'p:cSld', 'p:spTree')
-    ?? path(parseXml(xml), 'p:sldMaster', 'p:cSld', 'p:spTree');
+  if (xml === undefined || !validateXml(xml).ok) return;
+  let parsed: XmlNode;
+  try {
+    parsed = parseXml(xml);
+  } catch {
+    return;
+  }
+  const tree = path(parsed, 'p:sldLayout', 'p:cSld', 'p:spTree')
+    ?? path(parsed, 'p:sldMaster', 'p:cSld', 'p:spTree');
   for (const sp of asArray(child(tree, 'p:sp'))) {
     const ph = readPlaceholder(path(sp, 'p:nvSpPr', 'p:nvPr', 'p:ph'));
     if (ph === undefined) continue;
@@ -659,7 +666,25 @@ function readChart(
     return [{ id: `sp${frameId}`, kind: 'image', text: '', bbox }];
   }
 
-  const chart = path(parseXml(xml), 'c:chartSpace', 'c:chart');
+  const chartValidity = validateXml(xml);
+  if (!chartValidity.ok) {
+    warn(ctx, 'chart_degraded', `图表部件 ${target} XML 损坏：${chartValidity.message}`, `sp${frameId}`);
+    return [{ id: `sp${frameId}`, kind: 'image', text: '', bbox }];
+  }
+
+  let chartDoc: XmlNode;
+  try {
+    chartDoc = parseXml(xml);
+  } catch (err) {
+    warn(
+      ctx,
+      'chart_degraded',
+      `图表部件 ${target} 解析失败：${(err as Error).message}`,
+      `sp${frameId}`,
+    );
+    return [{ id: `sp${frameId}`, kind: 'image', text: '', bbox }];
+  }
+  const chart = path(chartDoc, 'c:chartSpace', 'c:chart');
   const text = seriesText(chart);
   return [{ id: `sp${frameId}`, kind: 'text', text, bbox, role: 'body' }];
 }
@@ -707,10 +732,11 @@ export function readSlideShapes(
   pageW: number,
   pageH: number,
 ): SlideShapesResult {
+  const relsResult = tryReadRelationships(pkg, slidePath);
   const ctx: SlideContext = {
     pkg,
     slideDir: slidePath.slice(0, slidePath.lastIndexOf('/')),
-    rels: readRelationships(pkg, slidePath),
+    rels: relsResult.rels,
     placeholders: readPlaceholderGeometry(pkg, slidePath),
     formulas: new Map(),
     pageW,
@@ -719,15 +745,36 @@ export function readSlideShapes(
     warnings: [],
   };
 
+  if (relsResult.error !== undefined) {
+    warn(ctx, 'shape_unreadable', relsResult.error);
+  }
+
   const xml = pkg.text(slidePath);
   if (xml === undefined) {
     warn(ctx, 'shape_unreadable', `缺少幻灯片部件 ${slidePath}`);
     return { blocks: [], warnings: ctx.warnings };
   }
 
-  ctx.formulas = collectFormulaTexts(xml);
+  const validity = validateXml(xml);
+  if (!validity.ok) {
+    warn(ctx, 'slide_xml_malformed', `幻灯片 ${slidePath} XML 损坏：${validity.message}`);
+    return { blocks: [], warnings: ctx.warnings };
+  }
 
-  const tree = path(parseXml(xml), 'p:sld', 'p:cSld', 'p:spTree');
+  let slideDoc: XmlNode;
+  try {
+    ctx.formulas = collectFormulaTexts(xml);
+    slideDoc = parseXml(xml);
+  } catch (err) {
+    warn(
+      ctx,
+      'slide_xml_malformed',
+      `幻灯片 ${slidePath} XML 解析失败：${(err as Error).message}`,
+    );
+    return { blocks: [], warnings: ctx.warnings };
+  }
+
+  const tree = path(slideDoc, 'p:sld', 'p:cSld', 'p:spTree');
   if (tree === undefined) {
     warn(ctx, 'shape_unreadable', `幻灯片 ${slidePath} 缺少 p:spTree`);
     return { blocks: [], warnings: ctx.warnings };

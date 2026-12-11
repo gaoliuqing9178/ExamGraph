@@ -10,9 +10,14 @@ export type { PptxErrorCode, PptxPackage } from './pptx/unzip.js';
 export { readSlideOrder } from './pptx/order.js';
 export type { PlacedSlide, SlideOrder, SlideRef } from './pptx/order.js';
 
-// ---- PARSE-03 形状块 ----
-export { parsePptx } from './pptx/parse.js';
-export type { ParsePptxOptions, ParsedPresentation } from './pptx/parse.js';
+// ---- PARSE-03 形状块 & PARSE-09 降级串联 ----
+export { parsePptx, parsePptxWithDegradation } from './pptx/parse.js';
+export type {
+  ParsePptxOptions,
+  ParsePptxWithDegradationOptions,
+  ParsePptxWithDegradationResult,
+  ParsedPresentation,
+} from './pptx/parse.js';
 export { readPlaceholderGeometry, readSlideShapes } from './pptx/shapes.js';
 export type {
   ParseWarning,
@@ -116,3 +121,29 @@ export type {
   PageTextStats,
   VlmTriggerRule,
 } from './vlm.js';
+
+// ---- PARSE-09 五类失败与降级、诊断与 API 映射 ----
+export {
+  DocParseError,
+  PARSE_USER_HINTS,
+  evaluatePdfDegradation,
+  evaluatePptxDegradation,
+  hasDeliverableContent,
+  isImageOnlyDocument,
+  isOle2Header,
+  isUnrecoverableParseError,
+  mapParseErrorToApi,
+  summarizePageHealth,
+} from './errors.js';
+export type {
+  ApiErrorMapping,
+  DegradationKind,
+  DegradationNotice,
+  DocumentDegradationReport,
+  EvaluatePptxDegradationInput,
+  EvidenceViewMode,
+  PageHealthSummary,
+  ParseApiErrorBody,
+  ParseApiErrorCode,
+  UnrecoverableParseReason,
+} from './errors.js';
