@@ -39,6 +39,12 @@
 | ENGINE-09 | 1 | 2026-12-11 / T5 | PASS | — | — | 已归档；独立黑盒验收 AC1–AC4 全过（1000 次唯一、48/48 变体、等号与 `0`/`-200` 容差边界、纯计算 0 网络调用） |
 | ENGINE-08 | 1 | 2026-12-11 / T5 | PASS | — | — | 已归档；独立黑盒验收 AC1–AC4 全过（Beta 未舍入存储、硬先修上限及 `manual` 例外、自检失败移出 `done` 产信号、1000 次随机更新 0 越界） |
 | ENGINE-02 | 1 | 2026-12-11 / T4 | PASS | — | — | 已归档；独立黑盒验收 AC1–AC5 全过（随机 200 组 I1/I2 违例 0、50 次及跨进程确定性、100 组及固定/软边 1-swap、零/负净预算与 `pPost<=pFloor` 边界） |
+| PARSE-09 | 1 | 2026-12-11 / T3 | FAIL | AC2 | `hasDeliverableContent` 未排除 `block.kind === 'note'`，带演讲者备注的畸形页残留 `note` 块被误判为 `usablePartial`、`failedCount=0` | 排除 `kind === 'note'` 并补带备注畸形页守卫，同步顺带加固 `parsePdf` 打开异常与混合 PDF 提示后开 round 2 复验 |
+| PARSE-11 | 1 | 2026-12-11 / T4 | FAIL | AC1 | 干净 8 门实测全绿，但受上游 `PARSE-09` 缺陷传导，带备注真实样本 `microeconomics` 破坏 2/12 页（16.7% > 10%）后 CI 门禁仍报 `passed: true` | 随 `PARSE-09` 修复后补带备注 12 页 >10% 门禁守卫并重跑 `pnpm test:parsers --require-render`，开 round 2 复验 |
+| PARSE-08 | 1 | 2026-12-10 / T3 | FAIL | AC1 | （历史补录，已随 PR #2 归档）8 份 PPTX 技术转换全过，但仓库内仅 4 份独立授权真实样本 | 补 4 份独立授权真实 PPTX 入 `manifest.supplementalPptx` 并引入 Postgres advisory lock 后开 round 2 |
+| PARSE-08 | 2 | 2026-12-11 / T3 | PASS | — | — | （历史补录）已归档；8 份独立授权 PPTX 转换 2.66–9.47 s 全过、3 进程并发峰值 1、90 s 超时清理与容器不可用降级全过 |
+| PARSE-09 | 2 | 2026-12-11 / T3 | PASS | — | — | 已归档；独立黑盒复验 AC1–AC3 全过，带演讲者备注 21 页畸形页与 §9.4 混合口径、损坏 PDF 422 映射及混合 PDF 提示全部闭环 |
+| PARSE-11 | 2 | 2026-12-11 / T4 | PASS | — | — | 已归档；8 门 478 页 0 失败、PPTX 坐标 1709/1709（100%）、原生 PDF 9004/9004（100%）、PPTX 转换 4/4 失配 0%，`microeconomics`/`physiology` 带备注变异门禁实测阻断，`parse-matrix.json` `/eval` 契约零违例 |
 
 ## 说明
 
@@ -75,5 +81,7 @@
 - `ENGINE-09`、`ENGINE-08`、`ENGINE-02` 已于 2026-12-11 由全新上下文独立子代理完成 round 1 整批黑盒验收并全项 PASS（`qa_reports/ENGINE-09-round1.md`、`ENGINE-08-round1.md`、`ENGINE-02-round1.md`）；共同基线 `pnpm verify`、`pnpm --filter @examgraph/engine build`、`pnpm schema:check` 与无密钥扫描均全绿。非阻断集成备忘已分别记录在对应报告 §八（不构成 FAIL）。
 - PARSE-05 round 1（`qa_reports/PARSE-05-round1.md`）于 2026-12-10 全项 PASS：离散数学真实课件 41 个 `m:oMath` 100% 召回，Choice/Fallback、KaTeX 测试适配器渲染、speech 与超时回退全部通过；两项非阻塞疑问（测试期渲染适配器口径、离散数学上游版权）均获负责人终审通过。
 - PARSE-10 round 1–3（`qa_reports/PARSE-10-round1.md` / `round2.md` / `round3.md`）AC1/AC2/AC4 连续 PASS、AC3 因缺 ≥10 幅独立解剖图与外部 vision 授权连续 BLOCKED；2026-12-11 经负责人裁决采纳方案 A（补 6 幅 Servier Medical Art CC BY 4.0 解剖图入 `manifest.captionSamples` 共 12 幅 + 显式授权使用 `DASHSCOPE_API_KEY` 调 DashScope 兼容端点在役模型 `qwen3-vl-plus`）并加固 `vlm.ts` 页内重复 `blockId` 上限 120 后，round 4（`qa_reports/PARSE-10-round4.md`）独立复验 AC1–AC4 与全量附加检查全项 PASS（本课组 6/6=100%、全体组 12/12=100%，语义核查 5/6=83.3% / 11/12=91.7%）。
+- PARSE-08 round 1/2（`qa_reports/PARSE-08-round1.md`、`round2.md`）已于 2026-12-11 随 PR #2（`664aa1a`）归档，本次补录汇总表条目以与报告文件一致。
+- PARSE-09 与 PARSE-11 round 1（`qa_reports/PARSE-09-round1.md`、`PARSE-11-round1.md`）由独立子代理检出 `hasDeliverableContent` 未排除 `block.kind === 'note'` 导致带演讲者备注的畸形页误判为 `usablePartial`、`failedCount=0`，进而令 `PARSE-11` 10% 门禁在 `microeconomics`（2/12 坏页）上失效；修复 `errors.ts`、同步加固 `pdf/parse.ts` 损坏打开包装与混合 PDF 提示及原生 PDF 定位分母后，派全新独立子代理完成 round 2 复验（`qa_reports/PARSE-09-round2.md`、`PARSE-11-round2.md`），两项 AC1–AC3 与共同基线附加检查（`pnpm verify` 572 条测试全绿、`pnpm schema:check` 32/32、密钥扫描 0 命中）全项 PASS 并归档。至此解析线 `PARSE-01..11` 全部收口。
 
 
