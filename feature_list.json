@@ -74,8 +74,7 @@
       "owner": "repo-root",
       "priority": "P0",
       "level": "L0",
-      "status": "review",
-      "statusNote": "已实现并开发自查（commits 2991a97+28fffb9），待按 AGENTS.md §3.5 补独立子代理验收",
+      "status": "done",
       "dependsOn": [],
       "specRefs": ["§2.4", "§2.3", "§10.2"],
       "summary": "初始化 pnpm workspaces Monorepo，建成 apps/web、apps/api 与 packages/{schema,engine,docparse,agent,media,eval} 八个工作区，统一 TypeScript strict、ESLint、Prettier、tsup 构建。",
@@ -100,8 +99,7 @@
       "owner": "docker/",
       "priority": "P0",
       "level": "L0",
-      "status": "review",
-      "statusNote": "已实现并开发自查（commit 0ebb49e），待按 AGENTS.md §3.5 补独立子代理验收",
+      "status": "done",
       "dependsOn": ["INFRA-01"],
       "specRefs": ["§10.3"],
       "summary": "本地以 Docker Compose 启动 Postgres 16、SILO（S3 兼容）和独立的 LibreOffice 服务。",
@@ -510,7 +508,7 @@
       "owner": "packages/engine",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["SCHEMA-01"],
       "specRefs": ["§4.3"],
       "summary": "有效图合成与编辑期环检测：对 CourseGraph 应用 UserEdits，合成只读有效图；用户改边先试算，成环则拒绝并返回环路径。",
@@ -520,7 +518,7 @@
         "related 永不参与",
         "试算模式：apply 后跑 Kahn，有环则回滚并返回环路径",
         "结果按（节点集合 + 边集合 + 参数）哈希缓存",
-        "编辑工作流借鉴 LearnGraph 的「改动预览（草稿）→ 确认 → 基线版本冲突检查」（docs/upstream-reuse.md）；排期仍严格按 §4.4–4.5，不引入上游阻塞/超期排期模型"
+        "有效图预览（草稿）与稳定哈希由本包提供；用户「确认」写入与「基线版本冲突检查」由 API-01/WEB-11 在持久化层实现（参考 LearnGraph 编辑工作流，docs/upstream-reuse.md）；排期仍严格按 §4.4–4.5，不引入上游阻塞/超期排期模型"
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "五种编辑经序列化往返后仍可回放", "check": "逐一应用确认、删除、反向、改类型、新增边，再反序列化重放；比较原图和有效图", "evidence": "每个操作的预期边和实际边，原 CourseGraph 未被修改" },

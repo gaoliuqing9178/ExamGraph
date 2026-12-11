@@ -35,7 +35,7 @@
 ## 说明
 
 - DB-01 是第一个走完「子代理独立验收」流程的 feature（`AGENTS.md` §3.5）。
-- `INFRA-01` / `INFRA-02` 的结论来自开发 Agent 自查，仍待按 `AGENTS.md` §3.5 补派独立子代理验收；`SCHEMA-01` 原 round 1 为开发自评，已于 2026-12-09 由独立子代理完成 round 2 复验并全项 PASS（见 `qa_reports/SCHEMA-01-round2.md`）。
+- `INFRA-01` / `INFRA-02` 的结论最初来自开发 Agent 自查；2026-12-10 补派独立子代理，round 1 均 BLOCKED（lint 被仓内 worktree 阻断 / Docker daemon 不可用），round 2 两项全项 PASS 并归档（`qa_reports/INFRA-01-round2.md`、`INFRA-02-round2.md`）。`SCHEMA-01` 原 round 1 为开发自评，已于 2026-12-09 由独立子代理完成 round 2 复验并全项 PASS（见 `qa_reports/SCHEMA-01-round2.md`）。
 - DB-01 round 1 的规格疑问见 `qa_reports/DB-01-round1.md` §八；其中 `Plan.sprint` 已由负责人裁决（保持 `string[]`），
   分区滚动创建、`check:strict --negative` 接入 `verify` 两项遗留均已于 2026-12-08（`52c71c8`）落地。
 - TRACK-01 round 1 按当时的 4 条 AC 判定（AC1 FAIL / AC2 PASS / AC3 PASS / AC4 FAIL）。round 1 之后负责人裁决

@@ -11,6 +11,8 @@ export default tseslint.config(
       '**/dist/**',
       '**/coverage/**',
       '**/.tmp/**',
+      // 其他 agent 的独立 worktree，不属于本工作树源码
+      '**/.worktrees/**',
       'qa_reports/**',
       // 外部工具的运行时目录（含 telemetry 脚本），非本项目交付物，未被 git 跟踪
       '.github/**',

@@ -8,12 +8,12 @@
 
 ## 一、当前状态
 
-截至 **2026-12-10**（HEAD `a412e3d`），全量 69 个 feature 已交付 **11 项**（`feature_list.json` 中 9 项 `done`、2 项 `review`、58 项 `todo`）：
+截至 **2026-12-10**（HEAD `1541180`），全量 69 个 feature 已交付 **12 项**（`feature_list.json` 中 12 项 `done`、0 项 `review`、57 项 `todo`）：
 
 | feature | day | 状态 | commit |
 |---|---|---|---|
-| INFRA-01 | T1 | 🟡 review（已实现并开发自查，独立验收待补） | `2991a97` + `28fffb9` |
-| INFRA-02 | T1 | 🟡 review（已实现并开发自查，独立验收待补） | `0ebb49e` |
+| INFRA-01 | T1 | ✅ done（子代理 round 2 全 PASS，八工作区 + strict/边界机器检查） | `2991a97` + `28fffb9` + `a065333` |
+| INFRA-02 | T1 | ✅ done（子代理 round 2 全 PASS，三服务 healthy + 两份不同样本字形验收） | `0ebb49e` + `1541180` |
 | SCHEMA-01 | T1 | ✅ done（子代理 round 2 全 PASS，32 个 schema） | `738719f` + `7f9786e` |
 | DB-01 | T1 | ✅ done（子代理 round 1 全 PASS + 滚动分区维护） | `982d301` + `52c71c8` |
 | TRACK-01 | T1 | ✅ done（子代理 round 2 全 PASS，κ = 0.8980） | `d9f4521` + `52c71c8` |
@@ -23,12 +23,13 @@
 | PARSE-04 | T2 | ✅ done（round 2 PASS；D2 后 round 4 负责人特批归档） | `acdc117` + `4801a73` |
 | PARSE-06 | T3 | ✅ done（子代理 round 2 全 PASS，桶内 x 升序） | `c7b042d` + `a412e3d` |
 | PARSE-07 | T3 | ✅ done（子代理 round 2 全 PASS，1709 块全在 `[0,1]`） | `5e6e698` + `a412e3d` |
+| ENGINE-01 | T4 | ✅ done（子代理 round 1 全 PASS；task 6 归属 API-01/WEB-11） | `d2ea2b9` |
 
-- **验收与补救**：已完成 feature 的验收报告在 `qa_reports/`（索引见 [`qa_reports/INDEX.md`](../qa_reports/INDEX.md)）。**`INFRA-01` / `INFRA-02` 仍待补派独立子代理验收**；`SCHEMA-01` 已于 2026-12-09 完成独立子代理 round 2 复验并全项 PASS（`qa_reports/SCHEMA-01-round2.md`）。TRACK-01 round 2 之后在 `52c71c8` 更换了两门样本，现行 manifest 为 4 PPTX / 4 PDF。D2 的 PARSE-01/04 按负责人特批归档（独立实测通过，但 PARSE-01 round 3 报告草稿证据不完整、PARSE-04 round 4 报告未落盘，历史轮次保留在索引）。
+- **验收与补救**：已完成 feature 的验收报告在 `qa_reports/`（索引见 [`qa_reports/INDEX.md`](../qa_reports/INDEX.md)）。`SCHEMA-01` 已于 2026-12-09 完成独立子代理 round 2 复验并全项 PASS（`qa_reports/SCHEMA-01-round2.md`）。`INFRA-01` / `INFRA-02` 已于 2026-12-10 补派独立子代理：round 1 均 BLOCKED（前者主仓 lint 被其他 agent 的仓内 worktree 阻断，已由 `eslint.config.js` 忽略 `**/.worktrees/**` 解除；后者 Docker daemon 不可达），round 2 两项全项 PASS 并归档（`qa_reports/INFRA-01-round2.md`、`INFRA-02-round2.md`）。TRACK-01 round 2 之后在 `52c71c8` 更换了两门样本，现行 manifest 为 4 PPTX / 4 PDF。D2 的 PARSE-01/04 按负责人特批归档（独立实测通过，但 PARSE-01 round 3 报告草稿证据不完整、PARSE-04 round 4 报告未落盘，历史轮次保留在索引）。
 - **下一批未阻塞候选**（按 `day` 与 `dependsOn`）：
   - T2 尾项：`PARSE-05`（OMML 公式提取与 vision 注入）
   - T3 剩余：`PARSE-08`（LibreOffice 渲染 + 失配写回 + D2-6 页号映射）、`PARSE-10`（图片 VLM 图注）；两项完成后解阻 `PARSE-09`（降级）与 T4 `PARSE-11`（8 门解析回归矩阵）
-  - 已解阻的可并行项：`ENGINE-01`（T4，依赖 `SCHEMA-01`）、`ENGINE-08/09`（T5）、`AGENT-01`（T6）、`WEB-01`（T7）
+  - 已解阻的可并行项：`ENGINE-02`（T4，依赖 ENGINE-01）、`ENGINE-08/09`（T5）、`AGENT-01`（T6）、`WEB-01`（T7）
 
 ## 二、环境与命令
 
@@ -239,7 +240,9 @@ packages/db/              §3.8 的 16 张表（Drizzle）+ drizzle/ 迁移（�
 packages/docparse/        已交付：PPTX 解包/页序/形状块/备注与抽取输入/阅读顺序/EMU 归一化与失配判定、
                           PDF 行解析/紧凑标题/OCR 降级接口、单图页解析、src/testing/ 合成夹具构建器；
                           待开发：公式（PARSE-05）、渲染（PARSE-08）、降级（PARSE-09）、VLM 图注（PARSE-10）
-packages/{engine,agent,media,eval}/  占位（engine 含 bench/run.ts 占位）
+packages/engine/          已交付：有效图合成（UserEdits 五种编辑）、约束边筛选、Kahn 无环校验与环路径、
+                          稳定哈希与记忆化缓存（ENGINE-01）；待开发：闭包贪心/装箱/二次判定/敏感性等 ENGINE-02..11
+packages/{agent,media,eval}/  占位
 scripts/                  check-boundaries / check-strict / make-fixtures / verify-libreoffice /
                           verify-s3 / export-json-schema / parse01-baseline / parse03-truth /
                           parse03-metrics.test / parse07-real-samples.test / track01-kappa /
@@ -286,9 +289,10 @@ docs/                     handoff.md / upstream-reuse.md / annotation-guide.md /
 | `packages/docparse` | 117 | PARSE-01/02/03/04/06/07 + 单图页 + 合成夹具构建器 |
 | `apps/api` | 15 | server / db / pdfjs adapter / pdf-title |
 | `apps/web` | 1 | 占位首页组件测试 |
-| `packages/{engine,agent,media,eval}` 占位 | 4（各 1） | 占位导出单测 |
+| `packages/engine` | 33 | ENGINE-01 有效图/约束筛选/环检测/哈希缓存 + 占位导出 |
+| `packages/{agent,media,eval}` 占位 | 3（各 1） | 占位导出单测 |
 | 根 `scripts/` | 50 | track01-manifest(27)、check-boundaries(11)、export-json-schema(10)、parse03-metrics(1)、parse07-real-samples(1) |
-| **合计** | **312** | `pnpm verify` 全量通过 |
+| **合计** | **344** | `pnpm verify` 全量通过 |
 
 历史归档注记：D2 批次的 PARSE-01 round 3 与 PARSE-04 round 4 依负责人特批归档（独立实测均通过，特批接受报告材料缺项）；PARSE-06 与 PARSE-07 均已于 2026-12-10 通过独立子代理 round 2 全项 PASS。详情见 [`qa_reports/INDEX.md`](../qa_reports/INDEX.md)。
 

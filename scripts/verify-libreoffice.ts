@@ -18,11 +18,26 @@ import { execFileSync } from 'node:child_process';
 interface Case {
   name: string;
   pptx: string;
+  /** 文本层必须出现的中文片段（缺了说明 CJK 抽取或字体链路坏了） */
+  cjk: string;
+  /** 文本层必须出现的拉丁片段 */
+  latin: RegExp;
 }
 
 const CASES: readonly Case[] = [
-  { name: 'sample.pptx', pptx: '/samples/sample.pptx' },
-  { name: 'cjk-fonts.pptx', pptx: '/fixtures/cjk-fonts.pptx' },
+  {
+    name: 'cjk-fonts.pptx',
+    pptx: '/fixtures/cjk-fonts.pptx',
+    cjk: '考图急救站',
+    latin: /ExamGraph/,
+  },
+  // 必须与 CJK 样例字节不同，否则「两份样本」只是同一文件的两次转换
+  {
+    name: 'mixed-shapes.pptx',
+    pptx: '/fixtures/mixed-shapes.pptx',
+    cjk: '协议分层',
+    latin: /HTTP|TCP/,
+  },
 ];
 
 /** 阈值：重复行比例 > 15% 判豆腐块（正常 6.4%，豆腐块 24.4%） */
@@ -122,8 +137,8 @@ for (const c of CASES) {
 
   // 1. 文本层：非空且含中文（空文本会让后续判断失去意义）
   check('文本层非空', text.trim().length > 0, `${text.length} 字符`);
-  check('文本层含中文标题', text.includes('考图急救站'));
-  check('文本层含拉丁文本', /ExamGraph|CIDR|subnet/.test(text));
+  check('文本层含中文标题', text.includes(c.cjk), `期望「${c.cjk}」`);
+  check('文本层含拉丁文本', c.latin.test(text));
 
   // 2. 视觉层：渲染位图判豆腐块
   let stats: BitmapStats;
