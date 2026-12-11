@@ -400,7 +400,7 @@
       "owner": "packages/docparse + apps/api",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["INFRA-02", "PARSE-07"],
       "specRefs": ["§5.3", "§10.3"],
       "summary": "PPTX → PDF 的渲染链路：调 LibreOffice 容器、单并发锁、90 秒超时、内存上限，产物存对象存储供前端 pdf.js 渲染。",
