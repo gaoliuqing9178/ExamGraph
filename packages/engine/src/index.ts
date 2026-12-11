@@ -26,13 +26,13 @@ export type {
 // ---- ENGINE-02 闭包比率贪心与 1-swap 局部改进 ----
 export { SelectionModel } from './closure.js';
 export { selectNodes, selectionGain } from './greedy.js';
-export type {
-  SelectInput,
-  SelectPhase,
-  SelectPick,
-  SelectResult,
-  SelectSwap,
-} from './greedy.js';
+export type { SelectInput, SelectPhase, SelectPick, SelectResult, SelectSwap } from './greedy.js';
+
+// ---- ENGINE-03/04 装箱、会话与三档分级 ----
+export { packTasks } from './pack.js';
+export type { PackInput, PackResult, ScheduledTask } from './pack.js';
+export { deriveSessions } from './session.js';
+export type { StudySession } from './session.js';
 
 // ---- ENGINE-08 掌握度更新规则 ----
 export {
