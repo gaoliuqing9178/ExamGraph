@@ -19,6 +19,8 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+import { enumerateOMathTruth } from '../packages/docparse/src/testing/omml-truth.js';
+
 const FIXTURES = fileURLToPath(new URL('../data/fixtures/pptx/', import.meta.url));
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -55,6 +57,20 @@ interface Manifest {
   feature: string;
   ocrDegradationSample: string;
   samples: Sample[];
+  /** PARSE-05 的真实公式样本（不计入 §9.4 的 8 门课） */
+  formulaSamples?: FormulaSample[];
+}
+
+interface FormulaSample {
+  slug: string;
+  file: string;
+  licenseFile: string;
+  bytes: number;
+  source: string;
+  license: string;
+  /** 独立枚举器清点的 m:oMath 出现次数与真值数（防漂移） */
+  omathOccurrences: number;
+  omathTruth: number;
 }
 
 const manifest = JSON.parse(
@@ -109,3 +125,42 @@ describe('TRACK-01 manifest', () => {
     expect(scans[0]?.file).toBe(manifest.ocrDegradationSample);
   });
 });
+
+const formulaSamples = manifest.formulaSamples ?? [];
+
+// 没有登记公式样本时不注册空 suite（vitest 会对「suite 内无测试」报错）
+if (formulaSamples.length > 0) {
+  describe('PARSE-05 formulaSamples', () => {
+    it.each(formulaSamples.map((s) => [s.slug, s] as const))(
+      '%s：样本文件与 license.md 都在磁盘上',
+      (_slug, s) => {
+        expect(existsSync(`${FIXTURES}${s.file}`), `缺样本 ${s.file}`).toBe(true);
+        expect(existsSync(`${FIXTURES}${s.licenseFile}`), `缺授权文件 ${s.licenseFile}`).toBe(true);
+      },
+    );
+
+    it.each(formulaSamples.map((s) => [s.slug, s] as const))(
+      '%s：≤5 MB 且 manifest.bytes 与实际一致',
+      (_slug, s) => {
+        const actual = statSync(`${FIXTURES}${s.file}`).size;
+        expect(s.bytes).toBe(actual);
+        expect(actual).toBeLessThanOrEqual(MAX_BYTES);
+        expect(s.license.length).toBeGreaterThan(0);
+        expect(s.source.length).toBeGreaterThan(0);
+      },
+    );
+
+    it.each(formulaSamples.map((s) => [s.slug, s] as const))(
+      '%s：登记的 m:oMath 清点与独立枚举器一致',
+      (slug, s) => {
+        const bytes = new Uint8Array(readFileSync(`${FIXTURES}${s.file}`));
+        const truth = enumerateOMathTruth(bytes);
+
+        console.log(`[PARSE-05] ${slug}: m:oMath 出现 ${truth.occurrences} / 真值 ${truth.total}`);
+        expect(truth.occurrences).toBe(s.omathOccurrences);
+        expect(truth.total).toBe(s.omathTruth);
+        expect(truth.total).toBeGreaterThan(0);
+      },
+    );
+  });
+}

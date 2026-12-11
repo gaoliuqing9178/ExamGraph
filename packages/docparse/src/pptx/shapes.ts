@@ -10,6 +10,8 @@
  */
 import type { BBox, DocBlock } from '@examgraph/schema';
 
+import { collectFormulaTexts, formulaKey } from './formula.js';
+import type { FormulaBranch } from './formula.js';
 import { normalizeBBox } from './normalize.js';
 import { asArray, attr, child, numAttr, parseXml, path, textValue } from './xml.js';
 import type { XmlNode } from './xml.js';
@@ -25,6 +27,7 @@ export type ParseWarningCode =
   | 'diagram_degraded'
   | 'image_target_missing'
   | 'duplicate_block_id'
+  | 'formula_fallback'
   | 'notes_unreadable';
 
 export interface ParseWarning {
@@ -278,6 +281,8 @@ interface SlideContext {
   slideDir: string;
   rels: Map<string, Relationship>;
   placeholders: PlaceholderGeometry;
+  /** PARSE-05：按「分支 + 形状 id」索引的 oMath 线性文本（文档序） */
+  formulas: Map<string, string[]>;
   pageW: number;
   pageH: number;
   page: number;
@@ -335,7 +340,32 @@ function xfrmPath(nvKey: string): string[] {
 
 const SHAPE_TAGS = ['p:sp', 'p:pic', 'p:graphicFrame', 'p:grpSp', 'mc:AlternateContent'] as const;
 
-function walkContainer(node: unknown, m: Matrix, ctx: SlideContext, inGroup: boolean): BlockDraft[] {
+/** mc:Choice / mc:Fallback 里的第一个形状 id，用于给回退警告定位 */
+function firstShapeId(container: unknown): string | undefined {
+  const tags = ['p:sp', 'p:pic', 'p:graphicFrame', 'p:grpSp'] as const;
+  const nvKeys = {
+    'p:sp': 'p:nvSpPr',
+    'p:pic': 'p:nvPicPr',
+    'p:graphicFrame': 'p:nvGraphicFramePr',
+    'p:grpSp': 'p:nvGrpSpPr',
+  } as const;
+
+  for (const tag of tags) {
+    const shape = asArray(child(container, tag))[0];
+    if (typeof shape !== 'object' || shape === null) continue;
+    const id = shapeId(shape as XmlNode, nvKeys[tag]);
+    if (id !== undefined) return id;
+  }
+  return undefined;
+}
+
+function walkContainer(
+  node: unknown,
+  m: Matrix,
+  ctx: SlideContext,
+  inGroup: boolean,
+  branch: FormulaBranch,
+): BlockDraft[] {
   const out: BlockDraft[] = [];
   for (const tag of SHAPE_TAGS) {
     for (const shape of asArray(child(node, tag))) {
@@ -346,18 +376,33 @@ function walkContainer(node: unknown, m: Matrix, ctx: SlideContext, inGroup: boo
           const gm = xfrm === undefined ? undefined : groupMatrix(xfrm);
           if (gm === undefined) {
             warn(ctx, 'geometry_missing', '组合形状缺少 chOff/chExt，子形状按已有坐标保留');
-            out.push(...walkContainer(shape, m, ctx, true));
+            out.push(...walkContainer(shape, m, ctx, true, branch));
           } else {
-            out.push(...walkContainer(shape, multiply(m, gm), ctx, true));
+            out.push(...walkContainer(shape, multiply(m, gm), ctx, true, branch));
           }
           continue;
         }
         if (tag === 'mc:AlternateContent') {
-          const choice = asArray(child(shape, 'mc:Choice'))[0] ?? asArray(child(shape, 'mc:Fallback'))[0];
-          if (choice !== undefined) out.push(...walkContainer(choice, m, ctx, inGroup));
+          // PARSE-05：优先 mc:Choice（含 m:oMath 公式）；Choice 产不出任何可读块时才回退 Fallback 图片
+          const choice = asArray(child(shape, 'mc:Choice'))[0];
+          const fallback = asArray(child(shape, 'mc:Fallback'))[0];
+          const choiceBlocks =
+            choice === undefined ? [] : walkContainer(choice, m, ctx, inGroup, 'choice');
+          if (choiceBlocks.length > 0 || fallback === undefined) {
+            out.push(...choiceBlocks);
+            continue;
+          }
+          const id = firstShapeId(fallback) ?? firstShapeId(choice);
+          warn(
+            ctx,
+            'formula_fallback',
+            'mc:Choice 无可读内容（无 m:oMath 也无文本），回退 mc:Fallback',
+            id === undefined ? undefined : `sp${id}`,
+          );
+          out.push(...walkContainer(fallback, m, ctx, inGroup, 'fallback'));
           continue;
         }
-        const draft = readShape(tag, shape as XmlNode, m, ctx, inGroup);
+        const draft = readShape(tag, shape as XmlNode, m, ctx, inGroup, branch);
         if (draft !== undefined) out.push(...draft);
       } catch (err) {
         warn(ctx, 'shape_unreadable', `形状解析失败：${(err as Error).message}`);
@@ -373,8 +418,9 @@ function readShape(
   m: Matrix,
   ctx: SlideContext,
   inGroup: boolean,
+  branch: FormulaBranch,
 ): BlockDraft[] | undefined {
-  if (tag === 'p:sp') return readTextShape(shape, m, ctx, inGroup);
+  if (tag === 'p:sp') return readTextShape(shape, m, ctx, inGroup, branch);
   if (tag === 'p:pic') return readPicture(shape, m, ctx, inGroup);
   return readGraphicFrame(shape, m, ctx, inGroup);
 }
@@ -390,30 +436,47 @@ function readTextShape(
   m: Matrix,
   ctx: SlideContext,
   inGroup: boolean,
+  branch: FormulaBranch,
 ): BlockDraft[] | undefined {
   const txBody = child(shape, 'p:txBody');
   if (txBody === undefined) return undefined;
   const { text, fontSizeEmuPt } = extractText(txBody);
-  if (text.trim() === '') return undefined;
+  const rawId = shapeId(shape, 'p:nvSpPr');
+  const formulaTexts = rawId === undefined ? [] : (ctx.formulas.get(formulaKey(branch, rawId)) ?? []);
+  const hasText = text.trim() !== '';
+  if (!hasText && formulaTexts.length === 0) return undefined;
 
-  const id = shapeId(shape, 'p:nvSpPr') ?? 'sp?';
+  const id = rawId ?? 'sp?';
   const xfrm = resolveXfrm(shape, 'p:nvSpPr', ctx, inGroup);
   if (xfrm === undefined) warn(ctx, 'geometry_missing', `形状 ${id} 无坐标，bbox 置零`, `sp${id}`);
   const world = multiply(m, shapeMatrix(xfrm));
+  const bbox = toBBox(rectOf(xfrm), world, ctx.pageW, ctx.pageH);
 
-  const ph = readPlaceholder(path(shape, 'p:nvSpPr', 'p:nvPr', 'p:ph'));
-  const placeholderTitle = ph?.type === 'title' || ph?.type === 'ctrTitle';
+  const drafts: BlockDraft[] = [];
+  if (hasText) {
+    const ph = readPlaceholder(path(shape, 'p:nvSpPr', 'p:nvPr', 'p:ph'));
+    const placeholderTitle = ph?.type === 'title' || ph?.type === 'ctrTitle';
 
-  const draft: BlockDraft = {
-    id: `sp${id}`,
-    kind: 'text',
-    text,
-    bbox: toBBox(rectOf(xfrm), world, ctx.pageW, ctx.pageH),
-  };
-  const fontSize = normalizeFontSize(fontSizeEmuPt, ctx.pageH);
-  if (fontSize !== undefined) draft.fontSize = fontSize;
-  if (placeholderTitle) draft.role = 'title';
-  return [draft];
+    const draft: BlockDraft = { id: `sp${id}`, kind: 'text', text, bbox };
+    const fontSize = normalizeFontSize(fontSizeEmuPt, ctx.pageH);
+    if (fontSize !== undefined) draft.fontSize = fontSize;
+    if (placeholderTitle) draft.role = 'title';
+    drafts.push(draft);
+  }
+
+  // PARSE-05：每个 m:oMath 一个 formula 块，text 为 m:t 线性原文（latex/speech 由 vision pass 旁路写入）。
+  // 形状只有一个 oMath 且没有文本块时取形状自身 id（spN），否则按出现顺序取 spN!fK，避免撞号。
+  const useSubIds = formulaTexts.length > 1 || hasText;
+  formulaTexts.forEach((linear, i) => {
+    drafts.push({
+      id: useSubIds ? `sp${id}!f${i + 1}` : `sp${id}`,
+      kind: 'formula',
+      text: linear,
+      bbox,
+    });
+  });
+
+  return drafts.length === 0 ? undefined : drafts;
 }
 
 function readPicture(
@@ -649,6 +712,7 @@ export function readSlideShapes(
     slideDir: slidePath.slice(0, slidePath.lastIndexOf('/')),
     rels: readRelationships(pkg, slidePath),
     placeholders: readPlaceholderGeometry(pkg, slidePath),
+    formulas: new Map(),
     pageW,
     pageH,
     page,
@@ -661,13 +725,15 @@ export function readSlideShapes(
     return { blocks: [], warnings: ctx.warnings };
   }
 
+  ctx.formulas = collectFormulaTexts(xml);
+
   const tree = path(parseXml(xml), 'p:sld', 'p:cSld', 'p:spTree');
   if (tree === undefined) {
     warn(ctx, 'shape_unreadable', `幻灯片 ${slidePath} 缺少 p:spTree`);
     return { blocks: [], warnings: ctx.warnings };
   }
 
-  const drafts = walkContainer(tree, IDENTITY, ctx, false);
+  const drafts = walkContainer(tree, IDENTITY, ctx, false, 'none');
   inferRoles(drafts);
   dedupeIds(drafts, ctx);
 
