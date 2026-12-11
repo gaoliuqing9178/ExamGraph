@@ -65,6 +65,21 @@ describe('AC2：Evidence 非法输入', () => {
   });
 });
 
+describe('D2：文档诊断与类型非法输入', () => {
+  it('未知 DocKind 被拒', () => {
+    expect(S.DocKindSchema.safeParse('jpg').success).toBe(false);
+  });
+
+  it('未知逐页诊断码被拒并指向 diagnostics', () => {
+    const err = expectReject(S.DocPageSchema, {
+      ...fx.docPage,
+      diagnostics: [{ code: 'unknown_diagnostic' }],
+    });
+
+    expect(issuePaths(err).some((path) => path.startsWith('diagnostics'))).toBe(true);
+  });
+});
+
 describe('AC4：DiagramSpec 节点数与边数上限', () => {
   function makeSpec(nodeCount: number, edgeCount = 0): unknown {
     const nodes = Array.from({ length: nodeCount }, (_, i) => ({
@@ -215,6 +230,55 @@ describe('AC2：其他 schema 的非法输入与错误路径', () => {
     >;
 
     expect(parsed).not.toHaveProperty('hacked');
+  });
+});
+
+describe('D1：备注块的 kind/role/order 组合', () => {
+  const noteBlock = {
+    id: 'note!sp2',
+    kind: 'note',
+    role: 'note',
+    text: '这一页的口述重点',
+    order: -1,
+  };
+
+  it('备注块省略 bbox 通过 DocBlock 与 DocPage，不产生伪坐标', () => {
+    expect(S.DocBlockSchema.safeParse(noteBlock).success).toBe(true);
+    expect(S.DocBlockSchema.parse(noteBlock)).not.toHaveProperty('bbox');
+    expect(
+      S.DocPageSchema.safeParse({ ...fx.docPage, blocks: [fx.docBlock, noteBlock] }).success,
+    ).toBe(true);
+  });
+
+  it('kind / role 只标一个 note 被拒', () => {
+    expect(S.DocBlockSchema.safeParse({ ...noteBlock, role: 'body' }).success).toBe(false);
+    expect(S.DocBlockSchema.safeParse({ ...noteBlock, kind: 'text' }).success).toBe(false);
+    expect(
+      S.DocBlockSchema.safeParse({ ...noteBlock, kind: 'text', role: 'note', order: 0 }).success,
+    ).toBe(false);
+  });
+
+  it('正文块用 order=-1 被拒', () => {
+    expect(S.DocBlockSchema.safeParse({ ...fx.docBlock, order: -1 }).success).toBe(false);
+    expect(
+      S.DocPageSchema.safeParse({
+        ...fx.docPage,
+        blocks: [{ ...fx.docBlock, order: -1 }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('备注块用非负 order 被拒', () => {
+    expect(S.DocBlockSchema.safeParse({ ...noteBlock, order: 0 }).success).toBe(false);
+    expect(
+      S.DocPageSchema.safeParse({ ...fx.docPage, blocks: [noteBlock, { ...noteBlock, order: 3 }] })
+        .success,
+    ).toBe(false);
+  });
+
+  it('任何块用 order=-2 被拒', () => {
+    expect(S.DocBlockSchema.safeParse({ ...noteBlock, order: -2 }).success).toBe(false);
+    expect(S.DocBlockSchema.safeParse({ ...fx.docBlock, order: -2 }).success).toBe(false);
   });
 });
 

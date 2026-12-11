@@ -1,0 +1,64 @@
+# 验收报告汇总（INDEX）
+
+> 维护者：父 Agent。每次子代理验收后追加一行，**只增不改**。
+> 格式遵循 `qa_template.md` §4.1。
+
+| feature_id | 轮次 | 进展日期 | 判定 | 未过 AC | 阻塞点 | 下次动作 |
+|---|---|---|---|---|---|---|
+| DB-01 | 1 | 2026-12-08 / T1 | PASS | — | — | 已归档；可进下一个 feature |
+| SCHEMA-01 | 1 | 2026-12-08 / T1 | PASS（开发 Agent 自评，**未经独立验收**） | — | — | 补派子代理独立验收，以既有报告为待验证声明 |
+| INFRA-01 | — | 2026-12-08 / T1 | 无报告（开发 Agent 自评） | — | — | 补派子代理独立验收 |
+| INFRA-02 | — | 2026-12-08 / T1 | 无报告（开发 Agent 自评） | — | — | 补派子代理独立验收 |
+| TRACK-01 | 1 | 2026-12-08 / T1 | FAIL | AC1,AC4 | OpenStax 两门样本含「禁止生成式 AI 摄取」条款且图片为 CC BY-NC-SA；AC4（双人标注独立性）无法由工具验证 | 换掉微观经济/生理学两门样本；AC4 拆为 AC4（规范完备，机器可判）+ AC5（κ ≥ 0.70，需独立凭据）；补录负责人声明后开 round 2 |
+| TRACK-01 | 2 | 2026-12-08 / T1 | PASS | — | — | 已归档；可进下一个 feature |
+| PARSE-02 | 1 | 2026-12-08 / T2 | PASS | — | — | 验收方指出守卫缺口（rels 顺序与 sldIdLst 同序时挡不住错误实现）→ 补 2 条 rels 乱序守卫后开 round 2 |
+| PARSE-02 | 2 | 2026-12-08 / T2 | PASS | — | — | 已归档；规格 §5.3 第 3 步措辞待负责人裁决（见下） |
+| PARSE-03 | 1 | 2026-12-09 / T2 | FAIL | AC1 | 指标用例超过 Vitest 默认 5 s，`pnpm verify` 红；合成夹具未随 builder 重建 | 指标用例加 60 s 超时、重建夹具、备注期望改为从夹具源码派生、真值缺失由 skip 改为 fail 后开 round 2 |
+| PARSE-03 | 2 | 2026-12-09 / T2 | PASS | — | — | 已归档；指标用例连续 3 次 5.8–5.9 s 通过，208 页 1478 单元 P/R=1.0000 |
+| PARSE-04 | 1 | 2026-12-09 / T2 | FAIL（自身 AC 全过；同基线 `pnpm verify` 未通过） | — | 同基线 PARSE-03 AC1 超时导致 `pnpm verify` 红 | 随 PARSE-03 修复后开 round 2 |
+| PARSE-04 | 2 | 2026-12-09 / T2 | PASS | — | — | 已归档 |
+| SCHEMA-01 | 2 | 2026-12-09 / T1 | PASS | — | — | 已归档；D2 schema 契约扩展通过独立验收 |
+| PARSE-04 | 3 | 2026-12-09 / T2 | FAIL | AC1 | 本轮未核对 manifest 中真实 PPTX 逐页备注真值 | 由新验收方开 round 4，重跑 AC1–AC3 及附加检查 |
+| PARSE-01 | 2 | 2026-12-09 / T2 | FAIL | AC3 | 三份真实 PDF 首页的标题行均被标为正文；AC1 整份汇总已达标 | 按负责人裁决增加紧凑标题识别，开 round 3 独立复验 |
+| PARSE-04 | 4 | 2026-12-09 / T2 | PASS（负责人特批归档；round 4 报告未落盘） | — | — | 独立实测 AC1–AC3 通过；负责人接受未落盘报告，保留 round 3 历史判定 |
+| PARSE-01 | 3 | 2026-12-09 / T2 | PASS（负责人特批归档；报告草稿证据不完整） | — | — | 独立实测 AC1–AC4 通过；负责人接受草稿缺项，保留 round 2 历史判定 |
+| PARSE-06 | 1 | 2026-12-10 / T3 | PASS（附非阻塞规格疑问） | — | 实现「同桶内先 y 后 x」与 §3.2 规则 4 字面「桶内按 x 升序」不一致，AC 未覆盖 | 负责人裁决按规格字面改 → 改实现并补守卫后开 round 2 |
+| PARSE-06 | 2 | 2026-12-10 / T3 | PASS | — | — | 已归档；桶内 x 升序 + 同桶异行/59%-61% 合并边界守卫 |
+| PARSE-07 | 1 | 2026-12-10 / T3 | PASS（附非阻塞 task 缺口） | — | task 4 的 `CourseGraph.docs[].layoutMismatch` 无调用点 | 归属 PARSE-08 的「复用 PARSE-07 判定记录失配」，已记入 handoff §十一 |
+| PARSE-07 | 2 | 2026-12-10 / T3 | PASS | — | — | 已归档；真实 4 课件 208 页 1709 块 bbox 全在 [0,1] |
+| PARSE-08 | 1 | 2026-12-10 / T3 | FAIL | AC1 | manifest 仅 4 份 PPTX，补足的 4 份为仓库自生成合成夹具，不满足 AC1「独立授权 PPTX」口径；另记 F1（Windows CRLF 致健康检查失败）、F2（进程级锁与 §10.3 横向扩冲突）、F3（脚本凭据兜底）、F4（docparse additive 导出确认） | 负责人裁决：AC1 走方案 A 补 4 份独立授权 PPTX、F2 改跨进程锁、F4 确认、F1/F3 本轮修，完成后开 round 2 |
+| PARSE-08 | 2 | 2026-12-11 / T3 | PASS | — | — | 已归档；8 份互异独立授权 PPTX 全量转换 < 90 s + 4 份 PDF 旁路、3 进程 Postgres advisory lock 峰值并发 1、90 s 超时与清理、AC4 可诊断降级、F1–F4 全部复验通过 |
+
+## 说明
+
+- DB-01 是第一个走完「子代理独立验收」流程的 feature（`AGENTS.md` §3.5）。
+- `INFRA-01` / `INFRA-02` 的结论来自开发 Agent 自查，仍待按 `AGENTS.md` §3.5 补派独立子代理验收；`SCHEMA-01` 原 round 1 为开发自评，已于 2026-12-09 由独立子代理完成 round 2 复验并全项 PASS（见 `qa_reports/SCHEMA-01-round2.md`）。
+- DB-01 round 1 的规格疑问见 `qa_reports/DB-01-round1.md` §八；其中 `Plan.sprint` 已由负责人裁决（保持 `string[]`），
+  分区滚动创建、`check:strict --negative` 接入 `verify` 两项遗留均已于 2026-12-08（`52c71c8`）落地。
+- TRACK-01 round 1 按当时的 4 条 AC 判定（AC1 FAIL / AC2 PASS / AC3 PASS / AC4 FAIL）。round 1 之后负责人裁决
+  把原 AC4 拆成 AC4（标注规范完备，机器可判）+ AC5（κ ≥ 0.70，需独立凭据），并新增 `qa_template.md` §3.5
+  「需要人工凭据的 AC」的判定口径；**round 2 起按 5 条 AC 判定**。
+- TRACK-01 round 2（`qa_reports/TRACK-01-round2.md`）AC1–AC5 全 PASS。验收方在 §八 提出两项需负责人裁决的残余风险，
+  裁决结果：**AC5 凭据强度「接受现状」**（声明由负责人本人给出，按 §3.5 口径成立；结构性缺陷「A 的结果在 B 标注前已存在于
+  同一工作区」记为遗留）；**§9.4 形态偏离「接受并记入偏差」**（6/8 为 PDF，其中微观/生理为 1904/1897 年英文公有领域专著）。
+- PARSE-02 round 1（`qa_reports/PARSE-02-round1.md`）AC1–AC3 全 PASS，验收方指出「rels 文件顺序」这一错误实现
+  在原夹具下不会被挡住（合成夹具的 rels 与 `sldIdLst` 同序）。补 2 条 rels 乱序守卫测试后，round 2
+  （`qa_reports/PARSE-02-round2.md`）在同一批 AC 上全量复验仍全 PASS。
+- PARSE-02 两轮共同提出、并已于 round 2 后按负责人裁决修订的规格疑问（见下条）：`examgraph.md` §5.3 第 3 步与 `feature_list.json` 的 PARSE-02 summary
+  字面写「按 `ppt/_rels/presentation.xml.rels` 的顺序取 slideN」，但实测 144 页真实课件的 rels 文件顺序与 `sldIdLst`
+  在 144/144 个位置都不同，按字面实现会整体打乱页序、违反 AC1。实现取 `sldIdLst` + rels 的 rId→Target 映射。
+  非阻塞遗留：`p:sld/@show` 只认 `"0"` 不认 `"false"`（规格字面只写 `show="0"`）；`isHiddenSlide` 整页解析，
+  144 页约 600 ms。
+- **round 3 未执行（负责人特批）**：round 2 之后本批仅修订措辞 —— `examgraph.md` §5.3 第 3 步与
+  `feature_list.json` 的 PARSE-02 summary/tasks（按负责人裁决），以及 `src/pptx/order.ts` 与
+  `src/__tests__/pptx-order.test.ts` 各一处文件头注释；无行为变更。修订后 `pnpm verify` 退出码 0、
+  docparse 51 条测试通过、包边界 0 违规。提交基线以 round 2 的验收结论为准。
+- PARSE-03 AC1 的真值口径：独立 OOXML 枚举草稿（`scripts/parse03-truth.ts`）+ 负责人抽检确认
+  （`data/fixtures/pptx/parse03-truth.json`、`parse03-truth-review.md`）。round 1 的 FAIL 仅因指标用例
+  超时抖动，AC 实质指标在 round 1/2 均为 208 页、1478 单元、P/R=1.0000。
+- 负责人裁决：关系图的结构化表达**不并入本批**，另立“页级图注”feature（整页渲染后交 VLM 生成页级关系描述，提案暂记于 `docs/handoff.md` §十一 PARSE-12）；
+  PARSE-03/04 仍只交付文本/表格/图片块与备注。
+- PARSE-06 round 2（`qa_reports/PARSE-06-round2.md`）与 PARSE-07 round 2（`qa_reports/PARSE-07-round2.md`）均于 2026-12-10 通过独立子代理全项 PASS 并归档；两项非阻塞规格/分工口径（桶内 x 升序 + 并查集视觉行合并；`CourseGraph.docs[].layoutMismatch` 写入归属 PARSE-08）已同步写入 `examgraph.md` 与 `docs/handoff.md`。
+- PARSE-08 round 1（`qa_reports/PARSE-08-round1.md`）AC2–AC4 与附加检查均 PASS，仅 AC1 因补足样本为合成夹具而非独立授权 PPTX 判 FAIL；**事实更正**：round 1 报告 F1 写「接手时容器 unhealthy（FailingStreak=55）、验收方归一化行尾并重建容器」，实际该次行尾归一化与容器重建发生在派工前（派工时专属容器已 healthy，报告第七节附加检查亦记录 `Health=healthy`），但 Windows `core.autocrlf=true` 下 `docker/lo-healthcheck.sh` 检出 CRLF 致健康检查失败的根因属实，不影响任何 AC 判定。按负责人裁决补 4 份独立授权 PPTX（`manifest.json` 的 `supplementalPptx`）、引入 Postgres 会话级 advisory lock（`apps/api/src/workers/render-lock.ts`）、修复 `.gitattributes` + `Dockerfile.libreoffice`（F1）与脚本缺失环境变量报错（F3）并确认 `packages/docparse` additive 导出（F4）后，PARSE-08 round 2（`qa_reports/PARSE-08-round2.md`）于 2026-12-11 经全新独立子代理复验全项 PASS 并归档。
+
+

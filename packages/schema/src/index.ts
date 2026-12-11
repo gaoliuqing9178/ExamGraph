@@ -15,11 +15,23 @@ export {
   BlockKindSchema,
   BlockRoleSchema,
   DocBlockSchema,
+  DocDiagnosticCodeSchema,
+  DocDiagnosticSchema,
   DocKindSchema,
   DocPageSchema,
   EvidenceSchema,
 } from './doc.js';
-export type { BBox, BlockKind, BlockRole, DocBlock, DocKind, DocPage, Evidence } from './doc.js';
+export type {
+  BBox,
+  BlockKind,
+  BlockRole,
+  DocBlock,
+  DocDiagnostic,
+  DocDiagnosticCode,
+  DocKind,
+  DocPage,
+  Evidence,
+} from './doc.js';
 
 // ---- §3.3 图谱 ----
 export {

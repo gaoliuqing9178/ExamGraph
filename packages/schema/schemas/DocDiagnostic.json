@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "课件页级解析、OCR 与渲染诊断",
+  "properties": {
+    "code": {
+      "enum": [
+        "partial",
+        "ocr_degraded",
+        "render_failed",
+        "ratio_mismatch"
+      ],
+      "type": "string"
+    },
+    "message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "code"
+  ],
+  "title": "DocDiagnostic",
+  "type": "object"
+}

@@ -1,172 +1,80 @@
 # AGENTS.md
 
-> 给接手本项目的 AI Agent / 工程师的**工作契约**。
-> 读完这一份就能开工。踩坑细节在 [`docs/handoff.md`](docs/handoff.md)，验收报告在 [`qa_reports/`](qa_reports/)。
+> 给接手本项目的 AI Agent / 工程师的**总地图与工作契约**。
+> 本文件只保留不可违背的规则并指路；进度、脚本、踩坑、决策、样本与开源选型细节均在各自权威文档中维护。
 
 ## 1. 这个项目是什么
 
-**考图急救站（ExamGraph）** —— 考前 24–72 小时的急救学习平台。
+**考图急救站（ExamGraph）** —— 考前 24–72 小时的急救学习平台。用户上传课件（PPTX / PDF / 独立图片）→ 服务端抽取知识点与先修关系 → 在每日预算下排期并做难懂度二次判定 → 在平台内直接用讲义、AI 语音（逐句高亮）、按需图表、练习与自检完成“排期 → 学 → 测 → 重排”闭环。
 
-用户上传课件（PPTX / PDF）→ 系统抽出知识点与先修关系 → 在每日可用分钟数预算下排出"先学什么、可以暂缓什么" → **并让用户不跳出平台就能学完**：每个知识点自带讲义、AI 语音讲解（逐句高亮）、按需生成的流程图、练习题与自检，形成"排期 → 学 → 测 → 重排"闭环。
+验收标准不是“排期算得对”，而是**一个陌生用户能不能在平台内真的学完**（[`examgraph.md` §1.4](examgraph.md#14-完整跑通的定义definition-of-done)）。
 
-验收标准不是"排期算得对"，而是**一个陌生用户能不能真的学完**（规格 §1.4）。
+## 2. 文档地图与阅读指路
 
-## 2. 权威文档与优先级
+### 2.1 项目文档与权威优先级
 
-| 文件                | 作用                        | 冲突时                 |
-| ------------------- | --------------------------- | ---------------------- |
-| `examgraph.md`      | **唯一规格来源**（1448 行） | 最高权威               |
-| `feature_list.json` | 69 个 feature 的执行清单    | 与规格冲突时以规格为准 |
-| `qa_template.md`    | 验收判定细则                | 你的代码会被这样验收   |
-| `docs/handoff.md`   | 已踩的坑、环境怪癖          | 经验，非规格           |
-| `qa_reports/`       | 已完成 feature 的验收报告   | 事实记录               |
+| 文档 | 角色与内容 | 冲突时 / 使用约定 |
+| --- | --- | --- |
+| [`examgraph.md`](examgraph.md) | **唯一产品与工程规格（v2.0）** | **最高权威**；按需精读当前 feature 的 `specRefs`，不要通读后凭记忆开工 |
+| [`feature_list.json`](feature_list.json) | 69 个 feature 的执行清单（`status` / `day` / `dependsOn` / `tasks` / `acceptance`） | 与规格冲突时以 `examgraph.md` 为准；保留原紧凑格式，勿用 Prettier 重排 |
+| [`qa_template.md`](qa_template.md) | 独立验收派工单模板、报告硬格式、§3 判定细则（反作弊与人工凭据口径） | 派发和审核子代理验收报告的唯一标准 |
+| [`qa_reports/INDEX.md`](qa_reports/INDEX.md) | 历史验收轮次汇总表与说明；具体报告在 `qa_reports/<ID>-round<N>.md` | **只增不改**的事实记录，不覆盖历史判定 |
+| [`docs/handoff.md`](docs/handoff.md) | **接手现状总册**：当前进度、完整脚本与环境、12 条踩坑、已裁决设计决策、测试现状、目录速查、样本与待决冲突（D4–D11） | 经验与现状汇总，非最高规格 |
+| [`docs/upstream-reuse.md`](docs/upstream-reuse.md) | 10 项开源候选的选型结论、固定版本、许可义务、本地对照与接入边界 | 新增依赖、移植代码或新增容器前必读并单独报审 |
+| [`docs/annotation-guide.md`](docs/annotation-guide.md) | 先修边（`hard`/`soft`/`related`）双人标注规范（TRACK-01 交付） | **必须保持空白表单**；标注结果与独立性凭据在 `data/fixtures/annotation/` |
+| [`docs/kickoff_prompt.md`](docs/kickoff_prompt.md) | 新开开发会话的启动提示词模板（含日报示例） | 供负责人开新会话使用 |
+| [`docs/dev-diary-2026-12-09.md`](docs/dev-diary-2026-12-09.md) | 历史开发日报归档 | 仅作历史记录 |
+| [`data/fixtures/pptx/manifest.json`](data/fixtures/pptx/manifest.json) | 8 门真实课程样本清单、授权与偏差说明（另含 `parse03-truth.json`） | 改动样本须同步更新并过 `track01-manifest.test.ts` |
 
-**读规格的方式**：不要通读一遍就开工。做哪个 feature，就精读它 `specRefs` 列的章节 + `feature_list.json` 里它的 `tasks`/`acceptance`。
+### 2.2 按场景读什么
+
+| 场景 | 按顺序读 |
+| --- | --- |
+| 刚接手 / 拟定下一批范围 | [`docs/handoff.md` §一](docs/handoff.md#一当前状态) → [`qa_reports/INDEX.md`](qa_reports/INDEX.md) → [`feature_list.json`](feature_list.json) |
+| 实现某个 feature | `feature_list.json` 对应条目 → `examgraph.md` 对应 `specRefs` → [`docs/handoff.md` §三/§五/§十一](docs/handoff.md#三必须知道的坑都踩过别再踩) → [`docs/upstream-reuse.md`](docs/upstream-reuse.md)（如涉及上游复用） |
+| 搭建本地环境 / 查脚本 / 运维 DB 分区 | [`docs/handoff.md` §二](docs/handoff.md#二环境与命令)、[§三](docs/handoff.md#三必须知道的坑都踩过别再踩)、[§七](docs/handoff.md#七db-01-与月分区运维) |
+| 写解析或标注相关测试 | [`docs/handoff.md` §九](docs/handoff.md#九合成夹具与真实样本)、[`data/fixtures/pptx/manifest.json`](data/fixtures/pptx/manifest.json)、[`docs/annotation-guide.md`](docs/annotation-guide.md) |
+| 送交独立验收 / 核对报告 | [`qa_template.md`](qa_template.md) 第一、二、三部分（派工单 / 硬格式 / 反作弊） |
+| 引入三方包 / 移植源码 / 新增容器 | [`docs/upstream-reuse.md`](docs/upstream-reuse.md) + 本文 §6 停下来报审 |
 
 ## 3. 工作协议
 
-### 3.1 一次只做一个 feature
+### 3.1 每轮先审范围再开工
 
-按 `feature_list.json` 的 `day` 顺序推进，同一天内按 `dependsOn` 拓扑顺序。
+按 `feature_list.json` 的 `day`、`dependsOn`、工作量与可共验性，向项目负责人提出本轮 feature 列表、数量、顺序、选择理由与预期交付。**负责人确认后才开始实现**；增减或替换范围须重新确认。
 
-### 3.2 每个 feature 的完整循环
+### 3.2 开发、测试与送验闭环
 
-```text
-1. 读规格（该 feature 的 specRefs）+ feature_list.json 条目
-2. 写测试（先写，看到它失败）
-3. 实现到测试全绿
-4. pnpm verify（见 §4）
-5. 【强制】派子代理独立验收 —— 见 §3.5
-6. 按子代理报告修复 FAIL 项，重跑第 4–5 步直到全 PASS
-7. commit（message 前缀 = feature id）+ 写日报
-8. 下一个 feature
-```
-
-> **第 5 步不可跳过、不可由自己代劳。** 详见 §3.5。
+1. 精读获批项的 `specRefs`、`tasks`、`acceptance`、依赖契约与相关裁决（[`docs/handoff.md` §五/§十一](docs/handoff.md#五已裁决的设计决策不要重新讨论)）。
+2. 按依赖顺序实现：**先写测试看到失败，再实现至全绿；守卫用例须做变异测试**（把 bug 放回确认会红）。
+3. 整批完成后在同一候选代码基线上运行 `pnpm verify`（改 Zod 须同步跑 `pnpm schema:export && pnpm schema:check`）。
+4. **整批送验一次**：按 §3.5 派全新上下文的子代理独立跑测试、逐 feature 逐 AC 出具报告。
+5. 修复 `FAIL`、解除 `BLOCKED` 后重跑全量检查，再派全新子代理复验受影响 feature（含依赖方），追加 `round+1` 报告。
+6. 全部 `PASS` 后归档报告、更新 [`qa_reports/INDEX.md`](qa_reports/INDEX.md) 与 `feature_list.json` 状态，按 feature 提交并写日报。
 
 ### 3.3 提交规范
+
+整批验收通过后**按 feature 提交**，每项至少一个 commit，同一前缀：
 
 ```bash
 git commit -m "PARSE-03: pptx 形状遍历（文本/表格/组合/图片）"
 ```
 
-一个 feature 至少一个 commit，可拆多个但都要带同一前缀。
+### 3.4 日报规范
 
-### 3.4 日报格式
-
-```markdown
-## 开发日报 · <feature_id> · <YYYY-MM-DD>
-
-**完成**：<一句话>
-**验收结果**：<子代理 round N 的判定> · AC1 ✅ / AC2 ❌（原因）/ …
-**关键决策**：<规格没写死的选择：选了什么、为什么>
-**遗留问题**：<没有就写"无">
-**下一步**：<下一个 feature id>
-```
-
-**日报里的验收结果是子代理的判定，不是你的自评。** 必须引用 `qa_reports/<FEATURE_ID>-round<N>.md`。
-未通过子代理验收的 AC 照实写 —— 带着未过的 AC 进下一个 feature 是最贵的错误。
+交付后按本轮 ID 逐项写开发日报（格式模板见 [`docs/kickoff_prompt.md` §4.3](docs/kickoff_prompt.md#43-日报格式每次交付后发给我)），引用对应 `qa_reports/<FEATURE_ID>-round<N>.md`，如实写清判定结果、关键决策、遗留问题与下一步，以子代理结论为准。
 
 ### 3.5 【强制】子代理独立验收
 
-**每个 feature 写完代码后，必须派子代理做独立验收并编写 QA 报告。你不得自己代劳。**
-
-#### 为什么
-
-`qa_template.md` §3.3 的反作弊条款是给「父 Agent 检查子 Agent 报告」用的，验收方的职责是**让问题在开发前暴露**。
-
-如果你自己写代码、自己写测试、自己写 QA 报告 —— **你既是被测对象又是裁判**。这是结构性缺陷，不是执行不到位：
-
-- 你会不自觉地验证自己已经相信的东西
-- 你会跳过自己知道"应该没问题"的步骤
-- 你写的报告会自动倾向于证明自己做得对
-
-**验收方的工作是让问题暴露，不是让报告好看**（`qa_template.md` 第五部分）。
-
-#### 怎么做
-
-用 Agent 工具派一个**全新上下文**的子代理（`subagent_type: general-purpose`）。子代理不知道你写了什么、怎么想的 —— 这正是价值所在。
-
-**给子代理的 prompt 必须包含**：
-
-1. **目标**：独立验收 `<FEATURE_ID>`，判定每条 AC 是 PASS / FAIL / BLOCKED
-2. **必读文件**：`qa_template.md`（尤其第三部分判定细则）、`feature_list.json` 中该 feature 的 `acceptance`、规格对应章节
-3. **权限边界**：
-   - ✅ 可以：读任何文件、跑任何命令、写 `qa_reports/<FEATURE_ID>-round<N>.md`
-   - ❌ **禁止**：修改源码、修改测试断言（`qa_template.md` §3.3 —— 子 Agent 改了即判报告无效）
-4. **硬要求**：每条 AC 必须**亲自执行** `check` 里的命令并**原文粘贴输出**；禁止概括；禁止同一段输出复用到多个 AC
-5. **返回内容**：报告路径 + 每条 AC 的判定 + FAIL 项的复现步骤与解决方案
-
-#### 可直接复用的 prompt 模板
-
-把 `<...>` 替换成实际值后传给 Agent 工具。**不要**在 prompt 里透露你的实现思路或你希望它得出什么结论 —— 那会污染它的独立性。
-
-```text
-你是 ExamGraph 项目的独立验收方。工作目录 H:\ExamGraph。
-
-## 任务
-独立验收 feature `<FEATURE_ID>`（第 <N> 轮），逐条判定 acceptance，写验收报告。
-
-## 必读（先读再动手）
-1. `qa_template.md` —— 尤其第三部分「判定细则」（PASS 充分条件 / FAIL vs BLOCKED / 反作弊条款）
-2. `feature_list.json` —— 找到 id 为 `<FEATURE_ID>` 的条目，读它的 `acceptance` 与 `specRefs`
-3. `examgraph.md` —— 精读 `specRefs` 列出的章节（这是唯一规格来源，冲突时以它为准）
-4. `AGENTS.md` —— §4 必跑命令、§5 硬约束
-
-## 权限边界（硬性）
-- ✅ 可以：读任何文件、执行任何命令、写 `qa_reports/<FEATURE_ID>-round<N>.md`
-- ❌ 禁止：修改任何源码、修改任何测试断言、修改规格文件
-  （qa_template.md §3.3：子 Agent 修改源码或断言，该报告直接判无效）
-- ❌ 禁止：为了让 AC 通过而调整命令、调整判定标准、给 PASS 找台阶
-
-## 硬要求
-- 每条 AC 必须**亲自执行** `check` 里描述的验证方式，**原文粘贴**命令输出
-- 禁止概括（"测试全部通过"不合格，必须有 `Test Files ... passed` 行）
-- 禁止同一段输出复用到多个 AC 下
-- 复现步骤必须是可直接复制执行的完整命令序列
-- 五个必填字段（进展日期 / 验收结果 / 原因 / 复现步骤 / 解决方案）任一都不能为空
-- 判定不确定时判 FAIL，并在「规格疑问」写清不确定点
-
-## 交付
-1. 写 `qa_reports/<FEATURE_ID>-round<N>.md`，格式按 qa_template.md
-2. 返回：报告路径 + 每条 AC 的判定 + FAIL 项的复现步骤与解决方案
-
-你的工作目标是**让问题暴露**，不是让报告好看。一份全是 PASS 但没有一行原始输出的报告等于没验收。
-```
-
-#### 子代理报告的判定标准（你要核对）
-
-打回重做的情形（`qa_template.md` §3.3）：
-
-- 输出是概括而非原文（如"测试全部通过"但无 `Test Files ... passed` 行）
-- 同一段输出被复用到多个 AC 下
-- 复现步骤里出现"运行相关测试"这类无法执行的描述
-- 判定 PASS 但证据附录里对应 AC 无命令无输出
-- 五个必填字段（进展日期 / 验收结果 / 原因 / 复现步骤 / 解决方案）任一为空
-- **子代理修改了源码或测试断言**
-
-#### 收到报告后
-
-- **FAIL**：按报告的「通过/失败原因 + 复现步骤 + 解决方案」修复（**不要自己重写**，重写会丢信息），修复后**开 round+1 重新派子代理**，不得自己判定"这次应该行了"
-- **BLOCKED**：先解阻塞（补环境、补依赖 feature），解完再开新一轮，不得跳过
-- **同一条 AC 连续 3 轮 FAIL**：升级处理 —— 重新审视该 AC 本身是否可达成，或该 feature 是否应拆小；不得无脑打回
-- **PASS**：归档报告到 `qa_reports/`，才允许 commit
-
-#### 归档
-
-```text
-qa_reports/
-├─ <FEATURE_ID>-round<1..n>.md      # 每次验收一份，只增不改
-└─ INDEX.md                          # 汇总表
-```
-
-#### 已交付 feature 的补救
-
-INFRA-01 / INFRA-02 / SCHEMA-01 三个 feature 的 QA 报告由开发 Agent 自己编写，**未经独立验收**。后续接手时应：
-
-1. 重新派子代理对这三个 feature 做独立验收
-2. 验收时以 `qa_reports/` 里的既有报告作为**待验证的声明**，不是已确认的事实
-3. 补写 `qa_reports/INDEX.md`
+- **派工方式**：本批全部可送验时，派**未参与实现、全新上下文**的子代理，严格使用 [`qa_template.md`](qa_template.md) 第一部分派工单模板，列出获批范围、各自轮次与共同代码基线。**不得透露实现思路或期望结论**。
+- **权限边界**：子代理只读源码、跑命令、写 `qa_reports/<FEATURE_ID>-round<N>.md`；**禁止修改源码、测试断言或规格**（违规报告直接无效）。
+- **报告审核（打回重做条件）**：严格按 [`qa_template.md` 第三部分 §3.3](qa_template.md#33-反作弊条款父-agent-检查子-agent-报告时逐条核对)核对——概括代替原文输出、同一输出复用多个 AC、不可执行的复现步骤、PASS 无证据、五项必填字段任一为空、或子代理改动源码/断言，均直接打回。
+- **收到报告后**：
+  - `FAIL`：按报告原文原因/复现/方案修复（勿自行重写丢信息），修复后开 `round+1` 重新派全新子代理复验；**不得自判“这次应该行了”**。
+  - `BLOCKED`：先解阻塞，再开新一轮，不得跳过。
+  - **同一 AC 连续 3 轮 FAIL**：升级处理，重审该 AC 可达性或拆分 feature。
+  - `PASS`：只增不改归档到 `qa_reports/` 并追加 `qa_reports/INDEX.md`；本批全过才可提交。
+- **历史补救**：`INFRA-01`、`INFRA-02` 仍缺独立验收报告，待补派子代理验收（`SCHEMA-01` 已于 round 2 完成独立验收并 PASS，详见 [`qa_reports/INDEX.md`](qa_reports/INDEX.md)）。
 
 ## 4. 提交前必跑
 
@@ -174,164 +82,40 @@ INFRA-01 / INFRA-02 / SCHEMA-01 三个 feature 的 QA 报告由开发 Agent 自�
 pnpm verify
 ```
 
-等价于：`lint` + `typecheck` + `test` + `check:boundaries` + `check:strict`。
-
-**改了 Zod schema 还要跑**：
+依次执行 `lint`、`typecheck`、`test`、`check:boundaries`、`check:strict`、`check:strict --negative`。改动 Zod schema 时还必须执行：
 
 ```bash
 pnpm schema:export && pnpm schema:check
 ```
 
-> `pnpm verify` 里的 `test` 阶段包含 JSON Schema 一致性用例，schema 漂移会被它抓到；
-> 但 `schema:export` 不会自动跑，需要你手动重新生成 `packages/schema/schemas/*.json`。
-
-### 全部可用脚本
-
-| 命令                                  | 用途                              |
-| ------------------------------------- | --------------------------------- |
-| `pnpm verify`                         | 提交前一键全量检查                |
-| `pnpm lint`                           | ESLint                            |
-| `pnpm typecheck`                      | TS strict（含 8 个 workspace）    |
-| `pnpm test`                           | 全量单测（9 个 workspace）        |
-| `pnpm build`                          | `pnpm -r build`，按拓扑顺序       |
-| `pnpm check:boundaries`               | 包边界（ADR-3）                   |
-| `pnpm check:strict`                   | 严格模式正/反向验证               |
-| `pnpm schema:export` / `schema:check` | JSON Schema 生成 / 一致性         |
-| `pnpm fixtures:build`                 | 重新生成合成 PPTX 夹具            |
-| `pnpm verify:libreoffice`             | PPTX→PDF + 视觉字形验证（需容器） |
-| `pnpm verify:s3`                      | S3 SDK 读写验证（需容器）         |
-| `pnpm bench:engine`                   | 引擎基准（引擎未实现时如实跳过）  |
+完整根脚本清单、本地 Docker 启动（Postgres + SILO + LibreOffice）与 DB 月分区运维命令见 [`docs/handoff.md` §二](docs/handoff.md#二环境与命令) 与 [§七](docs/handoff.md#七db-01-与月分区运维)。
 
 ## 5. 硬约束（违反会被打回）
 
-1. **技术栈锁定**：Vue 3 + TS strict + Node 22 LTS + Fastify + Postgres 16 + Drizzle + pg-boss + Vitest + Playwright。不换框架，不引规格外的运行时依赖。
-2. **包边界**：`packages/{schema,engine,docparse}/src/` 只准用 Web 标准 API（`fetch`、`ReadableStream`、`WebCrypto`、`TextDecoder`）与 `fflate`。**禁止 `node:*`**。IO 走注入的 `Storage` 接口。
-   - 由 `pnpm check:boundaries` 机器检查，**含测试文件**（`src/testing/` 也在扫描范围内）。
-3. **Schema 是唯一事实来源**：`packages/schema` 的 Zod 定义就是前后端契约。改 `CourseGraph`/`Plan`/`Lecture`/`DiagramSpec` 的公开字段属**破坏性变更**，必须先问。
-4. **引擎确定性**：`packages/engine` 必须纯函数——无 IO、无时间依赖、无随机（随机只能用显式传入种子的 PRNG）。同一输入必须同输出。
-5. **不许自作主张加功能**。规格没写的不做，想做的先提。
-6. **密钥不入库**。一律环境变量，本地 `.env.local`（已 gitignore）。
-7. **不许改断言让测试变绿**。测试红了就修实现；判断断言本身写错时，在日报里说明并等确认。
-8. **【强制】验收必须由子代理执行**。写完代码后必须派全新上下文的子代理做独立验收并编写 QA 报告。
-   - **你不得自己写 QA 报告，不得自己判定自己写的代码 PASS。**
-   - 不得用"我已经跑过测试了"代替子代理验收 —— 那是自查，不是验收。
-   - 违反此条，该 feature 视为未完成，不允许 commit。
-   - 协议细节见 §3.5。
+1. **技术栈锁定**：Vue 3 + TS strict + Node 22 LTS + Fastify + Postgres 16 + Drizzle + pg-boss + Vitest + Playwright。不换框架；引入规格外依赖、上游代码或调整 Node 下限须先按 [`docs/upstream-reuse.md`](docs/upstream-reuse.md) 与 §6 报审。
+2. **包边界（ADR-3）**：`packages/{schema,engine,docparse}/src/`（含 `src/testing/` 与测试文件）只准用 Web 标准 API 与 `fflate`，**禁止 `node:*`**，IO 走注入接口；由 `pnpm check:boundaries` 机器检查。
+3. **Schema 是唯一事实来源**：`packages/schema` 的 Zod 定义即前后端契约。改 `CourseGraph` / `Plan` / `Lecture` / `DiagramSpec` 公开字段属破坏性变更，必须先问。
+4. **引擎确定性**：`packages/engine` 必须纯函数——无 IO、无时间依赖、无无种子随机，同输入必同输出。
+5. **不自作主张加功能**：规格未写的不做，想做的先提。
+6. **密钥不入库**：一律环境变量，本地用 `.env.local`（已 gitignore）。
+7. **不改断言让测试变绿**：测试红了修实现；若怀疑断言写错，在日报说明并等确认。
+8. **【强制】独立子代理验收**：开发方不得自写 QA 报告或自判 PASS，违反此条视为未完成、禁止 commit（见 §3.5）。
 
 ## 6. 什么必须停下来问
 
-1. 规格自相矛盾，或某条 acceptance 技术上不可达
-2. 需要修改已定的 schema 契约 / API 路径 / 包导出
-3. 需要引入规格没列的技术依赖
-4. 同一问题卡住超过 2 小时且试过 3 种不同思路
-5. 发现规格遗漏了必要实现细节，且不同选择会导致完全不同的接口形状
+遇到以下任一情况必须停下确认，**不要**自行拍板：
 
-**不要**因为"这个可以晚点再问"就自己拍板。接口形状定错，后面所有 feature 都要返工。
+1. 规格自相矛盾，或某条 `acceptance` 技术上不可达
+2. 需要修改已定的 schema 契约、API 路径、包导出或项目 Node 版本下限
+3. 需要引入规格未列的运行时依赖、外部容器或移植上游源码
+4. 同一问题卡住超过 2 小时且已试过 3 种不同思路
+5. 发现规格遗漏必要细节，且不同选择会导致不同接口形状
 
-## 7. 目录结构
+已裁决设计决策见 [`docs/handoff.md` §五](docs/handoff.md#五已裁决的设计决策不要重新讨论)；尚未裁决的跨项冲突（**D4–D11**）见 [`docs/handoff.md` §十一](docs/handoff.md#仍需负责人裁决)。
 
-```text
-apps/web/                Vue 3 SPA（Vite）
-apps/api/                Fastify 服务（当前只有 GET /health）
-packages/schema/         31 个 Zod schema + schemas/*.json —— 唯一事实来源
-packages/engine/         纯函数规划引擎（占位，待 ENGINE-*）
-packages/docparse/       PPTX/PDF 解析（占位）+ src/testing/ 合成夹具构建器
-packages/agent/          确定性工作流编排（占位，待 AGENT-*）
-packages/media/          TTS / DiagramSpec 校验与布局 / SVG（占位，待 MEDIA-*）
-packages/eval/           评估 CLI（占位）
-scripts/                 机器检查与验证脚本
-docker/                  Dockerfile.libreoffice / init.sql / lo-healthcheck.sh
-data/fixtures/pptx/      6 个合成 PPTX 夹具
-data/samples/            sample.pptx（LibreOffice 验收用）
-qa_reports/              验收报告
-docs/                    handoff.md（踩坑记录）
-```
+## 7. 当前进度速览（2026-12-10）
 
-## 8. 本地环境
-
-```bash
-pnpm install
-docker compose up -d      # postgres + SILO + LibreOffice
-docker compose ps         # 应看到 3 个 healthy
-```
-
-- 凭据见 `.env.example`（本地开发默认值，**不是**真实凭据）
-- **先自查再假设**：本机可能没有 `psql` / `dropdb` / `aws` CLI（开发时确认过没有）。
-  DB 验证脚本一律走 Node 客户端（`pg`）—— 这样不依赖宿主机装了什么，换机器也能跑。
-- 对象存储用 **SILO**（`docker.io/pgsty/silo`），不是 MinIO —— MinIO 官方镜像已从 Docker Hub 与 dl.min.io 下线
-
-## 9. 已裁决的设计决策（不要重新讨论）
-
-| 议题                        | 裁决                                                     |
-| --------------------------- | -------------------------------------------------------- |
-| 对象存储                    | SILO 替代 MinIO（保留 S3 API 与 `MINIO_*` 环境变量契约） |
-| `weight.shares`             | 不强制归一化，只限制每项 ∈ [0,1]                         |
-| `DiagramNode.label ≤ 18 字` | 不在 schema 层，交给 §5.10 校验器                        |
-| `PlanParams`                | 13 项全部必填（`PLAN_PARAM_DEFAULTS` 供调用方填充）      |
-| 备注页测试断言              | 从夹具源码自动提取期望字符，不手抄                       |
-
-## 10. 待确认的规格疑问
-
-### ⚠️ `Plan.sprint` 的类型（DB-01 之前必须定）
-
-§4.1 写 `sprint: string[]`，但同节 `PlanTask` 有完整结构。当前按字面实现为节点 id 列表，另导出 `SprintTaskSchema` 备用。
-
-**若应为 `PlanTask[]` 属破坏性变更**，而 DB-01 的 `plans.payload` 会直接存它。
-
-## 11. 测试文化
-
-- **先写测试，看到它失败，再实现。**
-- **守卫必须做变异测试**：把 bug 塞回去，确认测试会红。一个从没红过的守卫等于没有守卫。
-- 提交前跑全量测试，确认没有回归。
-
-**注意边界**：以上是**开发自查**，不等于验收。验收必须由子代理独立执行（§3.5 / §5 约束 8）。你自己的测试全绿，只是"可以送去验收"的前提，不是"验收通过"。
-
-当前测试分布：
-
-| 范围                                    | 条数 |
-| --------------------------------------- | ---- |
-| packages/schema                         | 72   |
-| packages/docparse                       | 34   |
-| 根 scripts/（含 AC3 变异测试）          | 20   |
-| apps/api                                | 2    |
-| apps/web                                | 1    |
-| packages/{engine,agent,media,eval} 占位 | 各 1 |
-
-## 12. 合成夹具（TRACK-01 真实样本未到位）
-
-`packages/docparse/src/testing/pptx-builder.ts` 是**纯函数**，只依赖 fflate，输出字节确定（固定 mtime）。
-
-6 个夹具：`minimal` / `out-of-order`（slide10 在 slide2 前）/ `mixed-shapes` / `notes-heavy` / `empty-slide` / `cjk-fonts`。
-
-真实样本应放 `data/fixtures/pptx/`（由负责人提供）。**测试要能容忍该目录为空 —— 缺样本时 skip 而非 fail。**
-
-## 13. 常见陷阱速查
-
-完整清单见 `docs/handoff.md` §3。最容易再踩的三个：
-
-1. **管道吞退出码**：`cmd | tail` 后 `$?` 取的是 `tail` 的。用 `${PIPESTATUS[0]}`。
-2. **LibreOffice 豆腐块：文本层检测无效**。`pdftotext` 能提取中文但渲染全是方框。必须用渲染位图 + 相邻重复行比例判断（正常 6.4% / 豆腐块 24.4% / 阈值 15%）。
-3. **Git Bash 路径转换**：`docker compose exec ... /usr/local/bin/x` 会被转成 Windows 路径。`export MSYS_NO_PATHCONV=1`。
-
-## 14. 当前进度
-
-| feature                             | 状态          |
-| ----------------------------------- | ------------- |
-| INFRA-01 pnpm workspaces 八工作区   | ✅ done       |
-| INFRA-02 docker compose 三依赖      | ✅ done       |
-| SCHEMA-01 §3 全部 Zod + JSON Schema | ✅ done       |
-| DB-01 12+ 张表 Drizzle 迁移         | ⬜ **下一个** |
-
-### DB-01 的起点
-
-`feature_list.json` 要求：
-
-- 16 张表（§3.8）：users / courses / documents / doc_pages / nodes / edges / lectures / diagrams / audio_assets / quiz_items / plans / user_node_state / learning_events / jobs / job_events / diagram_judgments
-- `learning_events` 按 `at` 做 range 分区（按月）
-- 删 course 级联清理所有子表
-- `audio_assets.hash` 唯一约束
-- 产物：`packages/db/src/schema.ts`、`packages/db/drizzle/*.sql`、`apps/api/src/db.ts`
-
-**注意**：`packages/db` 工作区**尚未创建**（INFRA-01 只建了 8 个）。新增工作区需同步 `tsconfig.base.json` 的 `paths`（`pnpm-workspace.yaml` 的 `packages/*` 通配已覆盖）。
-
-AC4「重复插入同一 hash 抛唯一约束错误」—— 验证脚本用 `pg` 客户端，不依赖宿主机是否装了 `psql`。
+- **已完成**：**11 / 69**（`feature_list.json` 中 9 项 `done`：`SCHEMA-01`、`DB-01`、`TRACK-01`、`PARSE-01/02/03/04/06/07`；2 项 `review`：`INFRA-01`、`INFRA-02` 待补独立验收；58 项 `todo`）。
+- **设计同步**：`docs/upstream-reuse.md` 的 10 项开源选型边界与 D1/D2/PARSE-06/07 裁决已同步至 `examgraph.md` 与 `feature_list.json`。
+- **下一步候选**：T2 尾项 `PARSE-05`，T3 剩余 `PARSE-08` / `PARSE-10`（完成后解阻 `PARSE-09` / `PARSE-11`），或并行启动 `ENGINE-01`；并安排 `INFRA-01` / `INFRA-02` 补验。
+- **实时详情**：逐项状态、commit、312 条测试分布、目录结构与遗留清单统一查 [`docs/handoff.md`](docs/handoff.md)、[`feature_list.json`](feature_list.json) 与 [`qa_reports/INDEX.md`](qa_reports/INDEX.md)。

@@ -6,9 +6,24 @@
  */
 import { z } from 'zod';
 
-/** 课件类型 */
-export const DocKindSchema = z.enum(['pdf', 'pptx']);
+/** 课件类型；image 为独立图片上传形成的单页文档。 */
+export const DocKindSchema = z.enum(['pdf', 'pptx', 'image']);
 export type DocKind = z.infer<typeof DocKindSchema>;
+
+/** 逐页解析/渲染诊断码（D2-3）。 */
+export const DocDiagnosticCodeSchema = z.enum([
+  'partial',
+  'ocr_degraded',
+  'render_failed',
+  'ratio_mismatch',
+]);
+export type DocDiagnosticCode = z.infer<typeof DocDiagnosticCodeSchema>;
+
+export const DocDiagnosticSchema = z.object({
+  code: DocDiagnosticCodeSchema,
+  message: z.string().optional(),
+});
+export type DocDiagnostic = z.infer<typeof DocDiagnosticSchema>;
 
 /**
  * 归一化坐标，原点左上，取值 0~1。
@@ -38,15 +53,12 @@ export type BlockRole = z.infer<typeof BlockRoleSchema>;
  * 规格未规定是否强制该格式。强制会让解析器的 id 约定变成硬契约，
  * 未来改 id 规则（如加文档前缀）就成了破坏性变更，因此只要求非空字符串。`[选定]`
  */
-export const DocBlockSchema = z.object({
+const docBlockBase = {
   id: z.string().min(1),
-  kind: BlockKindSchema,
   /** 文本内容；image 先为空，由 VLM 回填 caption */
   text: z.string(),
-  bbox: BBoxSchema,
-  /** 阅读顺序，由规则确定性推断（§3.2 的 5 条规则） */
-  order: z.number().int().min(0),
-  role: BlockRoleSchema.optional(),
+  /** 备注等没有可绘制位置的块可省略；缺失时消费方不得画框。 */
+  bbox: BBoxSchema.optional(),
   /** 归一化到页高的比例，用于标题识别 */
   fontSize: z.number().optional(),
   /** 仅 image：VLM 生成的一句话图注 */
@@ -57,7 +69,29 @@ export const DocBlockSchema = z.object({
   latex: z.string().optional(),
   /** 仅 formula：口语化读法，供 TTS 用，如 "c 等于 w 乘以 p" */
   speech: z.string().optional(),
+} as const;
+
+/**
+ * 备注块（D1 裁决）：`kind` 与 `role` 必须同为 `note`，专用 `order=-1`。
+ * 用两分支 union 而不是 superRefine，是为了让该约束能导出成 JSON Schema
+ * （D1 要求 DocBlock.json / DocPage.json 内联块都能表达）。
+ */
+const NoteDocBlockSchema = z.object({
+  ...docBlockBase,
+  kind: z.literal('note'),
+  role: z.literal('note'),
+  order: z.literal(-1),
 });
+
+/** 参与正文阅读的块：order 为非负整数，role 只能是 title/body */
+const ContentDocBlockSchema = z.object({
+  ...docBlockBase,
+  kind: z.enum(['text', 'table', 'image', 'formula', 'chart']),
+  role: z.enum(['title', 'body']).optional(),
+  order: z.number().int().min(0),
+});
+
+export const DocBlockSchema = z.union([NoteDocBlockSchema, ContentDocBlockSchema]);
 export type DocBlock = z.infer<typeof DocBlockSchema>;
 
 export const DocPageSchema = z.object({
@@ -70,6 +104,8 @@ export const DocPageSchema = z.object({
   height: z.number().positive(),
   hasTextLayer: z.boolean(),
   blocks: z.array(DocBlockSchema),
+  /** 逐页解析、OCR 与渲染状态；旧数据可省略。 */
+  diagnostics: z.array(DocDiagnosticSchema).optional(),
 });
 export type DocPage = z.infer<typeof DocPageSchema>;
 

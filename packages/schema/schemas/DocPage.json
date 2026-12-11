@@ -1,92 +1,191 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "课件页：含块列表与页面尺寸",
+  "description": "课件页：含块列表、页面尺寸与可选诊断",
   "properties": {
     "blocks": {
       "items": {
-        "additionalProperties": false,
-        "properties": {
-          "bbox": {
+        "anyOf": [
+          {
             "additionalProperties": false,
             "properties": {
-              "x0": {
+              "bbox": {
+                "additionalProperties": false,
+                "properties": {
+                  "x0": {
+                    "type": "number"
+                  },
+                  "x1": {
+                    "type": "number"
+                  },
+                  "y0": {
+                    "type": "number"
+                  },
+                  "y1": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x0",
+                  "y0",
+                  "x1",
+                  "y1"
+                ],
+                "type": "object"
+              },
+              "caption": {
+                "type": "string"
+              },
+              "fontSize": {
                 "type": "number"
               },
-              "x1": {
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "keyTerms": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "note",
+                "type": "string"
+              },
+              "latex": {
+                "type": "string"
+              },
+              "order": {
+                "const": -1,
                 "type": "number"
               },
-              "y0": {
-                "type": "number"
+              "role": {
+                "const": "note",
+                "type": "string"
               },
-              "y1": {
-                "type": "number"
+              "speech": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
               }
             },
             "required": [
-              "x0",
-              "y0",
-              "x1",
-              "y1"
+              "id",
+              "text",
+              "kind",
+              "role",
+              "order"
             ],
             "type": "object"
           },
-          "caption": {
-            "type": "string"
-          },
-          "fontSize": {
-            "type": "number"
-          },
-          "id": {
-            "minLength": 1,
-            "type": "string"
-          },
-          "keyTerms": {
-            "items": {
-              "type": "string"
+          {
+            "additionalProperties": false,
+            "properties": {
+              "bbox": {
+                "additionalProperties": false,
+                "properties": {
+                  "x0": {
+                    "type": "number"
+                  },
+                  "x1": {
+                    "type": "number"
+                  },
+                  "y0": {
+                    "type": "number"
+                  },
+                  "y1": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x0",
+                  "y0",
+                  "x1",
+                  "y1"
+                ],
+                "type": "object"
+              },
+              "caption": {
+                "type": "string"
+              },
+              "fontSize": {
+                "type": "number"
+              },
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "keyTerms": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "enum": [
+                  "text",
+                  "table",
+                  "image",
+                  "formula",
+                  "chart"
+                ],
+                "type": "string"
+              },
+              "latex": {
+                "type": "string"
+              },
+              "order": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "role": {
+                "enum": [
+                  "title",
+                  "body"
+                ],
+                "type": "string"
+              },
+              "speech": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
             },
-            "type": "array"
-          },
-          "kind": {
-            "enum": [
+            "required": [
+              "id",
               "text",
-              "table",
-              "image",
-              "formula",
-              "chart",
-              "note"
+              "kind",
+              "order"
             ],
-            "type": "string"
-          },
-          "latex": {
-            "type": "string"
-          },
-          "order": {
-            "maximum": 9007199254740991,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "role": {
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "diagnostics": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
             "enum": [
-              "title",
-              "body",
-              "note"
+              "partial",
+              "ocr_degraded",
+              "render_failed",
+              "ratio_mismatch"
             ],
             "type": "string"
           },
-          "speech": {
-            "type": "string"
-          },
-          "text": {
+          "message": {
             "type": "string"
           }
         },
         "required": [
-          "id",
-          "kind",
-          "text",
-          "bbox",
-          "order"
+          "code"
         ],
         "type": "object"
       },
@@ -106,7 +205,8 @@
     "kind": {
       "enum": [
         "pdf",
-        "pptx"
+        "pptx",
+        "image"
       ],
       "type": "string"
     },

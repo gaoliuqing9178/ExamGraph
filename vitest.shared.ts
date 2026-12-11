@@ -8,6 +8,7 @@ const repoRoot = fileURLToPath(new URL('.', import.meta.url));
  */
 export const workspaceAlias = {
   '@examgraph/schema': `${repoRoot}packages/schema/src/index.ts`,
+  '@examgraph/db': `${repoRoot}packages/db/src/index.ts`,
   '@examgraph/engine': `${repoRoot}packages/engine/src/index.ts`,
   '@examgraph/docparse': `${repoRoot}packages/docparse/src/index.ts`,
   '@examgraph/docparse/testing/pptx-builder': `${repoRoot}packages/docparse/src/testing/pptx-builder.ts`,

@@ -13,12 +13,15 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1186.0",
     "@examgraph/agent": "workspace:*",
+    "@examgraph/db": "workspace:*",
     "@examgraph/engine": "workspace:*",
     "@examgraph/schema": "workspace:*",
     "@fastify/rate-limit": "11.3.0",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.8",
+    "pdfjs-dist": "5.4.624",
     "pg": "8.23.1",
     "pg-boss": "12.41.0",
     "pino": "10.4.0",

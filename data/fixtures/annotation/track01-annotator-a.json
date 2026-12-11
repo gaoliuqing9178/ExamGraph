@@ -1,0 +1,151 @@
+{
+  "feature": "TRACK-01",
+  "acceptance": "AC5",
+  "annotator": "A",
+  "annotatorRole": "开发 Agent（独立标注，标注者 B 完成前不得阅读本文件）",
+  "material": "data/fixtures/pptx/linear-algebra/notes.pdf",
+  "chapter": "第二章 矩阵（笔记 P8–P19）",
+  "guide": "docs/annotation-guide.md",
+  "labels": [
+    {
+      "id": 1,
+      "target": "零矩阵",
+      "prerequisite": "矩阵的定义",
+      "label": "related",
+      "reason": "零矩阵是矩阵定义的特例，典型题不调用额外技能"
+    },
+    {
+      "id": 2,
+      "target": "n 阶方阵",
+      "prerequisite": "矩阵的定义",
+      "label": "related",
+      "reason": "行数=列数的特例，判别只需数行列"
+    },
+    {
+      "id": 3,
+      "target": "单位阵",
+      "prerequisite": "n 阶方阵",
+      "label": "related",
+      "reason": "单位阵是方阵的特例（主对角线为 1）"
+    },
+    {
+      "id": 4,
+      "target": "矩阵的数乘",
+      "prerequisite": "矩阵的加法",
+      "label": "soft",
+      "reason": "两者是并列运算，数乘典型题不调用加法技能"
+    },
+    {
+      "id": 5,
+      "target": "矩阵的乘法",
+      "prerequisite": "矩阵的定义",
+      "label": "hard",
+      "reason": "乘法规则建立在矩阵的行列结构上，不懂结构无法算"
+    },
+    {
+      "id": 6,
+      "target": "矩阵可交换",
+      "prerequisite": "矩阵的乘法",
+      "label": "hard",
+      "reason": "判定可交换必须分别算出 AB 与 BA"
+    },
+    {
+      "id": 7,
+      "target": "方阵的幂",
+      "prerequisite": "矩阵的乘法",
+      "label": "hard",
+      "reason": "A^k 由连乘定义，典型题直接调用乘法"
+    },
+    {
+      "id": 8,
+      "target": "与单位阵相乘的性质（AE = EA = A）",
+      "prerequisite": "单位阵",
+      "label": "hard",
+      "reason": "性质的证明与使用都要用到单位阵的定义"
+    },
+    {
+      "id": 9,
+      "target": "矩阵的转置",
+      "prerequisite": "矩阵的乘法",
+      "label": "soft",
+      "reason": "转置是独立操作，典型题不调用乘法技能；但 (AB)ᵀ=BᵀAᵀ 的证明要用"
+    },
+    {
+      "id": 10,
+      "target": "对称矩阵（Aᵀ = A）",
+      "prerequisite": "矩阵的转置",
+      "label": "hard",
+      "reason": "定义显式引用转置，判定对称必须做转置"
+    },
+    {
+      "id": 11,
+      "target": "反对称矩阵",
+      "prerequisite": "矩阵的转置",
+      "label": "hard",
+      "reason": "定义同样以转置为基础（Aᵀ = −A）"
+    },
+    {
+      "id": 12,
+      "target": "分块矩阵的乘法",
+      "prerequisite": "矩阵的乘法",
+      "label": "hard",
+      "reason": "分块乘法要求子块可乘，前提直接来自矩阵乘法"
+    },
+    {
+      "id": 13,
+      "target": "分块矩阵的转置",
+      "prerequisite": "矩阵的转置",
+      "label": "hard",
+      "reason": "分块转置规则由整体转置推出"
+    },
+    {
+      "id": 14,
+      "target": "方阵的行列式",
+      "prerequisite": "n 阶方阵",
+      "label": "hard",
+      "reason": "只有方阵才能构成行列式，判别方阵是必要步骤"
+    },
+    {
+      "id": 15,
+      "target": "伴随矩阵",
+      "prerequisite": "行列式按行展开（第一章）",
+      "label": "hard",
+      "reason": "伴随矩阵由代数余子式按行求按列放构成，需展开定理"
+    },
+    {
+      "id": 16,
+      "target": "伴随矩阵",
+      "prerequisite": "方阵的行列式",
+      "label": "hard",
+      "reason": "AA* = A*A = |A|E 的证明与使用都要用方阵行列式"
+    },
+    {
+      "id": 17,
+      "target": "用伴随矩阵求逆矩阵",
+      "prerequisite": "伴随矩阵",
+      "label": "hard",
+      "reason": "A⁻¹ = A*/|A| 直接由伴随矩阵推出"
+    },
+    {
+      "id": 18,
+      "target": "逆矩阵的定义（AB = BA = E）",
+      "prerequisite": "矩阵的乘法",
+      "label": "hard",
+      "reason": "定义就是乘积等于单位阵，必须会算矩阵乘法"
+    },
+    {
+      "id": 19,
+      "target": "初等方阵",
+      "prerequisite": "初等变换",
+      "label": "hard",
+      "reason": "初等方阵定义为对单位阵做一次初等变换"
+    },
+    {
+      "id": 20,
+      "target": "对角形矩阵",
+      "prerequisite": "数量矩阵",
+      "label": "related",
+      "reason": "数量矩阵是对角形矩阵的特例，属特化关系"
+    }
+  ]
+}
