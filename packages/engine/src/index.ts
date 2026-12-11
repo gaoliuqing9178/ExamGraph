@@ -36,6 +36,12 @@ export type { StudySession } from './session.js';
 export { DEFER_NOTICE, classifyTiers, floorNodes, planSchedule } from './tiers.js';
 export type { ScheduleInput, TierInput } from './tiers.js';
 
+// ---- ENGINE-07 四路权重与总学习耗时 ----
+export { fuseWeights } from './weights.js';
+export type { FuseWeightsInput, FuseWeightsResult } from './weights.js';
+export { estimateDuration, estimateReadingMinutes } from './duration.js';
+export type { EstimateDurationInput, DurationEstimate } from './duration.js';
+
 // ---- ENGINE-08 掌握度更新规则 ----
 export {
   HEARD_RATIO,
