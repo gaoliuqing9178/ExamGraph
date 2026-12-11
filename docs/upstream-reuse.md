@@ -22,6 +22,10 @@
 | **lfnovo/open-notebook** · `ef2ef53` · MIT | 模型工厂按任务选择 provider；播客任务分开保存大纲、逐字稿和音频，合成失败仍可取回文本。 | 按指定范围仅作 AGENT-02、MEDIA-02/03 的模型适配与分阶段失败处理参考。继续使用 pg-boss、现有私有对象存储、`Lecture` 的单讲义口播和句级时间轴。[模型工厂](https://github.com/lfnovo/open-notebook/blob/ef2ef536f0a22af363c03429333af699f0e643ca/open_notebook/ai/models.py#L201-L284) · [播客任务](https://github.com/lfnovo/open-notebook/blob/ef2ef536f0a22af363c03429333af699f0e643ca/commands/podcast_commands.py#L193-L459) |
 | **KaTeX 0.19.1** · MIT | `renderToString(tex, { throwOnError: true })` 把 LaTeX 解析成 HTML，解析失败抛错；包内自带 `types/katex.d.ts`。 | **PARSE-05 AC2 的渲染测试适配器**，仅作 `@examgraph/docparse` 的 **devDependency**（2026-12-10 负责人批准）。不进运行时、不进 `apps/*` 依赖；学习页最终用哪个数学渲染器由 WEB 侧另行选型，本轮只用它验证「成功转写的 LaTeX 可被数学渲染器解析」，并配非法 LaTeX 的负例对照证明检查有效。[发布包](https://registry.npmjs.org/katex/0.19.1) |
 
+## ENGINE-05 测试依赖（2026-12-11 负责人批准）
+
+`@examgraph/engine` 的开发依赖固定 `fast-check@4.11.0`，包声明 MIT，Node 要求 `>=12.17.0`。锁文件固定其唯一传递依赖 `pure-rand@8.4.2`，同为 MIT。实际通过 `pnpm view fast-check version license dependencies engines --json`、`pnpm view pure-rand@8.4.2 license version engines --json` 核对发布元数据。安装包的 LICENSE 与版权声明随依赖保留，分发依赖时保留通知。运行时代码仅使用既有可移植 API。
+
 ## 许可与发布
 
 采用发布包时核对实际安装版本、传递依赖及其许可。移植具体源码或提示词时固定源文件与提交，保留适用的版权、许可证、NOTICE 和改动说明。只借鉴公开行为的项目在记录中标为“参考”。OCR 的代码、模型权重和商业服务分别核对；课件本身的再分发权仍按 §8.1 判断。
@@ -32,7 +36,7 @@
 |---|---|---|
 | **已完成**：PARSE-01/02/03/04/06/07 | 原生 OOXML 形状/表格/备注/阅读顺序/EMU 归一化与失配判定、宿主 `pdfjs-dist@5.4.624` PDF 解析与 `PdfOcrAdapter` 注入接口均已归档（未引入 `pptxtojson`）。 | 208 页 1478 单元 P/R=1.0000；25/25 有效备注逐字匹配；1709 个可绘块全在 `[0,1]`；Zod 与 32 份 JSON Schema 零漂移（见 [qa_reports/INDEX.md](../qa_reports/INDEX.md)）。 |
 | 解析收尾批次：PARSE-05 / PARSE-08 / PARSE-10 → PARSE-09 → PARSE-11 | 公式 OMML 对照与 vision 注入、LibreOffice 渲染与 D2-6 页号映射、图片 VLM 图注、五类失败/降级（含可选本地 `docling-serve` OCR 试验）与 8 门解析回归矩阵。 | OMML 召回 ≥80%、LibreOffice 90s 超时/单并发/失配写回、VLM 触发与上限 120、8 门逐课失败页率 ≤10%。生产 OCR 部署与模型权重许可另行审批。 |
-| 引擎与编辑批次：ENGINE-01..11 / WEB-11 | 有效图、编辑预览/基线冲突（参考 LearnGraph）、闭包贪心、装箱、二次判定与敏感性。 | 500 组 I1–I7 性质测试、200 组 I8、120 节点 p95 <100 ms / <200 ms；排期严格沿用 §4.4–§4.5。 |
+| 引擎与编辑批次：ENGINE-01..11 / WEB-11 | 有效图、编辑预览/基线冲突（参考 LearnGraph）、闭包贪心、装箱、二次判定与敏感性。 | 500 组 I1/I2/I3/I4/I6/I7 强制性质测试及 I5 预算单调性诊断、200 组 I8、120 节点 p95 <100 ms / <200 ms；排期严格沿用 §4.4–§4.5。 |
 | 到证据抽屉批次接 PDF 渲染 | WEB-15 消费 PARSE-08 渲染件与 D2-6 映射、D2-4 的 5 分钟私有 PDF 签名 URL、PARSE-07 比例校验；先审批 `@tato30/vue-pdf@2.3.1`（Node ≥22.13 与前后端 `pdfjs-dist` 对齐）或选兼容 22.12 的方案。 | 同一页重复文本、多个证据块、缩放/旋转、扫描/失配/转换失败降级；40 处人工定位 ≥90% 继续有效。 |
 | 到听讲批次接合成与播放 | MEDIA-01/02 → MEDIA-03 → WEB-12。借鉴 speakAI 事件接线与 open-notebook 分阶段持久化，在服务端统一毫秒时间轴、合成顺序与缓存，浏览器消费 `AudioAsset.segments`。 | 对两个 provider 分别录得真实词边界与音频；缺词边界禁伪造时间。用跨片句、中文标点停顿、前端 `playbackRate`、暂停拖动及跳句检验 <300 ms 对齐；未命中 <3 s、命中 <300 ms 起播另测。 |
 | 生成和流式交付沿用原批次 | AGENT-01..09、API-01..03、WEB-03/13 按实际阶段接入（参考 KnowGraph 字段抽取、DeepTutor 中文提示与去环、OpenMAIC 分阶段与动作折叠、open-notebook 模型工厂）。 | 模型分片不占可重放序号，IndexedDB 不充当 `job_events`；SSE 隔离、断线补发、UTF-8 拆分、证据回查与 C1–C4 分别取证。`@openmaic/geometry` 须满足 Node ≥22.16 与需求审批。 |

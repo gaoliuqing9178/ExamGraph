@@ -8,10 +8,10 @@
     "updatedAt": "2026-12-11",
     "purpose": "开发 Agent 的执行清单。每个 feature 是一个可独立验收的交付单元；全部 acceptance 项 PASS 才算该 feature 完成。",
     "progress": {
-      "done": 20,
+      "done": 24,
       "review": 0,
-      "todo": 49,
-      "note": "截至 2026-12-11：INFRA-01/02、SCHEMA-01、DB-01、TRACK-01、PARSE-01..11（解析线全部 11 项收口，含 PARSE-01/04 负责人特批归档）、ENGINE-01/02/08/09 共 20 项已归档。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
+      "todo": 45,
+      "note": "截至 2026-12-11：INFRA-01/02、SCHEMA-01、DB-01、TRACK-01、PARSE-01..11（解析线全部 11 项收口，含 PARSE-01/04 负责人特批归档）、ENGINE-01/02/03/04/05/07/08/09 共 24 项已归档。本轮 ENGINE-03/04/07/05 round 1 共 15 条 AC 全 PASS；I5 按负责人裁决保留预算单调性诊断。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
     },
     "schedule": {
       "totalDays": 12,
@@ -564,7 +564,7 @@
       "owner": "packages/engine",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["ENGINE-02"],
       "specRefs": ["§4.5"],
       "summary": "拓扑装箱：拆分长节点为 core/practice 两段、按日容量填充、碎片回退最后冲刺、相邻同类任务合并为学习会话。",
@@ -591,7 +591,7 @@
       "owner": "packages/engine",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["ENGINE-03"],
       "specRefs": ["§4.5"],
       "summary": "三档分级：主线（含保底标记）、最后冲刺（≤8 个）、建议暂缓（附三种原因）。",
@@ -617,19 +617,19 @@
       "owner": "packages/engine",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["ENGINE-02", "ENGINE-03", "ENGINE-04"],
       "specRefs": ["§4.10"],
-      "summary": "用 fast-check 随机生成 500 组 DAG 与用户状态，强制断言不变量 I1–I7 无违例。",
+      "summary": "用 fast-check 随机生成 500 组 DAG 与用户状态，强制断言 I1/I2/I3/I4/I6/I7 无违例；I5 按 D8 负责人裁决作预算单调性诊断并保留越界反例。",
       "tasks": [
         "生成器：随机 DAG（n∈[5,120]，边密度三档）、随机 p/w/c、随机预算与强制纳入",
-        "I1 闭合、I2 不超预算、I3 顺序、I4 确定性、I5 单调性（1% 容差）、I6 掌握节点不排/Done 不移出、I7 重排只改未锁定",
+        "I1 闭合、I2 不超预算、I3 顺序、I4 确定性、I6 掌握节点不排/Done 不移出、I7 重排只改未锁定均强制断言；I5 按低预算期望分基数记录全部偏差、1% 超限及 forcedInclude 闭包例外，不以 I5 超限阻断本项",
         "违例时输出可复现的种子与最小化用例"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "500 组随机实例全部通过", "check": "pnpm --filter @examgraph/engine test -- property", "evidence": "通过数 500，违例 0" },
+        { "id": "AC1", "criterion": "500 组随机实例的 I1/I2/I3/I4/I6/I7 全部通过，I5 超限按 D8 单列诊断", "check": "pnpm --filter @examgraph/engine exec vitest run src/__tests__/property.test.ts", "evidence": "通过数 500，强制不变量违例 0；I5 偏差与例外另列" },
         { "id": "AC2", "criterion": "违例时能输出收缩后的最小反例", "check": "故意植入一个 I2 违例", "evidence": "报告含 minimal counterexample" },
-        { "id": "AC3", "criterion": "I5 以两次计划的期望分计算近似单调，并记录偏差", "check": "在其他输入相同的成对预算上比较 Ê，覆盖容差内和已知超过容差的反例；容差基数与强制纳入例外见 D8", "evidence": "两组预算、两次 Ê、相对降幅与种子；越界可见且按裁决判定" }
+        { "id": "AC3", "criterion": "I5 以两次实际主线计划的期望分记录预算单调性诊断，超限保持可见", "check": "在其他输入相同的成对预算上比较 Ê，覆盖容差内和已知超过容差的反例；输出全部偏差、超限种子/反例及 forcedInclude 闭包例外。1% 以低预算 Ê 为基数，负责人批准 I5 作诊断，超限不阻断本项", "evidence": "两组预算、两次 Ê、相对降幅、种子与最小反例；随机统计及固定 Ê57→50 的非豁免反例可复现" }
       ],
       "artifacts": ["packages/engine/src/__tests__/property.test.ts", "packages/engine/src/__tests__/generators.ts"],
       "hours": 6
@@ -668,7 +668,7 @@
       "owner": "packages/engine",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["ENGINE-01"],
       "specRefs": ["§4.7", "§4.2"],
       "summary": "四路信号（范围/真题/作业/大纲）的可靠度加权融合与耗时估算，含 v2.0 的 c_v 口径修正。",

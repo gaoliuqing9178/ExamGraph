@@ -45,6 +45,10 @@
 | PARSE-08 | 2 | 2026-12-11 / T3 | PASS | — | — | （历史补录）已归档；8 份独立授权 PPTX 转换 2.66–9.47 s 全过、3 进程并发峰值 1、90 s 超时清理与容器不可用降级全过 |
 | PARSE-09 | 2 | 2026-12-11 / T3 | PASS | — | — | 已归档；独立黑盒复验 AC1–AC3 全过，带演讲者备注 21 页畸形页与 §9.4 混合口径、损坏 PDF 422 映射及混合 PDF 提示全部闭环 |
 | PARSE-11 | 2 | 2026-12-11 / T4 | PASS | — | — | 已归档；8 门 478 页 0 失败、PPTX 坐标 1709/1709（100%）、原生 PDF 9004/9004（100%）、PPTX 转换 4/4 失配 0%，`microeconomics`/`physiology` 带备注变异门禁实测阻断，`parse-matrix.json` `/eval` 契约零违例 |
+| ENGINE-03 | 1 | 2026-12-11 / T4 | PASS | — | — | 已归档；200 组先修顺序 1969 次与逐日容量 830 次检查零违例，长节点 36/54 分拆分及四类会话边界通过 |
+| ENGINE-04 | 1 | 2026-12-11 / T4 | PASS | — | — | 已归档；200 组 9567 个正收益候选互斥覆盖，30 候选冲刺恰 8，保底闭包优先及 60% 告警边界通过 |
+| ENGINE-07 | 1 | 2026-12-11 / T5 | PASS | — | — | 已归档；200 组权重和最大误差 1.7053025658242404e-13，三路范围外折扣 1:0.9、缺真题降级与四类估时单调/15–90 边界通过 |
+| ENGINE-05 | 1 | 2026-12-11 / T4 | PASS | — | — | 已归档；500 组 I1/I2/I3/I4/I6/I7 零违例，I2 最小反例 [1,1] 可重放；I5 按负责人裁决作诊断，4 对超限含 2 对非豁免，固定 Ê57→50 反例完整保留 |
 
 ## 说明
 
@@ -83,5 +87,6 @@
 - PARSE-10 round 1–3（`qa_reports/PARSE-10-round1.md` / `round2.md` / `round3.md`）AC1/AC2/AC4 连续 PASS、AC3 因缺 ≥10 幅独立解剖图与外部 vision 授权连续 BLOCKED；2026-12-11 经负责人裁决采纳方案 A（补 6 幅 Servier Medical Art CC BY 4.0 解剖图入 `manifest.captionSamples` 共 12 幅 + 显式授权使用 `DASHSCOPE_API_KEY` 调 DashScope 兼容端点在役模型 `qwen3-vl-plus`）并加固 `vlm.ts` 页内重复 `blockId` 上限 120 后，round 4（`qa_reports/PARSE-10-round4.md`）独立复验 AC1–AC4 与全量附加检查全项 PASS（本课组 6/6=100%、全体组 12/12=100%，语义核查 5/6=83.3% / 11/12=91.7%）。
 - PARSE-08 round 1/2（`qa_reports/PARSE-08-round1.md`、`round2.md`）已于 2026-12-11 随 PR #2（`664aa1a`）归档，本次补录汇总表条目以与报告文件一致。
 - PARSE-09 与 PARSE-11 round 1（`qa_reports/PARSE-09-round1.md`、`PARSE-11-round1.md`）由独立子代理检出 `hasDeliverableContent` 未排除 `block.kind === 'note'` 导致带演讲者备注的畸形页误判为 `usablePartial`、`failedCount=0`，进而令 `PARSE-11` 10% 门禁在 `microeconomics`（2/12 坏页）上失效；修复 `errors.ts`、同步加固 `pdf/parse.ts` 损坏打开包装与混合 PDF 提示及原生 PDF 定位分母后，派全新独立子代理完成 round 2 复验（`qa_reports/PARSE-09-round2.md`、`PARSE-11-round2.md`），两项 AC1–AC3 与共同基线附加检查（`pnpm verify` 572 条测试全绿、`pnpm schema:check` 32/32、密钥扫描 0 命中）全项 PASS 并归档。至此解析线 `PARSE-01..11` 全部收口。
+- ENGINE-03/04/07/05 于 2026-12-11 在共同候选基线（dev HEAD `bea14a3` + 19 文件，SHA256 `c07b6d21e757f848f6ee2b7aec1bc24460a2d0200ace98463d28bef94b469dad`）由全新上下文子代理完成 round 1 独立验收，15 条 AC 全 PASS。全量 `pnpm verify` 637 条测试通过（引擎 184 条）、32 份 Schema 一致、公开入口及契约/密钥/ADR-3 检查通过。I5 按负责人已批准的诊断口径验收，500 对中有 2 对非豁免超限，固定三节点 Ê57→50（下降约 12.28%）的算法限制保留在 ENGINE-05 报告；其余六项强制不变量 500 组零违例。验收后仅同步进度、索引与日报，报告保留验收时的基线与原始输出。
 
 

@@ -8,7 +8,7 @@
 
 ## 一、当前状态
 
-截至 **2026-12-11**，全量 69 个 feature 已交付 **20 项**（`feature_list.json` 中 20 项 `done`、0 项 `review`、49 项 `todo`；**T1–T3 全部清零，解析线 `PARSE-01..11` 全部收口**）：
+截至 **2026-12-11**，全量 69 个 feature 已交付 **24 项**（`feature_list.json` 中 24 项 `done`、0 项 `review`、45 项 `todo`；**T1–T3 全部清零，解析线 `PARSE-01..11` 全部收口，本轮 ENGINE-03/04/07/05 共 15 条 AC 独立验收全 PASS**）：
 
 | feature | day | 状态 | commit |
 |---|---|---|---|
@@ -32,10 +32,15 @@
 | ENGINE-02 | T4 | ✅ done（子代理 round 1 全 PASS；闭包比率贪心 + 1-swap + D8 三项口径落地） | `cf7202c` |
 | ENGINE-08 | T5 | ✅ done（子代理 round 1 全 PASS；微测/插值/硬先修上限/四种更新路径） | `d4e2ace` |
 | ENGINE-09 | T5 | ✅ done（子代理 round 1 全 PASS；单选/判断/数值容差纯计算判分） | `261c4bf` |
+| ENGINE-03 | T4 | ✅ done（子代理 round 1 AC1–AC4 全 PASS；拓扑装箱、40%/60% 分段与原子任务派生会话） | `4998147` |
+| ENGINE-04 | T4 | ✅ done（子代理 round 1 AC1–AC4 全 PASS；保底闭包与主线/冲刺/暂缓） | `df64e81` |
+| ENGINE-07 | T5 | ✅ done（子代理 round 1 AC1–AC4 全 PASS；四路权重融合与总学习耗时） | `8cc3c85` |
+| ENGINE-05 | T4 | ✅ done（子代理 round 1 AC1–AC3 全 PASS；500 组六项强制不变量零违例，I5 按裁决诊断） | `aba3f2b` |
 
 - **验收与补救**：已完成 feature 的验收报告在 `qa_reports/`（索引见 [`qa_reports/INDEX.md`](../qa_reports/INDEX.md)）。`SCHEMA-01` 已于 2026-12-09 完成独立子代理 round 2 复验并全项 PASS（`qa_reports/SCHEMA-01-round2.md`）。`INFRA-01` / `INFRA-02` 已于 2026-12-10 补派独立子代理：round 1 均 BLOCKED（前者主仓 lint 被其他 agent 的仓内 worktree 阻断，已由 `eslint.config.js` 忽略 `**/.worktrees/**` 解除；后者 Docker daemon 不可达），round 2 两项全项 PASS 并归档（`qa_reports/INFRA-01-round2.md`、`INFRA-02-round2.md`）。TRACK-01 round 2 之后在 `52c71c8` 更换了两门样本，现行 manifest 为 4 PPTX / 4 PDF。D2 的 PARSE-01/04 按负责人特批归档（独立实测通过，但 PARSE-01 round 3 报告草稿证据不完整、PARSE-04 round 4 报告未落盘，历史轮次保留在索引）。`PARSE-09/11` round 1 独立验收检出带演讲者备注畸形页被 `note` 块掩盖的问题，修复后 round 2 均全项 PASS 并归档。
-- **下一批未阻塞候选**（按 `day` 与 `dependsOn`）：
-  - 引擎主线：`ENGINE-03`（T4，拓扑装箱 + 学习会话合并，已由 ENGINE-02 解阻；完成后继续 `ENGINE-04` 三档分级、`ENGINE-05` 性质测试）、`ENGINE-07`（T5，四路权重融合与估时）—— 推进前需裁决 D8 剩余 4 项口径
+- **本轮引擎验收归档**：`ENGINE-03/04/07/05` round 1 的 15 条 AC 全 PASS，报告见 `qa_reports/ENGINE-*-round1.md`。共同基线为 dev HEAD `bea14a3` 加 19 文件候选，SHA256 `c07b6d21e757f848f6ee2b7aec1bc24460a2d0200ace98463d28bef94b469dad`。验收后仅更新归档文档和完成状态，源码与测试保持验收内容。I5 的 2 对随机非豁免超限和固定 Ê57→50 反例按负责人诊断裁决保留，见本节后方 §十一与 ENGINE-05 报告。
+- **下一批候选**（按 `day`、`dependsOn` 与待决口径）：
+  - 引擎主线：`ENGINE-10`（T5，难懂度二次判定，已由 ENGINE-04/08 解阻，推进前需裁决 D4/D9 相关口径）→ `ENGINE-06`（排期与二次判定性能门禁，待 ENGINE-10）；`ENGINE-11`（敏感性分析）仍依赖 `TRACK-02`。
   - 评估主线：`TRACK-02`（T5，主金标课程，已由 `PARSE-11` 解阻，需人工双人标注与开放授权 6–8 章同源 PPTX/PDF）
   - 后端/Agent/前端/媒体并行项：`AGENT-01`（T6）、`AGENT-02`（T6，已由 `PARSE-05/10` 解阻）、`WEB-01`（T7）、`MEDIA-01/04`（T10）
 
@@ -251,7 +256,9 @@ packages/docparse/        PARSE-01..11 全量交付：PPTX 解包/页序/形状�
                           PDF 行解析/紧凑标题/OCR 降级接口、单图页解析、合成与畸形夹具构建器
 packages/engine/          已交付：有效图合成（UserEdits 五种编辑）、约束边筛选、Kahn 无环校验与环路径、
                           稳定哈希与记忆化缓存（ENGINE-01）、闭包比率贪心与 1-swap（ENGINE-02）、
-                          掌握度更新（ENGINE-08）、确定性判分（ENGINE-09）；待开发：ENGINE-03..07/10/11
+                          拓扑装箱与会话（ENGINE-03）、保底及三档分级（ENGINE-04）、四路权重与估时（ENGINE-07）、
+                          500 组性质测试及 I5 诊断（ENGINE-05）、掌握度更新（ENGINE-08）、确定性判分（ENGINE-09）；
+                          待开发：ENGINE-06/10/11
 packages/{agent,media,eval}/  占位
 scripts/                  check-boundaries / check-strict / make-fixtures / verify-libreoffice /
                           verify-s3 / export-json-schema / parse01-baseline / parse03-truth /
@@ -299,10 +306,10 @@ docs/                     handoff.md / upstream-reuse.md / annotation-guide.md /
 | `packages/docparse` | 192 | PARSE-01..11 全量覆盖（含五类降级 16 条、畸形/大输入回归 4 条、公式/渲染/VLM/合成夹具） |
 | `apps/api` | 42 | server / db / pdfjs adapter / pdf-title / LibreOffice render worker & PG advisory lock |
 | `apps/web` | 1 | 占位首页组件测试 |
-| `packages/engine` | 119 | ENGINE-01(32) + ENGINE-02(24) + ENGINE-08(16) + ENGINE-09(46) + 占位导出(1) |
+| `packages/engine` | 184 | 既有 119 条 + pack/session(10) + tiers(10) + weights(18) + duration(21) + property(6，含 500 组随机实例) |
 | `packages/{agent,media,eval}` 占位 | 3（各 1） | 占位导出单测 |
 | 根 `scripts/` | 90 | track01-manifest(30)、parse08-samples(23)、check-boundaries(11)、export-json-schema(10)、parse10-samples(8)、parse11-matrix(5)、parse03-metrics(1)、parse05-formula-recall(1)、parse07-real-samples(1) |
-| **合计** | **572** | `pnpm verify` 全量通过（含 DB 6 条集成测试） |
+| **合计** | **637** | 开发方与独立验收方各自执行 `pnpm verify` 全量通过（含 DB 6 条集成测试） |
 
 历史归档注记：D2 批次的 PARSE-01 round 3 与 PARSE-04 round 4 依负责人特批归档（独立实测均通过，特批接受报告材料缺项）；PARSE-06 与 PARSE-07 均已于 2026-12-10 通过独立子代理 round 2 全项 PASS。详情见 [`qa_reports/INDEX.md`](../qa_reports/INDEX.md)。
 
@@ -362,6 +369,14 @@ docs/                     handoff.md / upstream-reuse.md / annotation-guide.md /
   2. **`pPost ≤ pFloor`**：引擎入口拒绝，返回告警并保留 `Done`，不排任何新增任务。
   3. **`softFactor` 与 1-swap 收益**：`discount` 模式下，节点 `u` 存在不在 `S ∪ H` 中且未掌握（且未因置信度门槛排除）的软先修时，增量得分乘 `1 − softDiscount`；`promote` 模式下系数恒为 1。1-swap 目标函数为 `S \ Done` 上经软先修折扣后的 `ΔE` 之和；`Done`、强制纳入与保底阶段加入的节点不可换出，改进量并列按 `(换出 id, 换入 id)` 升序。
 
+### ENGINE-03/04/07/05 本轮 D8 裁决（2026-12-11，负责人确认）
+
+1. 主线只含实际装箱且前置满足的节点。碎片回退按分数竞争最多 8 个冲刺位，溢出进暂缓；无实际入选主线时普通候选进暂缓，自检失败节点优先进冲刺。
+2. 调用方传入锁定/今日已开始原子任务，原样保留并先扣其所属日容量与净预算；锁定超出新预算时告警，剩余 ≤0 不新增。无预算自检失败不透支，优先冲刺。
+3. I5 的 1% 基数为低预算计划 Ê。预算增加令此前不可行 forcedInclude 闭包变可行时豁免，须记录新增可行节点/闭包及两次 Ê。**后续负责人裁决**，I5 在本批作诊断，保留 1% 门槛、全部偏差、超限种子与最小反例，超限不阻断 ENGINE-05；其余六项仍强制 500 组零违例。真实反例为三孤立节点 a(50分钟/权重50)、b(60/40)、c(30/10)，p=.15、pPost=.85，预算 [50,30]→[65,45] 时主线 [a,c]→[a]，Ê57→50（下降12.2807%）。属于选择后碎片回退导致的已知算法限制。
+4. 缺出题年份 decay=1；参考年份由调用方传入。空分布的有效可靠度=0 后重归一化，全部空时非空图均分、confidence=0 并告警。仅确认范围产生折扣。S7 无练习估时时练=读并告警，S9 有题后由调用方传练习估时重算。
+5. 允许 `fast-check` 作为 ENGINE-05 测试开发依赖，固定 `4.11.0`（MIT），锁文件固定传递依赖 `pure-rand@8.4.2`（MIT）。新增本批纯函数导出由同一入口提供，沿用既有类型字段。
+
 ### 已同步的跨模块口径
 
 | 范围 | 交付时的分工与边界 |
@@ -385,7 +400,7 @@ docs/                     handoff.md / upstream-reuse.md / annotation-guide.md /
 | D5 · DB-01 下游、AGENT-07、API-01/03 | §3.8 只建关键列的裁决已生效。仅从现有表还原不了 `CourseGraph` 的章节、summary/pageSpan、输入信号，题目的 usage/explanation，用户编辑与跨设备进度。§7 要登录、课程列表和恢复，但未给身份来源、列表及状态读取契约。 | 确认经授权的完整载荷事实源，以及与关系索引的一致性。建议用 `plans.payload.design` 回放该次判定，`diagram_judgments` 用作当前索引。确定会话、列表和恢复读取方式，明确既有根 `/health` 与 `/api/v1` 身份要求的边界。用第二台设备从服务端读回作证。 |
 | D6 · MEDIA-03、API-04、WEB-16 | §5.8 全局音频哈希与 §8.2 私有删除需同时成立。`audio_assets.hash` 唯一，只关联一个 `node_id` 且随之级联删除。课程又无软删字段，§7.1 未列删除验证与账号注销路径。 | 建议区分哈希内容与私有节点引用，最后一项引用解除才清理物理音频。确认软删状态、所有者验证凭据、注销和硬删期限。两门课复用同一音频时，删除其中一门仍应能播放另一门的音频。[DB 表定义](../packages/db/src/schema.ts) |
 | D7 · AGENT-01/07、API-02、WEB-03/12 | §5.4 分批交付，§7.2 的 `done` 与 checkpoint 缺后续资产/用量恢复约定。讲义 GET 只写 `Lecture`，原清单写未就绪 202。图谱就绪后 15 秒要有首屏，此时用户可能还没有正式主线。首段音频需提前可播，§5.8 又描述整段拼接后通知。 | 确认图谱发布、S12、job 的完成时点，刷新时如何恢复完整快照或重放；确定无主线时首批对象、待就绪响应、分片授权读取。区分已提交 checkpoint 的去重与供应商已扣费但尚未本地提交的窗口，后者需真实幂等支持。 |
-| D8 · ENGINE-02–08、AGENT-07、TRACK-03 | §4.5 既把 S 全列主线，又把装不下的已选节点退到最多 8 个冲刺位。预算缩水可能低于锁定时长；自检失败需留计划但可能无预算。预算提高能令低收益的强制闭包变得可行，I5 未保证此时收益差在 1% 内。§4.7 称 S8 后按题量重估，但题量可能到 S9 才有。 | 建议主线按能实际装箱且前置满足的节点，定义碎片/受阻后继、冲刺溢出及无最后入选节点的归宿。确认锁定优先级、I5 的 1% 基数与适用域、无年份/空分布以及无题估时（掌握阈值、`pPost≤pFloor`、`softFactor` 与 1-swap 收益已于 2026-12-11 裁决，见上方列表）。ILP 使用与贪心相同的有效边、净预算、Done 与强制集合，另列 OPT=0。§5.6 对同向重边同时写最高 confidence 与 `hard>soft>related`，两者意见相反时要确定优先级。 |
+| D8 · TRACK-03 / AGENT-05 后续 | ENGINE-03/04/07/05 相关装箱、锁定、I5 诊断与缺数据估时口径已于 2026-12-11 裁决，见上方本轮列表。余下为 ILP 对照与同向重边优先级。 | ILP 使用与贪心相同的有效边、净预算、Done 与强制集合，另列 OPT=0。§5.6 对同向重边同时写最高 confidence 与 `hard>soft>related`，两者意见相反时须确定优先级。 |
 | D9 · ENGINE-10、MEDIA-04、AGENT-09 | §3.5 要 `compare.edges=[]`，§5.10 C3 要无孤立节点；负责人本轮明确将对比表豁免问题保留待定。sequence 缺时间顺序来源。全为连接词时，C2 的分母为 0。§4.10 的全低分不制图、§4.11 的 optional/手动优先和 §11.2 的 L1 预生成需确定同时生效的范围。 | 建议 compare 验列分组与空边、其余按 kind 验拓扑。明确全例外标签、无边课程 `relationLoad`、force_on 数超过预算的排序、force_off 和 optional 的触发条件。确定降级表格/步骤、标签 N/M 及生成出处如何由当前 `DiagramSpec` 提供给前端。 |
 | D10 · AGENT-08、API-02、WEB-08 | §3.4 对 `Lecture` 强制 3–6 段、2–4 个误区、3 个自问；§5.7 完全失败时仍要用有限原文生成有证据的大纲，并允许手动编辑。段术语集合为空时命中比的分母为 0，§7.1 只有获取和重写。 | 确认短材料的降级结构、无术语段的判定和编辑保存方式。推荐优先展示可回查的真实内容；如需按 degraded 放宽基数，先定兼容契约，再改共享类型。[讲义 schema](../packages/schema/src/lecture.ts) |
 | D11 · GATE、TRACK-02/03、OPS | §9.4 未覆盖中间区间，例如 15 节点、0 失败页、全部有讲义。触发低覆盖提示的课程是否计入 6/8 也未说明。§1.3 要 T4 前校准，§11.1 列 T6。§9.3 的招募/实验排期早于完整媒体可用。 | 推荐明确「可用／需提示／不可用」的互斥决策顺序与计数，保留 8/8 首讲义时限；明确 T4 可测项、T6 管线项及人工试验实际日期。L0 降级演示、L1 完整 DoD、L2 可选能力分别留证。既有单章计网样本不能证明完整主金标，正式预置课需按 §8.1 核实许可及署名。 |
@@ -404,4 +419,4 @@ docs/                     handoff.md / upstream-reuse.md / annotation-guide.md /
   4. `MEDIA-01..03 / WEB-12` 借鉴 `speakAI` 事件接线（Azure SDK 参考 `1.49.0`）与 `open-notebook` 分阶段持久化，但中文句级毫秒对齐自研、缺词边界禁伪造时间、倍速仅用前端 `playbackRate` 且暂停拖动立即更新当前句；Azure/火山条款单核。
   5. `ENGINE-01 / WEB-11` 借鉴 `LearnGraph` 的“改动预览（草稿）→ 确认 → 基线版本冲突处理”，排期仍严格沿用 §4.4–§4.5；`AGENT-02 / API-01 / WEB-03` 借鉴 `KnowGraph` 的 `partialJson` 思路与 `DeepTutor` 提示词/去环分工，但 SSE 重放严格走 Postgres `job_events`（禁以浏览器 IndexedDB 替代）。
 
-**下一批建议范围**：解析线（`PARSE-01..11`）已全部收口。下一批优先推进纯函数引擎主线（`ENGINE-03` 拓扑装箱 → `ENGINE-04` 三档分级 → `ENGINE-07` 权重融合与估时 → `ENGINE-05` 性质测试，推进前裁决 D8 剩余 4 项口径），或并行推进 `AGENT-01/02`（编排器骨架 + LLMClient 四档路由） / `WEB-01`（Vue 3 SPA 骨架）。未决契约 D4–D11 仍按[第十一节](#仍需负责人裁决)在触及对应批次前裁决。
+**下一批建议范围**：解析线（`PARSE-01..11`）与本轮 `ENGINE-03/04/07/05` 已完成独立验收归档。引擎下一项为 `ENGINE-10` 难懂度二次判定，推进前需裁决 D4/D9 相关口径，之后可接 `ENGINE-06` 性能门禁；`ENGINE-11` 仍依赖 `TRACK-02`。并行候选为 `AGENT-01/02`（编排器骨架 + LLMClient 四档路由） / `WEB-01`（Vue 3 SPA 骨架）。未决契约 D4–D11 仍按[第十一节](#仍需负责人裁决)在触及对应批次前裁决。
