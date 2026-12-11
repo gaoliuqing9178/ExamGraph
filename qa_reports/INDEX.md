@@ -26,13 +26,16 @@
 | PARSE-06 | 2 | 2026-12-10 / T3 | PASS | — | — | 已归档；桶内 x 升序 + 同桶异行/59%-61% 合并边界守卫 |
 | PARSE-07 | 1 | 2026-12-10 / T3 | PASS（附非阻塞 task 缺口） | — | task 4 的 `CourseGraph.docs[].layoutMismatch` 无调用点 | 归属 PARSE-08 的「复用 PARSE-07 判定记录失配」，已记入 handoff §十一 |
 | PARSE-07 | 2 | 2026-12-10 / T3 | PASS | — | — | 已归档；真实 4 课件 208 页 1709 块 bbox 全在 [0,1] |
-| PARSE-08 | 1 | 2026-12-10 / T3 | FAIL | AC1 | manifest 仅 4 份 PPTX，补足的 4 份为仓库自生成合成夹具，不满足 AC1「独立授权 PPTX」口径；另记 F1（Windows CRLF 致健康检查失败）、F2（进程级锁与 §10.3 横向扩冲突）、F3（脚本凭据兜底）、F4（docparse additive 导出确认） | 负责人裁决：AC1 走方案 A 补 4 份独立授权 PPTX、F2 改跨进程锁、F4 确认、F1/F3 本轮修，完成后开 round 2 |
-| PARSE-08 | 2 | 2026-12-11 / T3 | PASS | — | — | 已归档；8 份互异独立授权 PPTX 全量转换 < 90 s + 4 份 PDF 旁路、3 进程 Postgres advisory lock 峰值并发 1、90 s 超时与清理、AC4 可诊断降级、F1–F4 全部复验通过 |
+| PARSE-05 | 1 | 2026-12-10 / T2 | PASS（附 2 条非阻塞规格疑问） | — | — | 已归档；AC2「显示端渲染器」口径与新公式样本上游版权已由负责人终审通过（2026-12-10），可提交 |
+| PARSE-10 | 1 | 2026-12-10 / T3 | BLOCKED | AC3 | 仓库内仅 6 幅独立解剖图（不足 10 幅），且真实 vision 调用未获授权（环境有 `DASHSCOPE_API_KEY` 但外发图片需显式授权） | 已开 round 2 |
+| PARSE-10 | 2 | 2026-12-10 / T3 | BLOCKED | AC3 | 同 round 1；AC1/AC2/AC4 复验 PASS | 按裁决放宽规则 ③、120 上限改按 docId 分组、同步 §5.3 措辞后开 round 3 |
+| PARSE-10 | 3 | 2026-12-10 / T3 | BLOCKED | AC3 | 同上；AC1/AC2/AC4 复验 PASS（含两门课合并调用各 120 次、真实样本调用量未超上限） | **AC3 已连续三轮阻塞，建议负责人升级裁决**（补 ≥10 幅授权解剖图 + 接线 provider，或拆分 AC3）；另记：页内重复 `blockId` 时实际调用可达 121 次（现解析器产物不产生页内重复 id） |
+| PARSE-10 | 4 | 2026-12-11 / T3 | PASS | — | — | 已归档；补 6 幅 Servier Medical Art（CC BY 4.0）解剖图共 12 幅，经授权实测 `qwen3-vl-plus` 本课 6/6（100%）/ 全体 12/12（100%），并加固页内重复 `blockId` 上限 120 |
 
 ## 说明
 
 - DB-01 是第一个走完「子代理独立验收」流程的 feature（`AGENTS.md` §3.5）。
-- `INFRA-01` / `INFRA-02` 的结论来自开发 Agent 自查，仍待按 `AGENTS.md` §3.5 补派独立子代理验收；`SCHEMA-01` 原 round 1 为开发自评，已于 2026-12-09 由独立子代理完成 round 2 复验并全项 PASS（见 `qa_reports/SCHEMA-01-round2.md`）。
+- `INFRA-01` / `INFRA-02` 的结论最初来自开发 Agent 自查；2026-12-10 补派独立子代理，round 1 均 BLOCKED（lint 被仓内 worktree 阻断 / Docker daemon 不可用），round 2 两项全项 PASS 并归档（`qa_reports/INFRA-01-round2.md`、`INFRA-02-round2.md`）。`SCHEMA-01` 原 round 1 为开发自评，已于 2026-12-09 由独立子代理完成 round 2 复验并全项 PASS（见 `qa_reports/SCHEMA-01-round2.md`）。
 - DB-01 round 1 的规格疑问见 `qa_reports/DB-01-round1.md` §八；其中 `Plan.sprint` 已由负责人裁决（保持 `string[]`），
   分区滚动创建、`check:strict --negative` 接入 `verify` 两项遗留均已于 2026-12-08（`52c71c8`）落地。
 - TRACK-01 round 1 按当时的 4 条 AC 判定（AC1 FAIL / AC2 PASS / AC3 PASS / AC4 FAIL）。round 1 之后负责人裁决
@@ -59,6 +62,7 @@
 - 负责人裁决：关系图的结构化表达**不并入本批**，另立“页级图注”feature（整页渲染后交 VLM 生成页级关系描述，提案暂记于 `docs/handoff.md` §十一 PARSE-12）；
   PARSE-03/04 仍只交付文本/表格/图片块与备注。
 - PARSE-06 round 2（`qa_reports/PARSE-06-round2.md`）与 PARSE-07 round 2（`qa_reports/PARSE-07-round2.md`）均于 2026-12-10 通过独立子代理全项 PASS 并归档；两项非阻塞规格/分工口径（桶内 x 升序 + 并查集视觉行合并；`CourseGraph.docs[].layoutMismatch` 写入归属 PARSE-08）已同步写入 `examgraph.md` 与 `docs/handoff.md`。
-- PARSE-08 round 1（`qa_reports/PARSE-08-round1.md`）AC2–AC4 与附加检查均 PASS，仅 AC1 因补足样本为合成夹具而非独立授权 PPTX 判 FAIL；**事实更正**：round 1 报告 F1 写「接手时容器 unhealthy（FailingStreak=55）、验收方归一化行尾并重建容器」，实际该次行尾归一化与容器重建发生在派工前（派工时专属容器已 healthy，报告第七节附加检查亦记录 `Health=healthy`），但 Windows `core.autocrlf=true` 下 `docker/lo-healthcheck.sh` 检出 CRLF 致健康检查失败的根因属实，不影响任何 AC 判定。按负责人裁决补 4 份独立授权 PPTX（`manifest.json` 的 `supplementalPptx`）、引入 Postgres 会话级 advisory lock（`apps/api/src/workers/render-lock.ts`）、修复 `.gitattributes` + `Dockerfile.libreoffice`（F1）与脚本缺失环境变量报错（F3）并确认 `packages/docparse` additive 导出（F4）后，PARSE-08 round 2（`qa_reports/PARSE-08-round2.md`）于 2026-12-11 经全新独立子代理复验全项 PASS 并归档。
+- PARSE-05 round 1（`qa_reports/PARSE-05-round1.md`）于 2026-12-10 全项 PASS：离散数学真实课件 41 个 `m:oMath` 100% 召回，Choice/Fallback、KaTeX 测试适配器渲染、speech 与超时回退全部通过；两项非阻塞疑问（测试期渲染适配器口径、离散数学上游版权）均获负责人终审通过。
+- PARSE-10 round 1–3（`qa_reports/PARSE-10-round1.md` / `round2.md` / `round3.md`）AC1/AC2/AC4 连续 PASS、AC3 因缺 ≥10 幅独立解剖图与外部 vision 授权连续 BLOCKED；2026-12-11 经负责人裁决采纳方案 A（补 6 幅 Servier Medical Art CC BY 4.0 解剖图入 `manifest.captionSamples` 共 12 幅 + 显式授权使用 `DASHSCOPE_API_KEY` 调 DashScope 兼容端点在役模型 `qwen3-vl-plus`）并加固 `vlm.ts` 页内重复 `blockId` 上限 120 后，round 4（`qa_reports/PARSE-10-round4.md`）独立复验 AC1–AC4 与全量附加检查全项 PASS（本课组 6/6=100%、全体组 12/12=100%，语义核查 5/6=83.3% / 11/12=91.7%）。
 
 

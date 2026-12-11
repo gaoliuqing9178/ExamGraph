@@ -1,6 +1,6 @@
 {
   "feature": "TRACK-01",
-  "updatedAt": "2026-12-10",
+  "updatedAt": "2026-12-11",
   "description": "§9.4 的 8 门跨学科样本。pages 为页数。imageBlocks 统计幻灯片内的 <a:blip> 图片引用，PDF 按 pdfimages 计数。mediaFiles 统计 ppt/media 下的图片文件。notesPages 统计 ppt/notesSlides/notesSlideN.xml 条目。imageOnlyPages 如有记录，按演示顺序从 1 起，表示该页有图片且无可抽取的正文。",
   "ocrDegradationSample": "data-structures/exam-papers-p1-6.pdf",
   "supplementalNote": "PARSE-08 AC1 的补充样本：samples 里只有 4 份 PPTX，另补 4 份独立授权的真实课件，使可转换 PPTX 达到 8 份。它们不属于 TRACK-01 的 8 门课矩阵，逐份授权与风险见各自 license.md。",
@@ -191,6 +191,114 @@
       "source": "cuit_sharing",
       "license": "MIT",
       "specDeviation": "§9.4 期望扫描 PDF（无文本层）；本样本有文本层，OCR 降级验证改由 data-structures 承担"
+    }
+  ],
+  "formulaSamples": [
+    {
+      "slug": "discrete-math",
+      "course": "离散数学",
+      "file": "discrete-math/10-groups-and-rings.pptx",
+      "licenseFile": "discrete-math/license.md",
+      "format": "pptx",
+      "bytes": 1678060,
+      "source": "cuit_sharing",
+      "license": "MIT",
+      "sha256": "89791D34A5D64D4EAD0DE27DCF91B7D7117EC294379DA22E2FB5140B392CFAF8",
+      "omathOccurrences": 41,
+      "omathTruth": 41,
+      "specDeviation": "PARSE-05 AC1 的真实公式样本；不计入 §9.4 的 8 门课。现有 4 份真实 PPTX 的 m:oMath 均为 0（公式是 MathType OLE 或图片），本文件含 41 个原生 OMML 公式"
+    }
+  ],
+  "captionSamples": [
+    {
+      "slug": "anatomy-brain",
+      "title": "Brain",
+      "file": "anatomy-supplement/brain.png",
+      "licenseFile": "anatomy-supplement/license.md",
+      "format": "png",
+      "width": 431,
+      "height": 286,
+      "bytes": 45807,
+      "sha256": "752d8d49c5e21fd893a49a451d708c21feb5154999f3a7c3fc8ff50a23d68844",
+      "source": "servier-medical-art",
+      "sourceUrl": "https://smart.servier.com/smart_image/brain/",
+      "pngUrl": "https://smart.servier.com/wp-content/uploads/2016/10/Cerveau_01.png",
+      "license": "CC BY 4.0"
+    },
+    {
+      "slug": "anatomy-kidney",
+      "title": "Kidney",
+      "file": "anatomy-supplement/kidney.png",
+      "licenseFile": "anatomy-supplement/license.md",
+      "format": "png",
+      "width": 256,
+      "height": 389,
+      "bytes": 56134,
+      "sha256": "c6be1fdfddb42c279bd71e5b0e3a2e267c3691c58cf9aa716cd9683b33549200",
+      "source": "servier-medical-art",
+      "sourceUrl": "https://smart.servier.com/smart_image/kidney/",
+      "pngUrl": "https://smart.servier.com/wp-content/uploads/2016/10/rein_01.png",
+      "license": "CC BY 4.0"
+    },
+    {
+      "slug": "anatomy-lungs",
+      "title": "Trachea and bronchi",
+      "file": "anatomy-supplement/lungs.png",
+      "licenseFile": "anatomy-supplement/license.md",
+      "format": "png",
+      "width": 578,
+      "height": 616,
+      "bytes": 109177,
+      "sha256": "c168caf58aa2028d49eb2e0f6b51c630aa2b8a5bde2861b5c4e0543d3e28149c",
+      "source": "servier-medical-art",
+      "sourceUrl": "https://smart.servier.com/smart_image/lungs/",
+      "pngUrl": "https://smart.servier.com/wp-content/uploads/2016/10/poumon_01.png",
+      "license": "CC BY 4.0"
+    },
+    {
+      "slug": "anatomy-liver",
+      "title": "Liver",
+      "file": "anatomy-supplement/liver.png",
+      "licenseFile": "anatomy-supplement/license.md",
+      "format": "png",
+      "width": 544,
+      "height": 423,
+      "bytes": 30682,
+      "sha256": "9d4801437975ec711b21ff7f22bc2687034d3c1e48a179a2f5ae95333a11a64a",
+      "source": "servier-medical-art",
+      "sourceUrl": "https://smart.servier.com/smart_image/liver/",
+      "pngUrl": "https://smart.servier.com/wp-content/uploads/2016/10/foie.png",
+      "license": "CC BY 4.0"
+    },
+    {
+      "slug": "anatomy-stomach",
+      "title": "Stomach",
+      "file": "anatomy-supplement/stomach.png",
+      "licenseFile": "anatomy-supplement/license.md",
+      "format": "png",
+      "width": 307,
+      "height": 274,
+      "bytes": 50087,
+      "sha256": "bb93ca38de8c60681abb93a79b422f412ff45522b086395bbc5dcc0a3dec6fb2",
+      "source": "servier-medical-art",
+      "sourceUrl": "https://smart.servier.com/smart_image/stomach/",
+      "pngUrl": "https://smart.servier.com/wp-content/uploads/2016/10/coupe_estomac.png",
+      "license": "CC BY 4.0"
+    },
+    {
+      "slug": "anatomy-neuron",
+      "title": "Neuron",
+      "file": "anatomy-supplement/neuron.png",
+      "licenseFile": "anatomy-supplement/license.md",
+      "format": "png",
+      "width": 2657,
+      "height": 5005,
+      "bytes": 1006044,
+      "sha256": "4e33cf7e3486e2464016c03d639df394efcfe9cf80a6e36ba422f1fb90e4c513",
+      "source": "servier-medical-art",
+      "sourceUrl": "https://smart.servier.com/smart_image/neuron/",
+      "pngUrl": "https://smart.servier.com/wp-content/uploads/2016/10/neurone01.png",
+      "license": "CC BY 4.0"
     }
   ]
 }
