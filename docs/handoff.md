@@ -8,6 +8,8 @@
 
 ## 一、当前状态
 
+> 下表是交付快照。新会话先用 `pnpm workflow:context` 从清单重算候选，只核对本节近期限制与相关 QA 行；[工作流用法](workflow-optimization.md)。
+
 截至 **2026-12-12**，全量 69 个 feature 已交付 **26 项**（`feature_list.json` 中 26 项 `done`、0 项 `review`、43 项 `todo`；**解析线已收口，自主开发两轮 ENGINE-10 与 ENGINE-06 的 10 条 AC 均独立验收全 PASS**）：
 
 | feature | day | 状态 | commit |
@@ -75,6 +77,8 @@ pnpm schema:export && pnpm schema:check
 | 命令 | 用途 |
 | --- | --- |
 | `pnpm verify` | 提交前一键全量检查（`lint` + `typecheck` + `test` + `check:boundaries` + `check:strict` + `check:strict --negative`） |
+| `pnpm workflow:context` | 无参列候选；`--features 'ID1,ID2'` 取条目，追加 `--spec` 只取相应规格原文 |
+| `pnpm verify:scope --features 'ID1,ID2'` | 迭代期局部预检（`--dry-run` 只看计划）；不替代交付门禁 |
 | `pnpm lint` | ESLint 全仓检查 |
 | `pnpm typecheck` | TS strict 检查（含 9 个 workspace） |
 | `pnpm test` | 全量单测（9 个 workspace + 根 `scripts/`） |
@@ -244,7 +248,7 @@ drizzle-kit 不建模分区，`learning_events` 的 `PARTITION BY RANGE ("at")` 
 - `pnpm db:partitions 2028-01` 可单独预建或回填某月。每个月独立提交。持锁期间父表和 DEFAULT 的读写会等待，耗时取决于积压量。只迁出该月的行，保留 `id` 和 `at`，随后执行 `ATTACH PARTITION`。窗口外的事件仍可写入 DEFAULT。等锁超过 5 秒或挂接失败时，本月事务回滚，重跑会跳过已经挂接的月份。有积压时在低峰运行。
 - `learning_events` 主键仍是 `(id, at)`。`id` 由 bigserial 序列分配。
 
-INFRA-01 的严格模式反向探针已接入 `verify`，在独立临时目录编译。`INFRA-01` / `INFRA-02` 的独立验收仍待补（`AGENTS.md` §3.5）；`SCHEMA-01` 已于 round 2 完成独立验收。另注：`documents.kind` 在 DB-01 中仍为 `pdf / pptx` 枚举，D2-5 新增的独立图片（`image`）持久化迁移随 `API-01` 增量补齐。
+INFRA-01 的严格模式反向探针已接入 `verify`，在独立临时目录编译。`INFRA-01` / `INFRA-02` / `SCHEMA-01` 均已完成 round 2 独立验收，见[验收索引](../qa_reports/INDEX.md)。另注：`documents.kind` 在 DB-01 中仍为 `pdf / pptx` 枚举，D2-5 新增的独立图片（`image`）持久化迁移随 `API-01` 增量补齐。
 
 ## 八、目录速查
 
@@ -262,7 +266,8 @@ packages/engine/          已交付：有效图合成（UserEdits 五种编辑�
                           500 组性质测试及 I5 诊断（ENGINE-05）、掌握度更新（ENGINE-08）、确定性判分（ENGINE-09）、
                           难懂度二次判定与图表预算（ENGINE-10）、性能基准门禁（ENGINE-06）；待开发：ENGINE-11
 packages/{agent,media}/ 占位；packages/eval/ 提供 ENGINE-06 基准统计与门禁
-scripts/                  check-boundaries / check-strict / make-fixtures / verify-libreoffice /
+scripts/                  workflow-context / workflow-manifest / verify-scope /
+                          check-boundaries / check-strict / make-fixtures / verify-libreoffice /
                           verify-s3 / export-json-schema / parse01-baseline / parse03-truth /
                           parse03-metrics.test / parse07-real-samples.test / track01-kappa /
                           track01-manifest.test / db-migrate / db-check / db-partitions / db-reset
@@ -272,7 +277,7 @@ data/fixtures/pptx/       6 个合成 PPTX 夹具 + TRACK-01 的 8 门真实样�
 data/fixtures/annotation/ TRACK-01 双人标注结果、κ = 0.8980 与负责人独立性声明
 data/samples/             sample.pptx（LibreOffice 视觉字形验收用）
 qa_reports/               独立验收报告（只增不改）+ INDEX.md 汇总表
-docs/                     handoff.md / upstream-reuse.md / annotation-guide.md / kickoff_prompt.md / dev-diary-*.md
+docs/                     handoff.md / workflow-optimization.md / upstream-reuse.md / annotation-guide.md / kickoff_prompt.md / dev-diary-*.md
 ```
 
 ## 九、合成夹具与真实样本
