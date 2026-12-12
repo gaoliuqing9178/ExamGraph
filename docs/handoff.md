@@ -10,7 +10,7 @@
 
 > 下表是交付快照。新会话先用 `pnpm workflow:context` 从清单重算候选，只核对本节近期限制与相关 QA 行；[工作流用法](workflow-optimization.md)。
 
-截至 **2026-12-12**，全量 69 个 feature 已交付 **26 项**（`feature_list.json` 中 26 项 `done`、0 项 `review`、43 项 `todo`；**解析线已收口，自主开发两轮 ENGINE-10 与 ENGINE-06 的 10 条 AC 均独立验收全 PASS**）：
+截至 **2026-12-12**，全量 69 个 feature 已交付 **28 项**（`feature_list.json` 中 28 项 `done`、0 项 `review`、41 项 `todo`；**解析线已收口，自主开发两轮 ENGINE-10 与 ENGINE-06 的 10 条 AC 均独立验收全 PASS**）：
 
 | feature | day | 状态 | commit |
 |---|---|---|---|
@@ -43,10 +43,11 @@
 
 - **验收与补救**：已完成 feature 的验收报告在 `qa_reports/`（索引见 [`qa_reports/INDEX.md`](../qa_reports/INDEX.md)）。`SCHEMA-01` 已于 2026-12-09 完成独立子代理 round 2 复验并全项 PASS（`qa_reports/SCHEMA-01-round2.md`）。`INFRA-01` / `INFRA-02` 已于 2026-12-10 补派独立子代理：round 1 均 BLOCKED（前者主仓 lint 被其他 agent 的仓内 worktree 阻断，已由 `eslint.config.js` 忽略 `**/.worktrees/**` 解除；后者 Docker daemon 不可达），round 2 两项全项 PASS 并归档（`qa_reports/INFRA-01-round2.md`、`INFRA-02-round2.md`）。TRACK-01 round 2 之后在 `52c71c8` 更换了两门样本，现行 manifest 为 4 PPTX / 4 PDF。D2 的 PARSE-01/04 按负责人特批归档（独立实测通过，但 PARSE-01 round 3 报告草稿证据不完整、PARSE-04 round 4 报告未落盘，历史轮次保留在索引）。`PARSE-09/11` round 1 独立验收检出带演讲者备注畸形页被 `note` 块掩盖的问题，修复后 round 2 均全项 PASS 并归档。
 - **本轮引擎验收归档**：`ENGINE-03/04/07/05` round 1 的 15 条 AC 全 PASS，报告见 `qa_reports/ENGINE-*-round1.md`。共同基线为 dev HEAD `bea14a3` 加 19 文件候选，SHA256 `c07b6d21e757f848f6ee2b7aec1bc24460a2d0200ace98463d28bef94b469dad`。验收后仅更新归档文档和完成状态，源码与测试保持验收内容。I5 的 2 对随机非豁免超限和固定 Ê57→50 反例按负责人诊断裁决保留，见本节后方 §十一与 ENGINE-05 报告。
+- **本轮 Agent 验收归档**：AGENT-02、AGENT-01 round 2 共 10 条 AC 全 PASS，报告见 `qa_reports/AGENT-02-round2.md`、`AGENT-01-round2.md`。共同候选为 HEAD `14bde5c` 加 24 文件，清单 SHA256 `da522705212b6e174a30ce0f3ce7bced50f3115045efd2ea12a3c119bc9becdf`。round 1 的核验温度、迟到用量与生产构建入口缺陷已修复，失败报告保留。开发方与验收方全量 706 条测试均通过，32 schema 一致、10 个变异被拦截，原生 Node 实际消费四类队列。
 - **下一批候选**（按 `day`、`dependsOn` 与待决口径）：
   - 引擎主线：`ENGINE-06` 已完成，`ENGINE-11`（敏感性分析）仍依赖 `TRACK-02`。
   - 评估主线：`TRACK-02`（T5，主金标课程，已由 `PARSE-11` 解阻，需人工双人标注与开放授权 6–8 章同源 PPTX/PDF）
-  - 后端/Agent/前端/媒体并行项：`AGENT-01`（T6）、`AGENT-02`（T6，已由 `PARSE-05/10` 解阻）、`WEB-01`（T7）、`MEDIA-01/04`（T10）
+  - 后端/Agent/前端/媒体并行项：`WEB-01`（T7）、`MEDIA-01/04`（T10）
 
 ## 二、环境与命令
 
@@ -311,13 +312,14 @@ docs/                     handoff.md / workflow-optimization.md / upstream-reuse
 | `packages/schema` | 81 | 32 个 Zod schema 正反例全覆盖 |
 | `packages/db` | 44 | 38 静态契约 + 6 集成（Postgres 不可达时 skip） |
 | `packages/docparse` | 192 | PARSE-01..11 全量覆盖（含五类降级 16 条、畸形/大输入回归 4 条、公式/渲染/VLM/合成夹具） |
-| `apps/api` | 42 | server / db / pdfjs adapter / pdf-title / LibreOffice render worker & PG advisory lock |
+| `apps/api` | 51 | 既有 42 条 + vision 2 条 + 真实 PostgreSQL 队列/恢复/用量集成 7 条（`EXAMGRAPH_PG_TEST=1`） |
 | `apps/web` | 1 | 占位首页组件测试 |
 | `packages/engine` | 198 | 既有 119 条 + pack/session(10) + tiers(10) + weights(18) + duration(21) + property(6，含 500 组随机实例) + confusion/design(14) |
-| `packages/{agent,media}` 占位 | 2（各 1） | 占位导出单测 |
+| `packages/agent` | 22 | 路由/并发/预算/修复/迟到记账/流式 UTF-8/步骤与退避 |
+| `packages/media` | 1 | 占位导出单测 |
 | `packages/eval` | 11 | 占位导出单测 1 条 + ENGINE-06 基准与 CLI 门禁 10 条 |
-| 根 `scripts/` | 90 | track01-manifest(30)、parse08-samples(23)、check-boundaries(11)、export-json-schema(10)、parse10-samples(8)、parse11-matrix(5)、parse03-metrics(1)、parse05-formula-recall(1)、parse07-real-samples(1) |
-| **合计** | **661** | 开发方与独立验收方各自执行 `pnpm verify` 全量通过（含 DB 6 条集成测试） |
+| 根 `scripts/` | 105 | track01-manifest(30)、parse08-samples(23)、check-boundaries(11)、export-json-schema(10)、parse10-samples(8)、parse11-matrix(5)、parse03-metrics(1)、parse05-formula-recall(1)、parse07-real-samples(1) |
+| **合计** | **706** | 开发方与独立验收方各自执行 `pnpm verify` 全量通过（含 DB 6 条集成测试） |
 
 历史归档注记：D2 批次的 PARSE-01 round 3 与 PARSE-04 round 4 依负责人特批归档（独立实测均通过，特批接受报告材料缺项）；PARSE-06 与 PARSE-07 均已于 2026-12-10 通过独立子代理 round 2 全项 PASS。详情见 [`qa_reports/INDEX.md`](../qa_reports/INDEX.md)。
 
@@ -401,6 +403,14 @@ docs/                     handoff.md / workflow-optimization.md / upstream-reuse
 ### ENGINE-10 自主裁决（2026-12-12）
 
 负责人本次授权至少两轮开发、期间全部决策由开发 Agent 自行处理。本次范围依次为 ENGINE-10、ENGINE-06。ENGINE-10 所需的 D4/D9 局部口径已同步至 `examgraph.md` §4.11：显式反馈集合去重，完整节点估时归一化，无边关系负载为 0，force_off 优先，force_on 遵守硬预算并按分数/ID 竞争，optional 剩余额度与全低分不自动制图同时成立。图与音频队列按实际学习顺序去重，既有 Plan/PlanDesign 字段沿用。D4 的事件/视图持久化与 D9 的图形校验细节仍由对应 API/WEB/MEDIA 批次处理。
+
+### AGENT-01/02 本轮批准与 D7 局部裁决（2026-12-12）
+
+负责人确认本轮范围及必要依赖与增量导出。AGENT-02 的 `p-limit@3.1.0`、`zod@4.6.7`，API 的 docparse workspace 依赖获批。agent 提供 LLM/路由/预算/Step/编排公开契约，docparse 增量提供 `pptxImages`。新增依赖义务记录于 upstream-reuse。
+
+图谱就绪与最终完成分离，只有 S12 结算写最终 done。checkpoint 与事件原子提交，已提交步骤复用，确认费用先于步骤输出单独持久化。同进程迟到供应商结果继续记账，worker 释放会话后通过池落账。进程中止且供应商尚未返回的未知扣费窗口仍需供应商幂等或账单核对。后续 SSE、讲义待就绪响应和音频分片读取归对应 feature，D7 下方保留余项。
+
+LLM 路由由 `LLM_<FAST|REASONING|VERIFY|VISION>_<PRIMARY|FALLBACK>=provider:model` 注入。reasoning 默认 0.1，verify 默认 0.2，同模型显式温度冲突拒绝。核验不含答案提示仍由后续 AGENT-06 取证。关闭 worker 前调用 `settleUsage()` 观察尚未完成的用量写入，存储失败会阻断后续调用并显式抛出。
 
 ### 仍需负责人裁决
 
