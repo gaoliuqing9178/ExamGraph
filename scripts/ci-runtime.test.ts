@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+import webTestConfig from '../apps/web/vitest.config.js';
+import { workspaceAlias } from '../vitest.shared.js';
+
 const workflow = readFileSync(
   new URL('../.github/workflows/ci.yml', import.meta.url),
   'utf8',
@@ -11,6 +14,10 @@ const jobs = workflow
   .slice(1);
 
 describe('CI runtime compatibility', () => {
+  it('Web 测试解析工作区源码，无需预先生成 dist', () => {
+    expect(webTestConfig.resolve?.alias).toEqual(workspaceAlias);
+  });
+
   it('三个 job 使用兼容 pnpm 11 的 Node 22 LTS', () => {
     expect(jobs).toHaveLength(3);
     for (const job of jobs) {
