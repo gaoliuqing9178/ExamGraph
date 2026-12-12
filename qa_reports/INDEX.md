@@ -58,7 +58,7 @@
 | AGENT-01 | 2 | 2026-12-12 / T6 | PASS | — | — | AC1–AC4 全过，真实并发重放与两种 kill 恢复、1s/2s 重试、必填 degrade 编译负例；原生 Node 实际消费四队列并持久化 usage/checkpoint/done |
 
 | CI-FIX-01（排期外修复） | 1 | 2026-12-12 | PASS | — | — | Node/pnpm兼容、Node24 Actions、安装顺序与回归守卫4项全过；独立全量709条、schema/bench/478页解析门禁通过，远端待推送验证 |
-| CI-FIX-01（排期外修复） | 2 | 2026-12-12 | PASS | — | — | [独立报告](CI-FIX-01-round2.md)：四项AC通过；隔离全部9个dist的正常入口、两类变异、独立全量710条、32份schema、27组性能和478页解析通过，远端结果继续核验 |
+| CI-FIX-01（排期外修复） | 2 | 2026-12-12 | PASS | — | — | [独立报告](CI-FIX-01-round2.md)：四项AC通过；隔离全部9个dist、两类变异、独立全量710条、32份schema、27组性能和478页解析通过；修复44fa967的[远端运行48972349179](https://github.com/gaoliuqing9178/ExamGraph/actions/runs/48972349179)三个job均success，远端697通过/13按既有环境门控跳过 |
 
 ## 说明
 
