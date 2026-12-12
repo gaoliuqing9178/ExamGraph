@@ -803,6 +803,15 @@ if nodeType = comprehensive              → 主推 visual + practice
 
 **可复现**：`ConfusionFactors` 与最终 `confusion` 一并落库到 `diagram_judgments`，便于答辩时解释"为什么这两张图被生成、那三个没生成"。
 
+**2026-12-12 自主开发裁决（负责人授权本次会话自行决策，ENGINE-10 的 D4/D9）**
+
+- 二次判定入口接收有效图、排期结果、用户状态、完整参数，以及调用方显式提供的 `selfcheckFailed` / `misunderstood` 节点集合。同类反馈按节点去重，各贡献 0.25。集合代表当前仍有效的反馈，清除、事件持久化和回放由 API/WEB 后续实现。未提供集合按空处理。
+- `hardDepth` 复用排期模型的未掌握约束先修深度，promote 模式含提升后的 soft 边。`timeCost` 使用节点完整估时（含用户估时覆写），按 15–90 归一化，拆分任务共用同一份节点判定。`relationLoad` 统计有效图中端点存在的全部展示边，以全课节点数计算平均度数，无边时为 0。
+- 原始分流先比较 required 阈值（含等号），再比较 0.45。`force_off` 最终为 none 且不进入图队列。`force_on` 优先占额，同组按 confusion 降序、nodeId 升序，超过硬预算的项降为 optional。其后依次给原始 required、optional 分配剩余额度，各组同样按分数和 ID 排序。
+- 全部节点低于 required 阈值且无 force_on 时，本轮不自动生成图。存在 required 或 force_on 时，optional 可使用剩余额度。获配 optional 保持 optional，未获配 required 降为 optional，`diagramQueue` 是本轮实际生成集合。force_off 仍覆盖所有自动分配。
+- 判定只覆盖主线任务的唯一节点。图与音频队列按 day 升序、同日任务数组顺序取每节点首次出现，不因 core/practice 重复。音频队列包含 modes 中有 listen 的节点。推荐列表至少保留 read，图额度不改变原始分数对应的学习方式。
+- 本入口填充尚未生成资产的 pending/none 状态，保留已有任务的 lectureStatus/audioStatus。判定结果沿用现有 Plan/PlanDesign schema。新增纯函数从既有 engine 根入口导出。
+
 ---
 
 ## 5. 内容生成 Agent

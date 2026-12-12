@@ -8,7 +8,7 @@
 
 ## 一、当前状态
 
-截至 **2026-12-11**，全量 69 个 feature 已交付 **24 项**（`feature_list.json` 中 24 项 `done`、0 项 `review`、45 项 `todo`；**T1–T3 全部清零，解析线 `PARSE-01..11` 全部收口，本轮 ENGINE-03/04/07/05 共 15 条 AC 独立验收全 PASS**）：
+截至 **2026-12-12**，全量 69 个 feature 已交付 **25 项**（`feature_list.json` 中 25 项 `done`、0 项 `review`、44 项 `todo`；**解析线已收口，自主开发第一轮 ENGINE-10 round 1 的 6 条 AC 独立验收全 PASS**）：
 
 | feature | day | 状态 | commit |
 |---|---|---|---|
@@ -36,11 +36,12 @@
 | ENGINE-04 | T4 | ✅ done（子代理 round 1 AC1–AC4 全 PASS；保底闭包与主线/冲刺/暂缓） | `df64e81` |
 | ENGINE-07 | T5 | ✅ done（子代理 round 1 AC1–AC4 全 PASS；四路权重融合与总学习耗时） | `8cc3c85` |
 | ENGINE-05 | T4 | ✅ done（子代理 round 1 AC1–AC3 全 PASS；500 组六项强制不变量零违例，I5 按裁决诊断） | `aba3f2b` |
+| ENGINE-10 | T5 | ✅ done（子代理 round 1 AC1–AC6 全 PASS；评分/推荐/图表预算/生成队列） | 本次会话验收归档 |
 
 - **验收与补救**：已完成 feature 的验收报告在 `qa_reports/`（索引见 [`qa_reports/INDEX.md`](../qa_reports/INDEX.md)）。`SCHEMA-01` 已于 2026-12-09 完成独立子代理 round 2 复验并全项 PASS（`qa_reports/SCHEMA-01-round2.md`）。`INFRA-01` / `INFRA-02` 已于 2026-12-10 补派独立子代理：round 1 均 BLOCKED（前者主仓 lint 被其他 agent 的仓内 worktree 阻断，已由 `eslint.config.js` 忽略 `**/.worktrees/**` 解除；后者 Docker daemon 不可达），round 2 两项全项 PASS 并归档（`qa_reports/INFRA-01-round2.md`、`INFRA-02-round2.md`）。TRACK-01 round 2 之后在 `52c71c8` 更换了两门样本，现行 manifest 为 4 PPTX / 4 PDF。D2 的 PARSE-01/04 按负责人特批归档（独立实测通过，但 PARSE-01 round 3 报告草稿证据不完整、PARSE-04 round 4 报告未落盘，历史轮次保留在索引）。`PARSE-09/11` round 1 独立验收检出带演讲者备注畸形页被 `note` 块掩盖的问题，修复后 round 2 均全项 PASS 并归档。
 - **本轮引擎验收归档**：`ENGINE-03/04/07/05` round 1 的 15 条 AC 全 PASS，报告见 `qa_reports/ENGINE-*-round1.md`。共同基线为 dev HEAD `bea14a3` 加 19 文件候选，SHA256 `c07b6d21e757f848f6ee2b7aec1bc24460a2d0200ace98463d28bef94b469dad`。验收后仅更新归档文档和完成状态，源码与测试保持验收内容。I5 的 2 对随机非豁免超限和固定 Ê57→50 反例按负责人诊断裁决保留，见本节后方 §十一与 ENGINE-05 报告。
 - **下一批候选**（按 `day`、`dependsOn` 与待决口径）：
-  - 引擎主线：`ENGINE-10`（T5，难懂度二次判定，已由 ENGINE-04/08 解阻，推进前需裁决 D4/D9 相关口径）→ `ENGINE-06`（排期与二次判定性能门禁，待 ENGINE-10）；`ENGINE-11`（敏感性分析）仍依赖 `TRACK-02`。
+  - 引擎主线：`ENGINE-10` 已完成，本次第二轮推进 `ENGINE-06`（排期与二次判定性能门禁）；`ENGINE-11`（敏感性分析）仍依赖 `TRACK-02`。
   - 评估主线：`TRACK-02`（T5，主金标课程，已由 `PARSE-11` 解阻，需人工双人标注与开放授权 6–8 章同源 PPTX/PDF）
   - 后端/Agent/前端/媒体并行项：`AGENT-01`（T6）、`AGENT-02`（T6，已由 `PARSE-05/10` 解阻）、`WEB-01`（T7）、`MEDIA-01/04`（T10）
 
@@ -389,6 +390,10 @@ docs/                     handoff.md / upstream-reuse.md / annotation-guide.md /
 | TRACK / QA / GATE / OPS | TRACK-02 补同课 6–8 章、120–180 页的 PPTX/PDF 与解析等价性。公开题分摊、学习题、≥50 题的映射评估分开计数。T7 验真实图谱和微测，T9 验完成/自检/重排；默认档完整 DoD、逐课 12 分钟门槛、ILP、人工评估和删除另有归属。替身可证明流程，实测时延、质量和人工结果须有各自证据。 |
 
 此次只调整已有 ID 的文档分工。PARSE-06 的阅读顺序列 T3，PARSE-11 的回归矩阵列 T4，ENGINE-06 的双基准列 T5。默认完整模式包含视觉转写/图注质量；压缩档可将模型增强延至 L1。最终 OPS 与 L1 完整门禁相连。原清单的 442 小时是原估算；S9、跨设备持久化、隐私及人工评估的补项尚未重估工时。TRACK-01 已归档的范围仍是样本和标注规范。
+
+### ENGINE-10 自主裁决（2026-12-12）
+
+负责人本次授权至少两轮开发、期间全部决策由开发 Agent 自行处理。本次范围依次为 ENGINE-10、ENGINE-06。ENGINE-10 所需的 D4/D9 局部口径已同步至 `examgraph.md` §4.11：显式反馈集合去重，完整节点估时归一化，无边关系负载为 0，force_off 优先，force_on 遵守硬预算并按分数/ID 竞争，optional 剩余额度与全低分不自动制图同时成立。图与音频队列按实际学习顺序去重，既有 Plan/PlanDesign 字段沿用。D4 的事件/视图持久化与 D9 的图形校验细节仍由对应 API/WEB/MEDIA 批次处理。
 
 ### 仍需负责人裁决
 

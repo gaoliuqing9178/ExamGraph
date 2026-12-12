@@ -70,3 +70,9 @@ export {
   withDefaultNumericTolerance,
 } from './grade.js';
 export type { GradeResult } from './grade.js';
+
+// ---- ENGINE-10 排期后二次判定与资产队列 ----
+export { confusionFactors, confusionScore, diagramNeed, recommendModes } from './confusion.js';
+export type { ConfusionInput } from './confusion.js';
+export { designPlan } from './design.js';
+export type { DesignInput } from './design.js';
