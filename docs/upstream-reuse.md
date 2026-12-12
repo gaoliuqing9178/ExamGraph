@@ -95,3 +95,10 @@ node -e '
 - **PARSE-03、PARSE-07（✅ 已独立实现并归档）**：在 `packages/docparse/src/pptx/{shapes,normalize}.ts` 与 `mismatch.ts` 中以纯 TS 2D 仿射矩阵独立实现了组合坐标、翻转/旋转、嵌套组、表格网格与 EMU 归一化，基于 PARSE-02 的 `SlideRef.path` 处理可见页，未引入 `pptxtojson` 运行时依赖也未抄录上游代码；子坐标缺失走局部 warning / partial 路径不中断整课。实测 4 门真实 PPTX 共 208 页 1478 文本单元 P/R = 1.0000、1709 个可绘块坐标全在 `[0,1]`。[页序实现](../packages/docparse/src/pptx/order.ts) · [形状实现](../packages/docparse/src/pptx/shapes.ts) · [上游组变换参考](https://github.com/pipipi-pikachu/pptxtojson/blob/d8d30e192bbebb550496a0e38db020407598bbfb/src/pptxtojson.js#L640-L731)
 - **PARSE-04、PARSE-06（✅ 已独立实现并归档）**：从 `cNvPr` 和真实表格行列生成 `spN` / `spN!rRcC`，按 §3.2 规则（桶内 x 升序 + 并查集视觉行合并）重排；原文与备注直接读 `a:t`，备注保留在 `DocPage.blocks` 中专用 `order=-1` 且省略 `bbox`（D1 + D2-1）。实测 208 页中 25/25 有效备注逐字匹配，183 无正文备注页无误报。[备注实现](../packages/docparse/src/pptx/notes.ts) · [阅读顺序实现](../packages/docparse/src/pptx/reading-order.ts) · [上游备注参考](https://github.com/pipipi-pikachu/pptxtojson/blob/d8d30e192bbebb550496a0e38db020407598bbfb/src/pptxtojson.js#L382-L460)
 - **PARSE-05、PARSE-11（待开发）**：原公式、图片关系与证据仍归 docparse。上游的 OMML 转 LaTeX 分支可作 PARSE-05 离线对照，保留 v2.0 的 `m:t` 线性原文、vision 读法和超时回退。PARSE-11 回归须继续守住 200 张真实可见幻灯片文本块 precision/recall 各 ≥98%、逐课计数偏差 <10%、备注 100% 与逐课失败页率 ≤10% 的门槛。[上游公式分支](https://github.com/pipipi-pikachu/pptxtojson/blob/d8d30e192bbebb550496a0e38db020407598bbfb/src/pptxtojson.js#L600-L637)
+
+## AGENT-01/02 依赖与导出（2026-12-12 负责人批准）
+
+- `@examgraph/agent` 直接依赖 `p-limit@3.1.0`、`zod@4.6.7`，均 MIT，沿用锁文件已有版本，保留发行包许可证与版权声明。p-limit 的既有传递依赖 `yocto-queue@0.1.0` 同为 MIT。
+- `@examgraph/api` 新增既有工作区 `@examgraph/docparse` 依赖，复用既有 pg-boss、pg、Drizzle。
+- agent 增量导出模型调用、路由、预算、Step 和编排契约。docparse 增量提供按页/块提取 PPTX 图片字节及 MIME 的 `pptxImages`，沿用既有 OOXML 遍历及 fflate。
+- 本批未复制上游源码。两 feature 的最终独立验收为 round 2，各 AC 全 PASS，见 QA 索引。

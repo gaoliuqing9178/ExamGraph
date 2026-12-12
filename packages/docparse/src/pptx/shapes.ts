@@ -297,6 +297,7 @@ interface SlideContext {
 }
 
 interface BlockDraft {
+  embed?: string;
   id: string;
   kind: Exclude<DocBlock['kind'], 'note'>;
   text: string;
@@ -504,6 +505,7 @@ function readPicture(
     {
       id: `sp${id}`,
       kind: 'image',
+      ...(embed === undefined ? {} : { embed }),
       text: '',
       bbox: toBBox(rectOf(xfrm), world, ctx.pageW, ctx.pageH),
     },
@@ -557,7 +559,7 @@ function readGraphicFrame(
       const rel = ctx.rels.get(embed);
       if (rel === undefined) warn(ctx, 'image_target_missing', `OLE 图片关系 ${embed} 不存在`, `sp${id}`);
     }
-    return [{ id: `sp${id}`, kind: 'image', text: '', bbox }];
+    return [{ id: `sp${id}`, kind: 'image', text: '', bbox, ...(embed === undefined ? {} : { embed }) }];
   }
 
   warn(ctx, 'graphic_unsupported', `未支持的 graphicFrame：${uri || '(无 uri)'}`, `sp${id}`);
@@ -731,6 +733,7 @@ export function readSlideShapes(
   page: number,
   pageW: number,
   pageH: number,
+  media?: Map<string, string>,
 ): SlideShapesResult {
   const relsResult = tryReadRelationships(pkg, slidePath);
   const ctx: SlideContext = {
@@ -783,6 +786,12 @@ export function readSlideShapes(
   const drafts = walkContainer(tree, IDENTITY, ctx, false, 'none');
   inferRoles(drafts);
   dedupeIds(drafts, ctx);
+  if (media) {
+    for (const { id, embed } of drafts) {
+      const rel = embed && ctx.rels.get(embed);
+      if (rel && rel.type.endsWith('/image')) media.set(id, resolvePartPath(ctx.slideDir, rel.target));
+    }
+  }
 
   const blocks: DocBlock[] = drafts.map((d, i) => ({
     id: d.id,

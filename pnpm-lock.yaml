@@ -71,6 +71,9 @@ importers:
       '@examgraph/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@examgraph/docparse':
+        specifier: workspace:*
+        version: link:../../packages/docparse
       '@examgraph/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -163,6 +166,12 @@ importers:
       '@examgraph/schema':
         specifier: workspace:*
         version: link:../schema
+      p-limit:
+        specifier: 3.1.0
+        version: 3.1.0
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       tsup:
         specifier: 9.0.0

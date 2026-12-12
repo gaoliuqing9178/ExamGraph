@@ -16,6 +16,7 @@
     "@aws-sdk/client-s3": "3.1186.0",
     "@examgraph/agent": "workspace:*",
     "@examgraph/db": "workspace:*",
+    "@examgraph/docparse": "workspace:*",
     "@examgraph/engine": "workspace:*",
     "@examgraph/schema": "workspace:*",
     "@fastify/rate-limit": "11.3.0",

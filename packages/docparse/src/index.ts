@@ -147,3 +147,4 @@ export type {
   ParseApiErrorCode,
   UnrecoverableParseReason,
 } from './errors.js';
+export { pptxImages } from './pptx/media.js';
