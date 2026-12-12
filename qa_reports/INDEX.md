@@ -57,6 +57,8 @@
 | AGENT-02 | 2 | 2026-12-12 / T6 | PASS | — | — | AC1–AC6 全过，四档路由、20 请求峰值 4、跨 job 120 万预算、迟到成功/错误记账、真实公式/图片两次写回；独立全量 706 条、32 schema 一致 |
 | AGENT-01 | 2 | 2026-12-12 / T6 | PASS | — | — | AC1–AC4 全过，真实并发重放与两种 kill 恢复、1s/2s 重试、必填 degrade 编译负例；原生 Node 实际消费四队列并持久化 usage/checkpoint/done |
 
+| CI-FIX-01（排期外修复） | 1 | 2026-12-12 | PASS | — | — | Node/pnpm兼容、Node24 Actions、安装顺序与回归守卫4项全过；独立全量709条、schema/bench/478页解析门禁通过，远端待推送验证 |
+
 ## 说明
 
 - DB-01 是第一个走完「子代理独立验收」流程的 feature（`AGENTS.md` §3.5）。

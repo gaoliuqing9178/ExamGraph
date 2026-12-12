@@ -9,12 +9,13 @@ jobs:
   lint-and-typecheck:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: '22.12.0'
-          cache: 'pnpm'
+          node-version: '22.20.0'
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          cache: true
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
@@ -26,12 +27,13 @@ jobs:
   test-and-bench:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: '22.12.0'
-          cache: 'pnpm'
+          node-version: '22.20.0'
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          cache: true
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - name: Enforce schedule and judgment performance thresholds
@@ -40,12 +42,13 @@ jobs:
   test-parsers:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: '22.12.0'
-          cache: 'pnpm'
+          node-version: '22.20.0'
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          cache: true
       - run: pnpm install --frozen-lockfile
       - name: Start isolated LibreOffice container
         run: |
