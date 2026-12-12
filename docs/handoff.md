@@ -87,7 +87,7 @@ pnpm schema:export && pnpm schema:check
 | `pnpm verify:s3` | 本地 SILO S3 SDK 读写验证（需容器） |
 | `pnpm parse03:truth` | 重新生成 `data/fixtures/pptx/parse03-truth.json` 独立 OOXML 枚举真值 |
 | `pnpm track01:kappa` | 复算双人标注 Cohen's κ（`< 0.70` 时退出码非 0） |
-| `pnpm bench:engine` | 引擎性能基准（引擎未实现时如实跳过） |
+| `pnpm bench:engine` | 27 工况 × 100 次真实排期/二次判定性能基准，120 节点 p95 达到 100/200 ms 阻断；`--check <report>` 检验报告，`--no-write` 保留归档产物 |
 | `pnpm db:generate` | 由 `packages/db/src/schema.ts` 生成增量迁移 SQL |
 | `pnpm db:migrate` | 应用迁移并滚动补齐 `learning_events` 月份分区（需 Postgres） |
 | `pnpm db:partitions [YYYY-MM]` | 例行补分区，或回填指定月（含迁出 DEFAULT 中的既有事件） |

@@ -1,0 +1,628 @@
+{
+  "version": 1,
+  "seed": 20261212,
+  "iterations": 100,
+  "cases": [
+    {
+      "size": 30,
+      "budgetRatio": 0.25,
+      "density": "sparse",
+      "seed": 20261212,
+      "edgeCount": 7,
+      "taskCount": 11,
+      "judgmentCount": 11,
+      "inputDigest": "3f222d518db42ce6bb4f5cde54df30178560c7bab7e7e4cbbfb4eff811a1c03c",
+      "resultDigest": "63b0218dd23234d8423da1d0a6c98258876b1487a113251185ba2b74a4d3bb34",
+      "schedule": {
+        "count": 100,
+        "p50": 0.7355000000000018,
+        "p95": 1.3106000000000222,
+        "p99": 1.6800000000000068
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.0473999999999819,
+        "p95": 0.07220000000000937,
+        "p99": 0.08389999999997144
+      }
+    },
+    {
+      "size": 30,
+      "budgetRatio": 0.25,
+      "density": "medium",
+      "seed": 20261212,
+      "edgeCount": 63,
+      "taskCount": 10,
+      "judgmentCount": 8,
+      "inputDigest": "975f19b228fc5a9a097770320398a446ecfe659bafe983e39dcf2128f918ea78",
+      "resultDigest": "3329997ab43f23c2939d023ed0579d282ee323929d5c9ea737410873e1488b2b",
+      "schedule": {
+        "count": 100,
+        "p50": 0.9141999999999939,
+        "p95": 1.2327999999999975,
+        "p99": 1.577199999999948
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.0858000000000061,
+        "p95": 0.10940000000005057,
+        "p99": 0.1413000000000011
+      }
+    },
+    {
+      "size": 30,
+      "budgetRatio": 0.25,
+      "density": "dense",
+      "seed": 20261212,
+      "edgeCount": 193,
+      "taskCount": 11,
+      "judgmentCount": 7,
+      "inputDigest": "2e144b73572d2e83cacd0cd86a7a9e9d7efb34c6c9a127d236fb0589d8434990",
+      "resultDigest": "9492facc671ddf9bfcb93e46c94d413dd954c86c55ef4f293e783648391308bf",
+      "schedule": {
+        "count": 100,
+        "p50": 1.4100000000000819,
+        "p95": 1.7223999999999933,
+        "p99": 2.021000000000072
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.16550000000006548,
+        "p95": 0.20839999999998327,
+        "p99": 0.36969999999996617
+      }
+    },
+    {
+      "size": 30,
+      "budgetRatio": 0.5,
+      "density": "sparse",
+      "seed": 20261212,
+      "edgeCount": 7,
+      "taskCount": 22,
+      "judgmentCount": 18,
+      "inputDigest": "61caf3049e57073bbd5314068e0fb8ae5f0fd03866f4ec2b61f74a017bfcbbd2",
+      "resultDigest": "fac3f7898c111ccafd6ef92385c6ac8798bdd96dada5b5a8671419d37449af08",
+      "schedule": {
+        "count": 100,
+        "p50": 0.6716000000000122,
+        "p95": 1.0377000000000862,
+        "p99": 1.2542999999999438
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.03730000000007294,
+        "p95": 0.06120000000009895,
+        "p99": 0.10040000000003602
+      }
+    },
+    {
+      "size": 30,
+      "budgetRatio": 0.5,
+      "density": "medium",
+      "seed": 20261212,
+      "edgeCount": 63,
+      "taskCount": 21,
+      "judgmentCount": 16,
+      "inputDigest": "f5ffc42c5a9a63961d99e34b7e747521ee2364effd62786ae106c2bc373f69bd",
+      "resultDigest": "299db4dd560c4f6dd4b52edb6b516ca498206551dd8ee4cda44efc8675ee75e0",
+      "schedule": {
+        "count": 100,
+        "p50": 0.878099999999904,
+        "p95": 1.109299999999962,
+        "p99": 1.147199999999998
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.08209999999996853,
+        "p95": 0.08849999999995362,
+        "p99": 0.11019999999996344
+      }
+    },
+    {
+      "size": 30,
+      "budgetRatio": 0.5,
+      "density": "dense",
+      "seed": 20261212,
+      "edgeCount": 193,
+      "taskCount": 22,
+      "judgmentCount": 15,
+      "inputDigest": "60ea742082f949114a648d715c4f7597c57772273c7832fe0af57ed64423b7ba",
+      "resultDigest": "fcbacf3aed8c066a8807e637281bbccd9e73bba8824830e097f4dc5ccf7a6f5a",
+      "schedule": {
+        "count": 100,
+        "p50": 1.087400000000116,
+        "p95": 1.6585000000000036,
+        "p99": 1.9331000000000813
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.16030000000000655,
+        "p95": 0.2097999999999729,
+        "p99": 0.3311999999999671
+      }
+    },
+    {
+      "size": 30,
+      "budgetRatio": 0.75,
+      "density": "sparse",
+      "seed": 20261212,
+      "edgeCount": 7,
+      "taskCount": 33,
+      "judgmentCount": 24,
+      "inputDigest": "99c521e1fc10af235a449319e02279e06c2b175c959880c1f10c549976563efd",
+      "resultDigest": "baae3bd15d7b6723971dc42525be2a399485613f713c75c5edf1df7442d86409",
+      "schedule": {
+        "count": 100,
+        "p50": 0.7185000000001764,
+        "p95": 0.9544000000000779,
+        "p99": 1.2105000000001382
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.03290000000015425,
+        "p95": 0.0385999999998603,
+        "p99": 0.05639999999993961
+      }
+    },
+    {
+      "size": 30,
+      "budgetRatio": 0.75,
+      "density": "medium",
+      "seed": 20261212,
+      "edgeCount": 63,
+      "taskCount": 32,
+      "judgmentCount": 23,
+      "inputDigest": "d766339cff58bb6d50028640fd8041ecc85933362f3cda1b4e8feb8d71025e4b",
+      "resultDigest": "03820302a9ac0e9207382119b1e82efb212d88cea59432ed1ba8938287bbb204",
+      "schedule": {
+        "count": 100,
+        "p50": 0.7606000000000677,
+        "p95": 0.9952999999998156,
+        "p99": 1.037499999999909
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.07619999999997162,
+        "p95": 0.08619999999996253,
+        "p99": 0.09699999999997999
+      }
+    },
+    {
+      "size": 30,
+      "budgetRatio": 0.75,
+      "density": "dense",
+      "seed": 20261212,
+      "edgeCount": 193,
+      "taskCount": 34,
+      "judgmentCount": 23,
+      "inputDigest": "2b9506d5641ebad9747ed91e39e954434b0436a359e0303047e641dccefb7e0b",
+      "resultDigest": "9e16141f28511078fd59ce2c86432b741449e48af7a4fe10c6d6c9d6b60830a8",
+      "schedule": {
+        "count": 100,
+        "p50": 1.1041000000000167,
+        "p95": 1.3519999999998618,
+        "p99": 1.5541999999998097
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.1508000000001175,
+        "p95": 0.1673000000000684,
+        "p99": 0.45039999999994507
+      }
+    },
+    {
+      "size": 60,
+      "budgetRatio": 0.25,
+      "density": "sparse",
+      "seed": 20261212,
+      "edgeCount": 35,
+      "taskCount": 22,
+      "judgmentCount": 22,
+      "inputDigest": "91779a68699119546b612f32c778abd3485107980edbf9928639e11ff81f613e",
+      "resultDigest": "689b222b1c8c8a902f58dbc4e05af786b461453a3708b8ddd5d53b3df6b91c4d",
+      "schedule": {
+        "count": 100,
+        "p50": 2.1591000000000804,
+        "p95": 2.5241000000000895,
+        "p99": 2.8045999999999367
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.11210000000005493,
+        "p95": 0.12799999999992906,
+        "p99": 0.1449999999999818
+      }
+    },
+    {
+      "size": 60,
+      "budgetRatio": 0.25,
+      "density": "medium",
+      "seed": 20261212,
+      "edgeCount": 237,
+      "taskCount": 23,
+      "judgmentCount": 16,
+      "inputDigest": "473dd05ba6907a1b18746f3bb41a285dca3c87331c6362221ad1ee2c7352947f",
+      "resultDigest": "dd84d2aefa11740378330ff454aa4578158a75861c61a75e6c986ee724df5bbc",
+      "schedule": {
+        "count": 100,
+        "p50": 3.5588000000002467,
+        "p95": 3.869999999999891,
+        "p99": 4.1715999999998985
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.25040000000012697,
+        "p95": 0.26749999999992724,
+        "p99": 0.4759000000001379
+      }
+    },
+    {
+      "size": 60,
+      "budgetRatio": 0.25,
+      "density": "dense",
+      "seed": 20261212,
+      "edgeCount": 789,
+      "taskCount": 22,
+      "judgmentCount": 15,
+      "inputDigest": "282389b58a4218b2a107f45a91020eabc4b588f92a67165dd2c766d440736260",
+      "resultDigest": "d29bc655010f5f033303e644b5b03259f558c8ecc9e230c390b1db92ba3bd47b",
+      "schedule": {
+        "count": 100,
+        "p50": 7.186999999999898,
+        "p95": 8.115700000000288,
+        "p99": 8.287600000000111
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.6251999999999498,
+        "p95": 0.7418999999999869,
+        "p99": 0.9525000000003274
+      }
+    },
+    {
+      "size": 60,
+      "budgetRatio": 0.5,
+      "density": "sparse",
+      "seed": 20261212,
+      "edgeCount": 35,
+      "taskCount": 42,
+      "judgmentCount": 37,
+      "inputDigest": "00144e1710c1bc4dc40344ad2caa32ba829eea1b8b453d936a80d4cfa34d3319",
+      "resultDigest": "f6f5cbe5cc54b00023b3938e158eb0034c04d137e50baf5d531e77c3dcd2c0c9",
+      "schedule": {
+        "count": 100,
+        "p50": 2.0354999999999563,
+        "p95": 2.6226000000001477,
+        "p99": 2.8205000000002656
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.11679999999978463,
+        "p95": 0.1323000000002139,
+        "p99": 0.27700000000004366
+      }
+    },
+    {
+      "size": 60,
+      "budgetRatio": 0.5,
+      "density": "medium",
+      "seed": 20261212,
+      "edgeCount": 237,
+      "taskCount": 45,
+      "judgmentCount": 33,
+      "inputDigest": "0d0572ba4e8f05d372a65edc458a874c992c4411715e5b497a860c434e0e09c1",
+      "resultDigest": "49b09bcf14c1effdc56f013bb2ec96e1e3bfc8ff307a97479d73afa9162c8a41",
+      "schedule": {
+        "count": 100,
+        "p50": 3.137199999999666,
+        "p95": 3.6567999999997483,
+        "p99": 3.944500000000062
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.26099999999996726,
+        "p95": 0.371599999999944,
+        "p99": 0.5227999999997337
+      }
+    },
+    {
+      "size": 60,
+      "budgetRatio": 0.5,
+      "density": "dense",
+      "seed": 20261212,
+      "edgeCount": 789,
+      "taskCount": 44,
+      "judgmentCount": 29,
+      "inputDigest": "f30f63adca16d225f445c4c0cb1c19221623b8d7ca0d902d46446ef5b0ccc14d",
+      "resultDigest": "6d9b870e1191abaa45145ce7c02cc23a59f8f8735bdad965f44e6e533624d640",
+      "schedule": {
+        "count": 100,
+        "p50": 6.4494000000004235,
+        "p95": 7.106300000000374,
+        "p99": 7.725199999999859
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.6368000000002212,
+        "p95": 0.6797000000005937,
+        "p99": 0.9807000000000698
+      }
+    },
+    {
+      "size": 60,
+      "budgetRatio": 0.75,
+      "density": "sparse",
+      "seed": 20261212,
+      "edgeCount": 35,
+      "taskCount": 66,
+      "judgmentCount": 49,
+      "inputDigest": "3242243ae7c4a737c07ee6492446b45d6ddd2c6041d0bb3c63c21f69f9888cfc",
+      "resultDigest": "c6f66532afd7475713cce69e4d6100ff4f355b784a72d671dc55586458d441e6",
+      "schedule": {
+        "count": 100,
+        "p50": 2.340900000000147,
+        "p95": 2.944499999999607,
+        "p99": 3.233299999999872
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.13619999999991705,
+        "p95": 0.1595999999999549,
+        "p99": 0.3341000000000349
+      }
+    },
+    {
+      "size": 60,
+      "budgetRatio": 0.75,
+      "density": "medium",
+      "seed": 20261212,
+      "edgeCount": 237,
+      "taskCount": 65,
+      "judgmentCount": 48,
+      "inputDigest": "04c15d20ff88025461f471cd20d6c094f4ed3aff099ba33c8b652efddb2465a6",
+      "resultDigest": "bb44ed61ce318bc43cf01efe6f6f9871f1e5afa3b62b365f30993468f3d5bb7e",
+      "schedule": {
+        "count": 100,
+        "p50": 3.0788000000002285,
+        "p95": 3.6850000000004,
+        "p99": 4.005699999999706
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.29290000000037253,
+        "p95": 0.34209999999984575,
+        "p99": 0.7058000000006359
+      }
+    },
+    {
+      "size": 60,
+      "budgetRatio": 0.75,
+      "density": "dense",
+      "seed": 20261212,
+      "edgeCount": 789,
+      "taskCount": 66,
+      "judgmentCount": 46,
+      "inputDigest": "a1a6901598f5f08abd87358a8b2ff9ea4bdfa23dc0afd8e717bb85846573608b",
+      "resultDigest": "d1f511c3fa921a94399cfa8167823663e39c96d4573f62dbca0de85034c63b48",
+      "schedule": {
+        "count": 100,
+        "p50": 6.280700000000252,
+        "p95": 7.337899999999536,
+        "p99": 7.676400000000285
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.6716000000005806,
+        "p95": 0.8065999999998894,
+        "p99": 1.3332000000000335
+      }
+    },
+    {
+      "size": 120,
+      "budgetRatio": 0.25,
+      "density": "sparse",
+      "seed": 20261212,
+      "edgeCount": 199,
+      "taskCount": 43,
+      "judgmentCount": 39,
+      "inputDigest": "9480b72d8d7e92cad824d36106d07e2fe69754a9ec25515fb71ee3eb26d90d0a",
+      "resultDigest": "85bb9032ba922e8560687f0364ebd5ecc12c1afc1250d60a11386cf8bd7c682e",
+      "schedule": {
+        "count": 100,
+        "p50": 10.27009999999973,
+        "p95": 11.06919999999991,
+        "p99": 11.372600000000602
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.4807999999993626,
+        "p95": 0.5428000000001703,
+        "p99": 0.8374000000003434
+      }
+    },
+    {
+      "size": 120,
+      "budgetRatio": 0.25,
+      "density": "medium",
+      "seed": 20261212,
+      "edgeCount": 994,
+      "taskCount": 44,
+      "judgmentCount": 33,
+      "inputDigest": "a71fad027af230edbd6e0ce0f22ab203b954561a244c188c6bcafbece66e5f9a",
+      "resultDigest": "ad0ca1ed0a6443e3ba7aadb31a0d4e9337a972cd8210278a7983f6a95c309cd1",
+      "schedule": {
+        "count": 100,
+        "p50": 21.43419999999969,
+        "p95": 22.77089999999953,
+        "p99": 26.629100000000108
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 1.0447999999996682,
+        "p95": 1.1220999999986816,
+        "p99": 1.2047999999995227
+      }
+    },
+    {
+      "size": 120,
+      "budgetRatio": 0.25,
+      "density": "dense",
+      "seed": 20261212,
+      "edgeCount": 3103,
+      "taskCount": 44,
+      "judgmentCount": 30,
+      "inputDigest": "6c45fa70f3c10b63de26a18f63145614f22bc1e60ab53a40feb88cd7419255a6",
+      "resultDigest": "ee79f345ac8b14903fa66f88d8ca8ef8f7bf41e114065c1b0eb0f293d059f56d",
+      "schedule": {
+        "count": 100,
+        "p50": 45.012800000000425,
+        "p95": 52.13920000000144,
+        "p99": 56.782100000000355
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 2.753099999999904,
+        "p95": 3.78440000000046,
+        "p99": 4.408500000001368
+      }
+    },
+    {
+      "size": 120,
+      "budgetRatio": 0.5,
+      "density": "sparse",
+      "seed": 20261212,
+      "edgeCount": 199,
+      "taskCount": 86,
+      "judgmentCount": 70,
+      "inputDigest": "98ddd083b1e615222a622246348086301b44a283b1cc23718ed19b2747f9535d",
+      "resultDigest": "161d1d291bc9557154bb2ed4fa7810501639431e7ef64e2e9ed2b579ce6450c8",
+      "schedule": {
+        "count": 100,
+        "p50": 12.996500000001106,
+        "p95": 17.502599999999802,
+        "p99": 19.22530000000006
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.554599999999482,
+        "p95": 0.9332999999987805,
+        "p99": 1.273800000002666
+      }
+    },
+    {
+      "size": 120,
+      "budgetRatio": 0.5,
+      "density": "medium",
+      "seed": 20261212,
+      "edgeCount": 994,
+      "taskCount": 87,
+      "judgmentCount": 62,
+      "inputDigest": "8cd7c71dbdaae15bda57cf0ccc6301a8f5f544b68969a8b627a81c07bb4ed135",
+      "resultDigest": "44a90fe5c57c4fe695b05dfb86795891ef8464eeffcdec409b6dddaa0c5dd315",
+      "schedule": {
+        "count": 100,
+        "p50": 21.022100000001956,
+        "p95": 22.91740000000209,
+        "p99": 24.922599999998056
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 1.086699999999837,
+        "p95": 1.739399999998568,
+        "p99": 1.9502000000029511
+      }
+    },
+    {
+      "size": 120,
+      "budgetRatio": 0.5,
+      "density": "dense",
+      "seed": 20261212,
+      "edgeCount": 3103,
+      "taskCount": 86,
+      "judgmentCount": 60,
+      "inputDigest": "b694223ce3de79919e223afe64c82dc672f40857785724c5a8bc3ce7a8f8d7d3",
+      "resultDigest": "fcddf23370196e7c98c2fe40473c9aaebca501931481e92c48d92cb2a3ea5286",
+      "schedule": {
+        "count": 100,
+        "p50": 34.93669999999838,
+        "p95": 66.66149999999834,
+        "p99": 77.3744000000006
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 2.8081999999994878,
+        "p95": 5.120299999998679,
+        "p99": 5.8836000000010245
+      }
+    },
+    {
+      "size": 120,
+      "budgetRatio": 0.75,
+      "density": "sparse",
+      "seed": 20261212,
+      "edgeCount": 199,
+      "taskCount": 129,
+      "judgmentCount": 97,
+      "inputDigest": "00701ec2163be9d1fdb57ef9233bb2af28776b3620aaed4b7e2001cbb7bb3b7c",
+      "resultDigest": "2dce8bda2e4b0d50b7faf563358496c834a2a2d88207c55cdfc9e9d9fec5d17b",
+      "schedule": {
+        "count": 100,
+        "p50": 8.907999999999447,
+        "p95": 9.933399999998073,
+        "p99": 10.664699999997538
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 0.5334999999977299,
+        "p95": 0.6552999999985332,
+        "p99": 1.0211999999992258
+      }
+    },
+    {
+      "size": 120,
+      "budgetRatio": 0.75,
+      "density": "medium",
+      "seed": 20261212,
+      "edgeCount": 994,
+      "taskCount": 132,
+      "judgmentCount": 93,
+      "inputDigest": "46c4603c2996a418254a95686034faa33acff9aa6c2a4fd750c509c3be846c2b",
+      "resultDigest": "d7eb23961455aab751fc2e1e31ecee9af5364fa2ebbf72cbf1314cc0bbd23616",
+      "schedule": {
+        "count": 100,
+        "p50": 19.49279999999999,
+        "p95": 20.40309999999954,
+        "p99": 21.391499999997905
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 1.0779999999977008,
+        "p95": 1.4589000000014494,
+        "p99": 1.7075000000004366
+      }
+    },
+    {
+      "size": 120,
+      "budgetRatio": 0.75,
+      "density": "dense",
+      "seed": 20261212,
+      "edgeCount": 3103,
+      "taskCount": 131,
+      "judgmentCount": 91,
+      "inputDigest": "a1a09d519d17b358d51288dbd1a470bcca14312878afdd962cfc1df89c0b032d",
+      "resultDigest": "63be4e67b15e7ef9bfb103f0de8adb1a9dc953f2daa273a0217c976c224a34af",
+      "schedule": {
+        "count": 100,
+        "p50": 30.930899999999383,
+        "p95": 35.510400000002846,
+        "p99": 35.87120000000141
+      },
+      "judgment": {
+        "count": 100,
+        "p50": 2.8310999999994237,
+        "p95": 3.9517999999989115,
+        "p99": 4.380600000000413
+      }
+    }
+  ]
+}

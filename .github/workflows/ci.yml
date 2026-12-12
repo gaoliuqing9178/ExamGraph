@@ -34,7 +34,8 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
-      - run: pnpm bench:engine
+      - name: Enforce schedule and judgment performance thresholds
+        run: pnpm bench:engine
 
   test-parsers:
     runs-on: ubuntu-latest

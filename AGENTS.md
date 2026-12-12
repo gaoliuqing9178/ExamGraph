@@ -113,9 +113,9 @@ pnpm schema:export && pnpm schema:check
 
 已裁决设计决策见 [`docs/handoff.md` §五](docs/handoff.md#五已裁决的设计决策不要重新讨论)；尚未裁决的跨项冲突（**D4–D11**）见 [`docs/handoff.md` §十一](docs/handoff.md#仍需负责人裁决)。
 
-## 7. 当前进度速览（2026-12-11）
+## 7. 当前进度速览（2026-12-12）
 
-- **已完成**：**24 / 69**（`feature_list.json` 中 24 项 `done`：`SCHEMA-01`、`DB-01`、`TRACK-01`、`INFRA-01/02`、`PARSE-01..11`（解析线全部收口）、`ENGINE-01/02/03/04/05/07/08/09`；45 项 `todo`）。本轮 ENGINE-03/04/07/05 round 1 共 15 条 AC 独立验收全 PASS。
-- **设计同步**：`docs/upstream-reuse.md` 的 10 项开源选型边界与 D1/D2/PARSE-05/06/07/10 裁决已同步至 `examgraph.md` 与 `feature_list.json`；ENGINE-02 和本轮 D8 装箱、锁定、缺数据估时及 I5 诊断裁决见 `docs/handoff.md` §十一。
-- **下一步候选**：引擎主线 `ENGINE-10`（已由 `ENGINE-04/08` 解阻，推进前需裁决 D4/D9 相关口径）→ `ENGINE-06` 性能门禁；`ENGINE-11` 仍依赖 `TRACK-02`。并行候选为 `AGENT-01/02`、`WEB-01`、`MEDIA-01/04`、`TRACK-02`。
-- **实时详情**：逐项状态、commit、637 条测试分布（引擎 184 条）、目录结构与遗留清单统一查 [`docs/handoff.md`](docs/handoff.md)、[`feature_list.json`](feature_list.json) 与 [`qa_reports/INDEX.md`](qa_reports/INDEX.md)。
+- **已完成**：**26 / 69**。自主开发两轮均完成独立验收：`ENGINE-10` 的 6 条 AC 与 `ENGINE-06` 的 4 条 AC 全 PASS。ENGINE-10 已提交 `1ff504d`，ENGINE-06 已完成验收归档。
+- **设计同步**：本次负责人授权自主决定范围和必要裁决。ENGINE-10 所需 D4/D9 局部口径见 `examgraph.md` §4.11 与 `docs/handoff.md` §十一，ENGINE-06 基准定义见规格 §10.1。既有 I5 继续按诊断裁决保留。
+- **下一步候选**：`ENGINE-11` 仍依赖 `TRACK-02`。其他候选为 `AGENT-01/02`、`WEB-01`、`MEDIA-01/04`、`TRACK-02`。
+- **实时详情**：开发方及独立验收方的 `pnpm verify` 均有 661 条测试通过（引擎 198 条、eval 11 条，含 DB 6 条集成），逐项状态、验收结论和遗留统一查 [`docs/handoff.md`](docs/handoff.md)、[`feature_list.json`](feature_list.json) 与 [`qa_reports/INDEX.md`](qa_reports/INDEX.md)。
