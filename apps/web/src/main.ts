@@ -1,13 +1,23 @@
 import { createPinia } from 'pinia';
 import { createApp } from 'vue';
-import { createRouter, createWebHistory } from 'vue-router';
 
 import App from './App.vue';
-import HomeView from './views/HomeView.vue';
+import { createApiClient, setApiClient } from './api/client.js';
+import { createAppRouter } from './router/index.js';
+import { useUiStore } from './stores/ui.js';
 
-const router = createRouter({
-  history: createWebHistory(),
-  routes: [{ path: '/', name: 'home', component: HomeView }],
-});
+const app = createApp(App);
+const pinia = createPinia();
 
-createApp(App).use(createPinia()).use(router).mount('#app');
+app.use(pinia);
+app.use(createAppRouter());
+
+setApiClient(
+  createApiClient({
+    onError: (error) => {
+      useUiStore(pinia).pushToast(error.message, 'error');
+    },
+  }),
+);
+
+app.mount('#app');

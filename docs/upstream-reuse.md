@@ -26,6 +26,12 @@
 
 `@examgraph/engine` 的开发依赖固定 `fast-check@4.11.0`，包声明 MIT，Node 要求 `>=12.17.0`。锁文件固定其唯一传递依赖 `pure-rand@8.4.2`，同为 MIT。实际通过 `pnpm view fast-check version license dependencies engines --json`、`pnpm view pure-rand@8.4.2 license version engines --json` 核对发布元数据。安装包的 LICENSE 与版权声明随依赖保留，分发依赖时保留通知。运行时代码仅使用既有可移植 API。
 
+## WEB-01 依赖（2026-12-13 负责人批准）
+
+- **naive-ui@2.45.3**（MIT，`node>=20`，peer `vue^3`）：`apps/web` 运行时依赖，用于 §6.1 的主题与全局布局。仅消费发布包与公开组件 API，未复制上游源码。
+- **@playwright/test@1.66.0**（Apache-2.0，`node>=20`）：`apps/web` 开发依赖，仅用于 WEB-01 的浏览器证据（11 路由、断网 5 秒 SSE 重连、mock 500 toast）。本机下载 Playwright Chromium 1259 headless shell 到用户缓存目录，不入库、不进生产构建。
+- 两项均在规格锁定的技术栈内；版本固定由 `pnpm-lock.yaml` 保证，升级须重新核对 Node 下限与 Vue peer 范围。
+
 ## 许可与发布
 
 采用发布包时核对实际安装版本、传递依赖及其许可。移植具体源码或提示词时固定源文件与提交，保留适用的版权、许可证、NOTICE 和改动说明。只借鉴公开行为的项目在记录中标为“参考”。OCR 的代码、模型权重和商业服务分别核对；课件本身的再分发权仍按 §8.1 判断。

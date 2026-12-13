@@ -1,0 +1,68 @@
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import type { AudioAsset, CourseGraph, DiagramSpec, Lecture, Plan } from '@examgraph/schema';
+
+import { useAudioStore } from './audio.js';
+import { useCourseStore } from './course.js';
+import { useDiagramStore } from './diagram.js';
+import { useLectureStore } from './lecture.js';
+import { usePlanStore } from './plan.js';
+import { useUiStore } from './ui.js';
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+});
+
+describe('六个 store 分层', () => {
+  it('ui：toast 可推入与 dismiss，错误态可查询', () => {
+    const ui = useUiStore();
+    ui.pushToast('请求失败（500）', 'error');
+    expect(ui.toasts).toHaveLength(1);
+    expect(ui.hasError).toBe(true);
+    ui.dismissToast(ui.toasts[0]!.id);
+    expect(ui.toasts).toHaveLength(0);
+    expect(ui.hasError).toBe(false);
+  });
+
+  it('course：保存课程 id 与图谱', () => {
+    const course = useCourseStore();
+    course.setCourseId('c_1');
+    course.setGraph({ nodes: [], edges: [] } as unknown as CourseGraph);
+    expect(course.courseId).toBe('c_1');
+    expect(course.graph).not.toBeNull();
+  });
+
+  it('plan：写入计划时同步 feasible', () => {
+    const plan = usePlanStore();
+    plan.setPlan({ expected: { feasible: true } } as unknown as Plan);
+    expect(plan.feasible).toBe(true);
+    plan.setPlan(null);
+    expect(plan.feasible).toBe(false);
+  });
+
+  it('lecture：按节点存取讲义', () => {
+    const lecture = useLectureStore();
+    const value = { nodeId: 'n_1' } as unknown as Lecture;
+    lecture.setLecture('n_1', value);
+    expect(lecture.getLecture('n_1')).toEqual(value);
+    expect(lecture.getLecture('n_2')).toBeNull();
+  });
+
+  it('audio：写入资产后就绪状态为 ready', () => {
+    const audio = useAudioStore();
+    audio.setReadiness('n_1', 'loading');
+    expect(audio.readiness.n_1).toBe('loading');
+    audio.setAsset('n_1', { url: 'audio/n_1.mp3' } as unknown as AudioAsset);
+    expect(audio.readiness.n_1).toBe('ready');
+    expect(audio.getAsset('n_1')).not.toBeNull();
+  });
+
+  it('diagram：按节点保存图表并递增变体序号', () => {
+    const diagram = useDiagramStore();
+    diagram.setSpec('n_1', { nodeId: 'n_1' } as unknown as DiagramSpec);
+    expect(diagram.getSpec('n_1')).not.toBeNull();
+    expect(diagram.nextVariant('n_1')).toBe(1);
+    expect(diagram.nextVariant('n_1')).toBe(2);
+  });
+});

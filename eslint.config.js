@@ -56,6 +56,12 @@ export default tseslint.config(
     rules: { 'no-console': 'off' },
   },
 
+  // e2e mock 服务（Node 运行时脚本）
+  {
+    files: ['apps/web/e2e/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+
   // Vue 单文件组件
   {
     files: ['**/*.vue'],

@@ -12,6 +12,12 @@ export default defineConfig({
       '@examgraph/schema': `${repoRoot}packages/schema/src/index.ts`,
     },
   },
+  server: {
+    proxy: {
+      '/api': 'http://127.0.0.1:5174',
+      '/health': 'http://127.0.0.1:5174',
+    },
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,
