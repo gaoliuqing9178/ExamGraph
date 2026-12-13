@@ -59,6 +59,8 @@
 
 | CI-FIX-01（排期外修复） | 1 | 2026-12-12 | PASS | — | — | Node/pnpm兼容、Node24 Actions、安装顺序与回归守卫4项全过；独立全量709条、schema/bench/478页解析门禁通过，远端待推送验证 |
 | CI-FIX-01（排期外修复） | 2 | 2026-12-12 | PASS | — | — | [独立报告](CI-FIX-01-round2.md)：四项AC通过；隔离全部9个dist、两类变异、独立全量710条、32份schema、27组性能和478页解析通过；修复44fa967的[远端运行48972349179](https://github.com/gaoliuqing9178/ExamGraph/actions/runs/48972349179)三个job均success，远端697通过/13按既有环境门控跳过 |
+| MEDIA-04 | 1 | 2026-12-13 / T10 | PASS | — | — | [独立报告](MEDIA-04-round1.md)：AC1–AC4 全过；五 kind 黑盒复验、锚定 8/10=0.8、例外词分母 4、violations 可回填；同基线 `pnpm verify` 746 条通过（13 跳过），2 条非阻塞口径疑问留待负责人 |
+| WEB-01 | 1 | 2026-12-13 / T7 | PASS | — | — | [独立报告](WEB-01-round1.md)：AC1–AC3 全过；11 路由 0 控制台错误、断网 5 秒 `Last-Event-ID` 重连补发、mock 500 统一 toast 无未捕获异常；同基线全量检查通过 |
 
 ## 说明
 

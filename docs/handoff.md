@@ -1,6 +1,6 @@
 # ExamGraph 开发交接文档（Handoff）
 
-> 最后更新：2026-12-12 / ENGINE-10 与 ENGINE-06 两轮自主开发均完成独立验收；开源复用选型与实测见[upstream-reuse.md](upstream-reuse.md)，已裁决设计决策见[第五节](#五已裁决的设计决策不要重新讨论)，跨项口径与待裁决冲突（D4–D11）见[第十一节](#十一规格与清单的冲突)
+> 最后更新：2026-12-13 / MEDIA-04 与 WEB-01 同批完成独立验收并归档；开源复用选型与实测见[upstream-reuse.md](upstream-reuse.md)，已裁决设计决策见[第五节](#五已裁决的设计决策不要重新讨论)，跨项口径与待裁决冲突（D4–D11）见[第十一节](#十一规格与清单的冲突)
 > 面向：接手继续开发的 Agent 或工程师
 >
 > **先读 [`../AGENTS.md`](../AGENTS.md)** —— 那是文档地图与不可违背的工作契约。
@@ -10,7 +10,7 @@
 
 > 下表是交付快照。新会话先用 `pnpm workflow:context` 从清单重算候选，只核对本节近期限制与相关 QA 行；[工作流用法](workflow-optimization.md)。
 
-截至 **2026-12-12**，全量 69 个 feature 已交付 **28 项**（`feature_list.json` 中 28 项 `done`、0 项 `review`、41 项 `todo`；**解析线已收口，自主开发两轮 ENGINE-10 与 ENGINE-06 的 10 条 AC 均独立验收全 PASS**）：
+截至 **2026-12-13**，全量 69 个 feature 已交付 **30 项**（`feature_list.json` 中 30 项 `done`、0 项 `review`、39 项 `todo`；**解析线已收口，MEDIA-04 与 WEB-01 同批独立验收全 PASS**）：
 
 | feature | day | 状态 | commit |
 |---|---|---|---|
@@ -40,14 +40,17 @@
 | ENGINE-05 | T4 | ✅ done（子代理 round 1 AC1–AC3 全 PASS；500 组六项强制不变量零违例，I5 按裁决诊断） | `aba3f2b` |
 | ENGINE-10 | T5 | ✅ done（子代理 round 1 AC1–AC6 全 PASS；评分/推荐/图表预算/生成队列） | `1ff504d` |
 | ENGINE-06 | T5 | ✅ done（子代理 round 1 AC1–AC4 全 PASS；27 工况真实双基准与 CI 门禁） | `af229c7` |
+| MEDIA-04 | T10 | ✅ done（子代理 round 1 AC1–AC4 全 PASS；五 kind 黑盒复验 + D9 compare/sequence 口径） | `待提交` |
+| WEB-01 | T7 | ✅ done（子代理 round 1 AC1–AC3 全 PASS；11 路由 / SSE 断网重连 / 统一 toast） | `待提交` |
 
 - **验收与补救**：已完成 feature 的验收报告在 `qa_reports/`（索引见 [`qa_reports/INDEX.md`](../qa_reports/INDEX.md)）。`SCHEMA-01` 已于 2026-12-09 完成独立子代理 round 2 复验并全项 PASS（`qa_reports/SCHEMA-01-round2.md`）。`INFRA-01` / `INFRA-02` 已于 2026-12-10 补派独立子代理：round 1 均 BLOCKED（前者主仓 lint 被其他 agent 的仓内 worktree 阻断，已由 `eslint.config.js` 忽略 `**/.worktrees/**` 解除；后者 Docker daemon 不可达），round 2 两项全项 PASS 并归档（`qa_reports/INFRA-01-round2.md`、`INFRA-02-round2.md`）。TRACK-01 round 2 之后在 `52c71c8` 更换了两门样本，现行 manifest 为 4 PPTX / 4 PDF。D2 的 PARSE-01/04 按负责人特批归档（独立实测通过，但 PARSE-01 round 3 报告草稿证据不完整、PARSE-04 round 4 报告未落盘，历史轮次保留在索引）。`PARSE-09/11` round 1 独立验收检出带演讲者备注畸形页被 `note` 块掩盖的问题，修复后 round 2 均全项 PASS 并归档。
 - **本轮引擎验收归档**：`ENGINE-03/04/07/05` round 1 的 15 条 AC 全 PASS，报告见 `qa_reports/ENGINE-*-round1.md`。共同基线为 dev HEAD `bea14a3` 加 19 文件候选，SHA256 `c07b6d21e757f848f6ee2b7aec1bc24460a2d0200ace98463d28bef94b469dad`。验收后仅更新归档文档和完成状态，源码与测试保持验收内容。I5 的 2 对随机非豁免超限和固定 Ê57→50 反例按负责人诊断裁决保留，见本节后方 §十一与 ENGINE-05 报告。
 - **本轮 Agent 验收归档**：AGENT-02、AGENT-01 round 2 共 10 条 AC 全 PASS，报告见 `qa_reports/AGENT-02-round2.md`、`AGENT-01-round2.md`。共同候选为 HEAD `14bde5c` 加 24 文件，清单 SHA256 `da522705212b6e174a30ce0f3ce7bced50f3115045efd2ea12a3c119bc9becdf`。round 1 的核验温度、迟到用量与生产构建入口缺陷已修复，失败报告保留。开发方与验收方全量 706 条测试均通过，32 schema 一致、10 个变异被拦截，原生 Node 实际消费四类队列。
+- **本轮 MEDIA-04 / WEB-01 验收归档**：两项 round 1 共 7 条 AC 全 PASS，报告见 `qa_reports/MEDIA-04-round1.md`、`WEB-01-round1.md`。共同基线为 dev HEAD `b738b27` 加 42 文件候选；开发方与验收方全量 `pnpm verify` 均退出码 0（746 通过 / 13 跳过、32 份 schema 一致、边界 86 文件 0 违规），WEB-01 的 3 条 Playwright e2e 全过。非阻塞口径：`state` 是否禁止多节点环、`timeOrder` 提供但不完整时算违规还是 unresolved，留待负责人确认。
 - **下一批候选**（按 `day`、`dependsOn` 与待决口径）：
-  - 引擎主线：`ENGINE-06` 已完成，`ENGINE-11`（敏感性分析）仍依赖 `TRACK-02`。
-  - 评估主线：`TRACK-02`（T5，主金标课程，已由 `PARSE-11` 解阻，需人工双人标注与开放授权 6–8 章同源 PPTX/PDF）
-  - 后端/Agent/前端/媒体并行项：`WEB-01`（T7）、`MEDIA-01/04`（T10）
+  - 引擎主线：`ENGINE-11`（敏感性分析）仍依赖 `TRACK-02`。
+  - 评估主线：`TRACK-02`（T5，主金标课程，已由 `PARSE-11` 解阻，需人工双人标注与开放授权 6–8 章同源 PPTX/PDF，且 D11 计数口径待定）
+  - 媒体：`MEDIA-01`（T10，需真实 Azure/火山 TTS 凭据与 Azure SDK 依赖审批；AC1/AC2 依赖真实合成）
 
 ## 二、环境与命令
 
@@ -386,6 +389,13 @@ docs/                     handoff.md / workflow-optimization.md / upstream-reuse
 3. I5 的 1% 基数为低预算计划 Ê。预算增加令此前不可行 forcedInclude 闭包变可行时豁免，须记录新增可行节点/闭包及两次 Ê。**后续负责人裁决**，I5 在本批作诊断，保留 1% 门槛、全部偏差、超限种子与最小反例，超限不阻断 ENGINE-05；其余六项仍强制 500 组零违例。真实反例为三孤立节点 a(50分钟/权重50)、b(60/40)、c(30/10)，p=.15、pPost=.85，预算 [50,30]→[65,45] 时主线 [a,c]→[a]，Ê57→50（下降12.2807%）。属于选择后碎片回退导致的已知算法限制。
 4. 缺出题年份 decay=1；参考年份由调用方传入。空分布的有效可靠度=0 后重归一化，全部空时非空图均分、confidence=0 并告警。仅确认范围产生折扣。S7 无练习估时时练=读并告警，S9 有题后由调用方传练习估时重算。
 5. 允许 `fast-check` 作为 ENGINE-05 测试开发依赖，固定 `4.11.0`（MIT），锁文件固定传递依赖 `pure-rand@8.4.2`（MIT）。新增本批纯函数导出由同一入口提供，沿用既有类型字段。
+
+### MEDIA-04 D9 局部裁决（2026-12-13，负责人确认）
+
+1. `compare` 只验「`nodes` 的 `group` 表示列、`edges` 必须为空」；C3 的孤立点规则对 `compare` 豁免，其余 kind 仍按拓扑验证。
+2. `sequence` 的时间顺序来源由调用方传入 `timeOrder: string[]`（按讲义 outline 或原页块序）；未提供时该项记 unresolved，不判违规、不伪造顺序。
+
+验收方另提两项非阻塞口径，当前实现为「`state` 不限多节点环」「`timeOrder` 提供但不完整记 C3 违规」，待负责人确认后同步规格。
 
 ### 已同步的跨模块口径
 
