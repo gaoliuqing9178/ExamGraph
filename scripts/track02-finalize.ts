@@ -9,8 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { createPdfJsAdapter } from '../apps/api/src/adapters/pdfjs.js';
-import { parsePdf, parsePptx } from '../packages/docparse/dist/index.js';
-import { CourseGraphSchema, QuizItemValidatedSchema } from '../packages/schema/dist/index.js';
+import { parsePdf, parsePptx } from '../packages/docparse/src/index.js';
+import { CourseGraphSchema, QuizItemValidatedSchema } from '../packages/schema/src/index.js';
 import { validatePreset } from '../packages/eval/src/preset.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
