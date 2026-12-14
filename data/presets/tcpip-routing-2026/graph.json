@@ -1,0 +1,4816 @@
+{
+  "schemaVersion": 2,
+  "courseId": "tcpip-routing-2026",
+  "name": "TCP/IP: Concepts and IP Routing (2026)",
+  "license": "CC0-1.0",
+  "docs": [
+    {
+      "docId": "tcpip-2026-pptx",
+      "name": "TCPIP_Concepts_and_IP_Routing_2026_enUS.pptx",
+      "kind": "pptx",
+      "pages": 178,
+      "sha256": "f5ed56b9e275a2c1b28a57208f1734bc34c6cbe4011f9e21a8a3a72030dfd89e",
+      "layoutMismatch": false
+    },
+    {
+      "docId": "tcpip-2026-pdf",
+      "name": "TCPIP_Concepts_and_IP_Routing_2026_enUS.pdf",
+      "kind": "pdf",
+      "pages": 178,
+      "sha256": "7e489d6dfb33352c6efa79ae580e2a01536cba62144cc8d43ba9bd8f095b01a7",
+      "layoutMismatch": false
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch1-general-routing",
+      "title": "General routing concepts",
+      "order": 0
+    },
+    {
+      "id": "ch2-tcpip-addressing",
+      "title": "TCP/IP stack and addressing",
+      "order": 1
+    },
+    {
+      "id": "ch3-ip-behavior",
+      "title": "Internet Protocol behavior",
+      "order": 2
+    },
+    {
+      "id": "ch4-routed-example",
+      "title": "IP in a routed internetwork",
+      "order": 3
+    },
+    {
+      "id": "ch5-routing-protocols",
+      "title": "IP routing protocols",
+      "order": 4
+    },
+    {
+      "id": "ch6-access-extra",
+      "title": "Controlling IP access and additional topics",
+      "order": 5
+    },
+    {
+      "id": "ch7-ipv6",
+      "title": "IPv6",
+      "order": 6
+    },
+    {
+      "id": "ch8-multicast-mpls",
+      "title": "IP multicast, MPLS and VRRP",
+      "order": 7
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n-internetwork",
+      "chapterId": "ch1-general-routing",
+      "title": "Internetwork heterogeneity",
+      "summary": "Internetworks exist because heterogeneous LAN and WAN links must be joined; bridges, switches, and routers interconnect them while hiding link-layer differences.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 6,
+        "to": 7
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 6,
+          "blocks": [
+            "sp2",
+            "sp9"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 7,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "internetwork",
+          "def": "A set of networks joined by intermediate systems so hosts can communicate end to end."
+        },
+        {
+          "term": "heterogeneity",
+          "def": "Different link technologies, speeds, and addressing schemes that an internetwork must hide."
+        }
+      ]
+    },
+    {
+      "id": "n-l2-switch",
+      "chapterId": "ch1-general-routing",
+      "title": "Bridges and Layer 2 switches",
+      "summary": "A bridge or Layer 2 switch learns source MAC addresses, forwards frames by destination MAC, and uses a spanning tree to avoid loops; it stays within one broadcast domain.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 8,
+        "to": 12
+      },
+      "minutes": 8,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 8,
+          "blocks": [
+            "sp2",
+            "sp11"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 12,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "MAC table",
+          "def": "A switch table that maps learned source MAC addresses to ports and aging timers."
+        },
+        {
+          "term": "broadcast domain",
+          "def": "The set of ports reached by a broadcast frame; a switch does not isolate it."
+        }
+      ]
+    },
+    {
+      "id": "n-router",
+      "chapterId": "ch1-general-routing",
+      "title": "Routers and Layer 3 forwarding",
+      "summary": "A router operates at the network layer, forwards packets by destination IP prefix, and separates broadcast domains; its control plane builds the RIB and its data plane forwards.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 13,
+        "to": 16
+      },
+      "minutes": 6,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 13,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 16,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "RIB",
+          "def": "Routing Information Base: the control-plane table of prefixes and next hops."
+        },
+        {
+          "term": "control plane",
+          "def": "The software and protocols that build routing state."
+        },
+        {
+          "term": "data plane",
+          "def": "The forwarding path that uses the FIB for each packet."
+        }
+      ]
+    },
+    {
+      "id": "n-encapsulation",
+      "chapterId": "ch1-general-routing",
+      "title": "Encapsulation and addressing",
+      "summary": "An IP packet is encapsulated in an Ethernet frame; the MAC address is local to the link while the IP address is end-to-end, so each hop rewrites the frame header.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 18,
+        "to": 20
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 18,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 20,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "encapsulation",
+          "def": "Wrapping an IP packet in a link-layer frame for transmission on a link."
+        },
+        {
+          "term": "EtherType",
+          "def": "The Ethernet field that identifies the encapsulated network-layer protocol."
+        },
+        {
+          "term": "MTU",
+          "def": "Maximum transmission unit: the largest frame payload a link accepts."
+        }
+      ]
+    },
+    {
+      "id": "n-distance-vector",
+      "chapterId": "ch1-general-routing",
+      "title": "Distance-vector routing",
+      "summary": "Distance-vector routing exchanges reachability and metrics with neighbors; count-to-infinity, split horizon, poison reverse, hold-down, and triggered updates control loops and convergence.",
+      "nodeType": "derivation",
+      "difficulty": 4,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 23,
+        "to": 35
+      },
+      "minutes": 20,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.3,
+          "exam": 0.35,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 23,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 35,
+          "blocks": [
+            "sp2",
+            "sp19"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "distance vector",
+          "def": "A routing algorithm where each router learns distances from neighbor advertisements."
+        },
+        {
+          "term": "count-to-infinity",
+          "def": "A loop where bad news propagates slowly and the metric keeps increasing."
+        },
+        {
+          "term": "split horizon",
+          "def": "A rule that prevents advertising a route back to the neighbor it was learned from."
+        }
+      ]
+    },
+    {
+      "id": "n-link-state",
+      "chapterId": "ch1-general-routing",
+      "title": "Link-state routing",
+      "summary": "Link-state routing floods topology information, builds a link-state database, and runs shortest-path computation; it converges faster and avoids routing by rumor.",
+      "nodeType": "derivation",
+      "difficulty": 4,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 36,
+        "to": 39
+      },
+      "minutes": 6,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.3,
+          "exam": 0.35,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 36,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 39,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "link-state database",
+          "def": "A per-router topology map built from flooded link-state advertisements."
+        },
+        {
+          "term": "SPF",
+          "def": "Shortest Path First: the Dijkstra computation over the link-state database."
+        },
+        {
+          "term": "LSA",
+          "def": "Link-State Advertisement: the unit that describes a router or network in the topology."
+        }
+      ]
+    },
+    {
+      "id": "n-autonomous-system",
+      "chapterId": "ch1-general-routing",
+      "title": "Autonomous systems",
+      "summary": "An autonomous system is a set of networks under one administrative policy; interior protocols run inside an AS and BGP connects ASes.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 40,
+        "to": 40
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.3,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 40,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "autonomous system",
+          "def": "A group of networks under a single administrative and routing policy."
+        },
+        {
+          "term": "IGP",
+          "def": "Interior Gateway Protocol used inside an autonomous system."
+        },
+        {
+          "term": "EGP",
+          "def": "Exterior Gateway Protocol used between autonomous systems."
+        }
+      ]
+    },
+    {
+      "id": "n-tcpip-stack",
+      "chapterId": "ch2-tcpip-addressing",
+      "title": "TCP/IP protocol stack",
+      "summary": "The TCP/IP stack has application, transport, Internet, and network-interface layers; each layer adds its own header and addresses a different scope.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 45,
+        "to": 49
+      },
+      "minutes": 8,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 45,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 49,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "TCP/IP stack",
+          "def": "The four-layer protocol suite used by the Internet."
+        },
+        {
+          "term": "OSI model",
+          "def": "A seven-layer reference model used to compare protocol responsibilities."
+        },
+        {
+          "term": "layer",
+          "def": "A level of protocol abstraction with its own header and scope."
+        }
+      ]
+    },
+    {
+      "id": "n-ipv4-header",
+      "chapterId": "ch2-tcpip-addressing",
+      "title": "IPv4 datagram header",
+      "summary": "The IPv4 header is normally 20 bytes and carries version, IHL, DSCP/ECN, total length, identification, flags, fragment offset, TTL, protocol, checksum, source, and destination.",
+      "nodeType": "calculation",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 50,
+        "to": 50
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.25,
+          "exam": 0.45,
+          "homework": 0.2,
+          "outline": 0.1
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 50,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "IPv4 header",
+          "def": "The 20-byte minimum network-layer header of an IPv4 packet."
+        },
+        {
+          "term": "TTL",
+          "def": "Time To Live: a hop counter that prevents packets from looping forever."
+        },
+        {
+          "term": "fragmentation",
+          "def": "Splitting an IPv4 packet when it exceeds the link MTU."
+        }
+      ]
+    },
+    {
+      "id": "n-protocol-port",
+      "chapterId": "ch2-tcpip-addressing",
+      "title": "Protocol numbers and port numbers",
+      "summary": "The IP protocol number identifies the payload protocol, while TCP/UDP port numbers identify the application; well-known ports range from 0 to 1023.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 51,
+        "to": 52
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 51,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 52,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "protocol number",
+          "def": "An 8-bit IPv4 header field identifying the payload protocol, such as TCP or UDP."
+        },
+        {
+          "term": "port number",
+          "def": "A transport-layer identifier that selects an application endpoint."
+        },
+        {
+          "term": "well-known port",
+          "def": "A port in the 0-1023 range assigned by standards bodies."
+        }
+      ]
+    },
+    {
+      "id": "n-demux",
+      "chapterId": "ch2-tcpip-addressing",
+      "title": "Three-level demultiplexing",
+      "summary": "A receiving host demultiplexes a frame at three levels: Ethernet frame by MAC, IP packet by protocol number, and transport segment by port number.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 53,
+        "to": 53
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 53,
+          "blocks": [
+            "sp2",
+            "sp31"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "demultiplexing",
+          "def": "Delivering a received unit to the correct next-layer consumer."
+        },
+        {
+          "term": "protocol number",
+          "def": "The IP field that selects the transport protocol."
+        },
+        {
+          "term": "port",
+          "def": "The transport field that selects the application endpoint."
+        }
+      ]
+    },
+    {
+      "id": "n-ipv4-address",
+      "chapterId": "ch2-tcpip-addressing",
+      "title": "IPv4 addressing and CIDR",
+      "summary": "An IPv4 address is 32 bits; CIDR prefix notation replaced classful addressing, and special-purpose blocks have reserved meanings.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 55,
+        "to": 58
+      },
+      "minutes": 6,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 55,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 58,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "IPv4 address",
+          "def": "A 32-bit logical address assigned to an IPv4 interface."
+        },
+        {
+          "term": "CIDR",
+          "def": "Classless Inter-Domain Routing: prefix notation such as 172.16.20.10/24."
+        },
+        {
+          "term": "special-purpose address",
+          "def": "A reserved block such as private, loopback, or link-local space."
+        }
+      ]
+    },
+    {
+      "id": "n-subnet-mask",
+      "chapterId": "ch2-tcpip-addressing",
+      "title": "Subnets and subnet masks",
+      "summary": "Subnetting adds a third hierarchy level; the subnet mask is ANDed with the address to compare network/subnet bits and decide local versus remote destinations.",
+      "nodeType": "calculation",
+      "difficulty": 4,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 59,
+        "to": 64
+      },
+      "minutes": 9,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.25,
+          "exam": 0.45,
+          "homework": 0.2,
+          "outline": 0.1
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 59,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 64,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "subnet mask",
+          "def": "A 32-bit mask with 1s in network and subnet positions."
+        },
+        {
+          "term": "AND",
+          "def": "The bitwise operation used to compare an address with a mask."
+        },
+        {
+          "term": "subnet",
+          "def": "A subdivision of a network identified by a prefix."
+        }
+      ]
+    },
+    {
+      "id": "n-vlsm",
+      "chapterId": "ch2-tcpip-addressing",
+      "title": "Variable-length subnet masks",
+      "summary": "VLSM allows masks to cross octet boundaries so each subnet can be sized to its host requirement without wasting addresses.",
+      "nodeType": "calculation",
+      "difficulty": 4,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 65,
+        "to": 66
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.25,
+          "exam": 0.45,
+          "homework": 0.2,
+          "outline": 0.1
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 65,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 66,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "VLSM",
+          "def": "Variable-Length Subnet Masking: using different prefix lengths in one address plan."
+        },
+        {
+          "term": "prefix length",
+          "def": "The number of leading 1 bits in a subnet mask."
+        },
+        {
+          "term": "host range",
+          "def": "The usable addresses in a subnet after reserving network and broadcast addresses."
+        }
+      ]
+    },
+    {
+      "id": "n-route-determine",
+      "chapterId": "ch3-ip-behavior",
+      "title": "Route determination: local or remote",
+      "summary": "A host first compares the destination with its own prefix under the mask; a match means local delivery, otherwise the packet goes to a next-hop gateway.",
+      "nodeType": "derivation",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 68,
+        "to": 71
+      },
+      "minutes": 6,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.3,
+          "exam": 0.35,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 68,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 71,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "route determination",
+          "def": "The host decision that selects local delivery or a next-hop gateway."
+        },
+        {
+          "term": "local destination",
+          "def": "A destination whose prefix matches the source subnet."
+        },
+        {
+          "term": "remote destination",
+          "def": "A destination that requires an intermediate router."
+        }
+      ]
+    },
+    {
+      "id": "n-next-hop",
+      "chapterId": "ch3-ip-behavior",
+      "title": "Next-hop gateway lookup",
+      "summary": "For a remote destination the host looks up the next hop in its route table, then resolves that next-hop IP to a link-layer address.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 72,
+        "to": 75
+      },
+      "minutes": 6,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 72,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 75,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "next hop",
+          "def": "The immediate router or host to which a packet is sent for a remote destination."
+        },
+        {
+          "term": "default gateway",
+          "def": "The next hop used when no more specific route matches."
+        },
+        {
+          "term": "route table",
+          "def": "The host table mapping destination prefixes to next hops."
+        }
+      ]
+    },
+    {
+      "id": "n-arp",
+      "chapterId": "ch3-ip-behavior",
+      "title": "Address Resolution Protocol",
+      "summary": "ARP resolves an IPv4 address to a MAC address on the local link using a broadcast request and a unicast reply; the result is cached.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 76,
+        "to": 84
+      },
+      "minutes": 14,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 76,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 84,
+          "blocks": [
+            "sp2",
+            "sp19"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "ARP",
+          "def": "Address Resolution Protocol: maps an IPv4 address to a link-layer address."
+        },
+        {
+          "term": "ARP request",
+          "def": "A broadcast asking which MAC address owns an IPv4 address."
+        },
+        {
+          "term": "ARP reply",
+          "def": "A unicast response carrying the requested MAC address."
+        }
+      ]
+    },
+    {
+      "id": "n-proxy-arp",
+      "chapterId": "ch3-ip-behavior",
+      "title": "Proxy ARP",
+      "summary": "Proxy ARP lets a router answer ARP requests on behalf of hosts on another subnet, allowing a host with a flat mask to reach remote networks through the router.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 89,
+        "to": 92
+      },
+      "minutes": 6,
+      "weight": {
+        "value": 1.3,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 89,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 92,
+          "blocks": [
+            "sp2",
+            "sp23"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "proxy ARP",
+          "def": "A router answering ARP on behalf of a host on another subnet."
+        },
+        {
+          "term": "flat mask",
+          "def": "A host mask that makes remote subnets appear local."
+        },
+        {
+          "term": "gateway",
+          "def": "The router that forwards traffic for a remote destination."
+        }
+      ]
+    },
+    {
+      "id": "n-gratuitous-arp",
+      "chapterId": "ch3-ip-behavior",
+      "title": "Gratuitous ARP",
+      "summary": "Gratuitous ARP announces a host's own IP-to-MAC mapping without a request; it is used for duplicate address detection and cache refresh.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 93,
+        "to": 93
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.3,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 93,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "gratuitous ARP",
+          "def": "An ARP announcement sent without a preceding request."
+        },
+        {
+          "term": "duplicate address detection",
+          "def": "Checking whether another host already uses an address."
+        },
+        {
+          "term": "cache refresh",
+          "def": "Updating neighbors with a new IP-to-MAC mapping."
+        }
+      ]
+    },
+    {
+      "id": "n-arp-security",
+      "chapterId": "ch3-ip-behavior",
+      "title": "ARP cache security",
+      "summary": "ARP has no authentication; cache poisoning and spoofing are mitigated by inspection, static entries, and IPv6 Neighbor Discovery security.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 93,
+        "to": 93
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.3,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 93,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "ARP spoofing",
+          "def": "Sending forged ARP replies to redirect traffic."
+        },
+        {
+          "term": "cache poisoning",
+          "def": "Inserting a false IP-to-MAC entry into a neighbor cache."
+        },
+        {
+          "term": "Neighbor Discovery",
+          "def": "The IPv6 equivalent of ARP, carried by ICMPv6."
+        }
+      ]
+    },
+    {
+      "id": "n-topology",
+      "chapterId": "ch4-routed-example",
+      "title": "Routed internetwork topology",
+      "summary": "The worked example uses four links, four routers, and two hosts to show how a packet is forwarded hop by hop with changing link headers.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 95,
+        "to": 95
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 95,
+          "blocks": [
+            "sp2",
+            "sp9"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "topology",
+          "def": "The arrangement of links, routers, and hosts in the example network."
+        },
+        {
+          "term": "host",
+          "def": "An end system that originates or receives the packet."
+        },
+        {
+          "term": "router",
+          "def": "An intermediate system that forwards the packet between links."
+        }
+      ]
+    },
+    {
+      "id": "n-six-steps",
+      "chapterId": "ch4-routed-example",
+      "title": "Six-step data transfer",
+      "summary": "The six-step transfer separates route determination, next-hop lookup, ARP resolution, frame forwarding, and final delivery; each router repeats the process.",
+      "nodeType": "comprehensive",
+      "difficulty": 4,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 96,
+        "to": 96
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.3,
+          "exam": 0.4,
+          "homework": 0.2,
+          "outline": 0.1
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 96,
+          "blocks": [
+            "sp2",
+            "sp9"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "six-step transfer",
+          "def": "The end-to-end walkthrough of a packet across four routers."
+        },
+        {
+          "term": "forwarding",
+          "def": "Moving a packet from an ingress to an egress interface."
+        },
+        {
+          "term": "next hop",
+          "def": "The immediate destination of the current forwarding step."
+        }
+      ]
+    },
+    {
+      "id": "n-step1",
+      "chapterId": "ch4-routed-example",
+      "title": "Step 1: host A sends",
+      "summary": "Host A compares the destination prefix, chooses the gateway, and sends the first frame to the gateway's MAC address.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 97,
+        "to": 97
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 97,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "source host",
+          "def": "The host that originates the packet in the example."
+        },
+        {
+          "term": "gateway",
+          "def": "The first router on the path."
+        },
+        {
+          "term": "frame",
+          "def": "The link-layer unit sent on the first link."
+        }
+      ]
+    },
+    {
+      "id": "n-step2-3",
+      "chapterId": "ch4-routed-example",
+      "title": "Steps 2-3: router X forwards",
+      "summary": "Router X receives the frame, strips the link header, looks up the destination prefix, rewrites the frame for the next hop, and forwards it to W.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 98,
+        "to": 99
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 98,
+          "blocks": [
+            "sp2",
+            "sp9"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 99,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "router forwarding",
+          "def": "Receiving, decapsulating, looking up, and re-encapsulating a packet."
+        },
+        {
+          "term": "next hop",
+          "def": "The next router selected by the prefix lookup."
+        },
+        {
+          "term": "frame rewrite",
+          "def": "Replacing the link header for the outgoing link."
+        }
+      ]
+    },
+    {
+      "id": "n-step4-6",
+      "chapterId": "ch4-routed-example",
+      "title": "Steps 4-6: delivery to host B",
+      "summary": "Router W delivers the packet on the destination LAN; host B receives the frame, decapsulates the packet, and passes it to the upper layer.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 100,
+        "to": 102
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 100,
+          "blocks": [
+            "sp2",
+            "sp9"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 102,
+          "blocks": [
+            "sp2",
+            "sp9"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "delivery",
+          "def": "The final forwarding step that reaches the destination host."
+        },
+        {
+          "term": "decapsulation",
+          "def": "Removing the link header to expose the IP packet."
+        },
+        {
+          "term": "destination LAN",
+          "def": "The link on which host B is attached."
+        }
+      ]
+    },
+    {
+      "id": "n-dns",
+      "chapterId": "ch4-routed-example",
+      "title": "Host names and DNS",
+      "summary": "Host names are resolved through the hosts file or DNS; DNS maps names to IP addresses before route determination.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 103,
+        "to": 103
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.3,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 103,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "DNS",
+          "def": "The Domain Name System that maps names to IP addresses."
+        },
+        {
+          "term": "hosts file",
+          "def": "A local static name-to-address table."
+        },
+        {
+          "term": "name resolution",
+          "def": "The process of obtaining an IP address from a host name."
+        }
+      ]
+    },
+    {
+      "id": "n-rip",
+      "chapterId": "ch5-routing-protocols",
+      "title": "Routing Information Protocol",
+      "summary": "RIP is a distance-vector interior protocol that uses hop count, a 15-hop limit, and periodic updates; RIPv2 adds subnet masks and authentication.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 106,
+        "to": 108
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 106,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 108,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "RIP",
+          "def": "A distance-vector interior routing protocol using hop count."
+        },
+        {
+          "term": "hop count",
+          "def": "The RIP metric counting routers crossed."
+        },
+        {
+          "term": "RIPv2",
+          "def": "The classless RIP version with subnet masks and authentication."
+        }
+      ]
+    },
+    {
+      "id": "n-admin-distance",
+      "chapterId": "ch5-routing-protocols",
+      "title": "Administrative distance",
+      "summary": "Administrative distance ranks route sources when multiple protocols offer a route; lower distance is preferred.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 109,
+        "to": 109
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.3,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 109,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "administrative distance",
+          "def": "A preference value used to choose among routes from different sources."
+        },
+        {
+          "term": "route source",
+          "def": "The protocol or mechanism that produced a route."
+        },
+        {
+          "term": "preference",
+          "def": "The ordering of route sources by trustworthiness."
+        }
+      ]
+    },
+    {
+      "id": "n-eigrp",
+      "chapterId": "ch5-routing-protocols",
+      "title": "EIGRP and its composite metric",
+      "summary": "EIGRP is an advanced distance-vector protocol with a composite metric based on bandwidth, delay, load, and reliability; DUAL tracks feasible successors.",
+      "nodeType": "derivation",
+      "difficulty": 4,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 110,
+        "to": 113
+      },
+      "minutes": 6,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.3,
+          "exam": 0.35,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 110,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 113,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "EIGRP",
+          "def": "An advanced distance-vector interior routing protocol."
+        },
+        {
+          "term": "composite metric",
+          "def": "A metric combining bandwidth, delay, load, and reliability."
+        },
+        {
+          "term": "DUAL",
+          "def": "The EIGRP algorithm that maintains feasible successors and loop-free paths."
+        }
+      ]
+    },
+    {
+      "id": "n-ecmp",
+      "chapterId": "ch5-routing-protocols",
+      "title": "Multipath routing",
+      "summary": "Multipath routing keeps several paths per destination; ECMP uses equal-cost paths and can also use unequal-cost paths.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 114,
+        "to": 114
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.3,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 114,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "ECMP",
+          "def": "Equal-Cost Multipath: using several paths with the same metric."
+        },
+        {
+          "term": "multipath",
+          "def": "Keeping more than one path for a destination."
+        },
+        {
+          "term": "unequal cost",
+          "def": "Multipath across links with different metrics."
+        }
+      ]
+    },
+    {
+      "id": "n-redistribution",
+      "chapterId": "ch5-routing-protocols",
+      "title": "Route redistribution",
+      "summary": "Route redistribution exchanges routes between routing domains; it requires metric translation and can create loops or suboptimal paths.",
+      "nodeType": "comprehensive",
+      "difficulty": 4,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 115,
+        "to": 117
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.3,
+          "exam": 0.4,
+          "homework": 0.2,
+          "outline": 0.1
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 115,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 117,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "redistribution",
+          "def": "Injecting routes from one routing domain into another."
+        },
+        {
+          "term": "routing domain",
+          "def": "A set of routers sharing one routing protocol instance."
+        },
+        {
+          "term": "metric translation",
+          "def": "Converting a route metric between protocol-specific scales."
+        }
+      ]
+    },
+    {
+      "id": "n-ospf-overview",
+      "chapterId": "ch5-routing-protocols",
+      "title": "OSPF overview",
+      "summary": "OSPF is a link-state interior protocol that builds a topology database, divides networks into areas, and computes shortest paths with SPF.",
+      "nodeType": "comprehensive",
+      "difficulty": 4,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 118,
+        "to": 122
+      },
+      "minutes": 8,
+      "weight": {
+        "value": 3.15,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.3,
+          "exam": 0.4,
+          "homework": 0.2,
+          "outline": 0.1
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 118,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 122,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "OSPF",
+          "def": "Open Shortest Path First: a link-state interior routing protocol."
+        },
+        {
+          "term": "area",
+          "def": "An OSPF grouping that hides topology details from other areas."
+        },
+        {
+          "term": "LSDB",
+          "def": "The link-state database describing the OSPF topology."
+        }
+      ]
+    },
+    {
+      "id": "n-ospf-neighbor",
+      "chapterId": "ch5-routing-protocols",
+      "title": "OSPF neighbors and LSAs",
+      "summary": "OSPF neighbors discover each other with Hello packets, elect a DR/BDR on multi-access networks, and exchange LSAs to synchronize the LSDB.",
+      "nodeType": "comprehensive",
+      "difficulty": 4,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 123,
+        "to": 129
+      },
+      "minutes": 11,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.3,
+          "exam": 0.4,
+          "homework": 0.2,
+          "outline": 0.1
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 123,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 129,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "Hello",
+          "def": "The OSPF packet that discovers and maintains neighbors."
+        },
+        {
+          "term": "DR/BDR",
+          "def": "Designated Router and Backup Designated Router on multi-access networks."
+        },
+        {
+          "term": "LSA",
+          "def": "Link-State Advertisement exchanged to build the LSDB."
+        }
+      ]
+    },
+    {
+      "id": "n-bgp",
+      "chapterId": "ch5-routing-protocols",
+      "title": "BGP-4",
+      "summary": "BGP-4 is the exterior gateway protocol of the Internet; it exchanges path vectors between autonomous systems and selects routes by attributes.",
+      "nodeType": "comprehensive",
+      "difficulty": 4,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 131,
+        "to": 134
+      },
+      "minutes": 6,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.3,
+          "exam": 0.4,
+          "homework": 0.2,
+          "outline": 0.1
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 131,
+          "blocks": [
+            "sp2",
+            "sp18"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 134,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "BGP-4",
+          "def": "The exterior gateway protocol used between autonomous systems."
+        },
+        {
+          "term": "path vector",
+          "def": "A route advertisement carrying the AS path."
+        },
+        {
+          "term": "AS path",
+          "def": "The sequence of autonomous systems a route traverses."
+        }
+      ]
+    },
+    {
+      "id": "n-acl",
+      "chapterId": "ch6-access-extra",
+      "title": "Access control lists",
+      "summary": "Access control lists filter packets at the router's interfaces; standard ACLs match source addresses, while extended ACLs match protocol, source, destination, and ports.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 136,
+        "to": 140
+      },
+      "minutes": 8,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 136,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 140,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "ACL",
+          "def": "Access Control List: an ordered set of permit and deny rules."
+        },
+        {
+          "term": "standard ACL",
+          "def": "An ACL that matches only the source address."
+        },
+        {
+          "term": "extended ACL",
+          "def": "An ACL that matches protocol, addresses, and ports."
+        }
+      ]
+    },
+    {
+      "id": "n-dhcp-relay",
+      "chapterId": "ch6-access-extra",
+      "title": "DHCP relay",
+      "summary": "A DHCP client broadcasts before it has an address; a router can relay the request to a DHCP server on another subnet with a helper address.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 142,
+        "to": 143
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.3,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 142,
+          "blocks": [
+            "sp2",
+            "sp25"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 143,
+          "blocks": [
+            "sp2",
+            "sp21"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "DHCP relay",
+          "def": "Forwarding DHCP broadcasts to a server on another subnet."
+        },
+        {
+          "term": "helper address",
+          "def": "The router configuration that names the DHCP server."
+        },
+        {
+          "term": "broadcast",
+          "def": "A frame or packet sent to all hosts on the local link."
+        }
+      ]
+    },
+    {
+      "id": "n-secondary-address",
+      "chapterId": "ch6-access-extra",
+      "title": "Secondary addresses",
+      "summary": "A secondary address lets one physical interface serve multiple subnets, often during renumbering or for address aggregation.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 144,
+        "to": 144
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.3,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 144,
+          "blocks": [
+            "sp2",
+            "sp9"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "secondary address",
+          "def": "An additional IP address on the same interface."
+        },
+        {
+          "term": "interface",
+          "def": "A router port that connects to a link."
+        },
+        {
+          "term": "subnet",
+          "def": "A logical address subdivision on the link."
+        }
+      ]
+    },
+    {
+      "id": "n-unnumbered",
+      "chapterId": "ch6-access-extra",
+      "title": "Unnumbered interfaces",
+      "summary": "An unnumbered interface borrows an IP address from a loopback interface, conserving addresses on point-to-point links.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 145,
+        "to": 145
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.3,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 145,
+          "blocks": [
+            "sp2",
+            "sp10"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "unnumbered interface",
+          "def": "An interface that borrows an address from another interface."
+        },
+        {
+          "term": "loopback",
+          "def": "A virtual interface that is always up and reachable."
+        },
+        {
+          "term": "point-to-point",
+          "def": "A link with exactly two endpoints."
+        }
+      ]
+    },
+    {
+      "id": "n-ipv6-motivation",
+      "chapterId": "ch7-ipv6",
+      "title": "Why IPv6",
+      "summary": "IPv6 was created to overcome IPv4 address exhaustion; it uses 128-bit addresses and a simplified header with extension headers.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 147,
+        "to": 148
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 147,
+          "blocks": [
+            "sp2",
+            "sp7"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 148,
+          "blocks": [
+            "sp2"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "IPv6",
+          "def": "The 128-bit successor to IPv4."
+        },
+        {
+          "term": "address exhaustion",
+          "def": "The depletion of the IPv4 address space."
+        },
+        {
+          "term": "extension header",
+          "def": "An optional IPv6 header chained after the fixed header."
+        }
+      ]
+    },
+    {
+      "id": "n-ipv6-header",
+      "chapterId": "ch7-ipv6",
+      "title": "IPv6 header and extension headers",
+      "summary": "The IPv6 header is fixed at 40 bytes; optional functions are moved to extension headers, and the Next Header field chains them.",
+      "nodeType": "calculation",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 149,
+        "to": 150
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.25,
+          "exam": 0.45,
+          "homework": 0.2,
+          "outline": 0.1
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 149,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 150,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "IPv6 header",
+          "def": "The fixed 40-byte header of an IPv6 packet."
+        },
+        {
+          "term": "Next Header",
+          "def": "The IPv6 field that identifies the next header or protocol."
+        },
+        {
+          "term": "extension header",
+          "def": "An optional header processed only by nodes that need it."
+        }
+      ]
+    },
+    {
+      "id": "n-ipv6-addressing",
+      "chapterId": "ch7-ipv6",
+      "title": "IPv6 addressing",
+      "summary": "IPv6 addresses are 128 bits and come in unicast, multicast, and anycast types; scopes include link-local and global.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 151,
+        "to": 152
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 2.6,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 151,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 152,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "IPv6 address",
+          "def": "A 128-bit logical address for an IPv6 interface."
+        },
+        {
+          "term": "link-local",
+          "def": "An IPv6 scope valid only on one link."
+        },
+        {
+          "term": "anycast",
+          "def": "An address delivered to the nearest member of a group."
+        }
+      ]
+    },
+    {
+      "id": "n-ipv6-nd",
+      "chapterId": "ch7-ipv6",
+      "title": "Neighbor Discovery and SLAAC",
+      "summary": "Neighbor Discovery uses ICMPv6 to resolve link-layer addresses, discover routers, and support stateless address autoconfiguration.",
+      "nodeType": "concept",
+      "difficulty": 4,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 153,
+        "to": 153
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 153,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "Neighbor Discovery",
+          "def": "The ICMPv6 protocol that replaces ARP and router discovery in IPv6."
+        },
+        {
+          "term": "SLAAC",
+          "def": "Stateless Address Autoconfiguration using router advertisements."
+        },
+        {
+          "term": "ICMPv6",
+          "def": "The ICMP version used with IPv6."
+        }
+      ]
+    },
+    {
+      "id": "n-ipv6-routing",
+      "chapterId": "ch7-ipv6",
+      "title": "IPv6 routing",
+      "summary": "IPv6 routing uses the same interior and exterior protocol families as IPv4, with IPv6-specific versions such as OSPFv3, RIPng, and MP-BGP.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 154,
+        "to": 154
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 154,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "OSPFv3",
+          "def": "The IPv6 version of OSPF."
+        },
+        {
+          "term": "RIPng",
+          "def": "The IPv6 version of RIP."
+        },
+        {
+          "term": "MP-BGP",
+          "def": "Multiprotocol BGP, used for IPv6 and other address families."
+        }
+      ]
+    },
+    {
+      "id": "n-ipv6-transition",
+      "chapterId": "ch7-ipv6",
+      "title": "IPv4/IPv6 coexistence",
+      "summary": "IPv4 and IPv6 coexist through dual stack, tunneling, and translation; IPsec is built into IPv6 through extension headers.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 155,
+        "to": 157
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.3,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 155,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 157,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "dual stack",
+          "def": "Running IPv4 and IPv6 on the same host or router."
+        },
+        {
+          "term": "tunneling",
+          "def": "Carrying IPv6 packets inside IPv4 packets, or vice versa."
+        },
+        {
+          "term": "translation",
+          "def": "Converting between IPv4 and IPv6 at a gateway."
+        }
+      ]
+    },
+    {
+      "id": "n-multicast-basics",
+      "chapterId": "ch8-multicast-mpls",
+      "title": "IP multicast basics",
+      "summary": "Multicast sends one copy to a group; IPv4 multicast addresses fall in 224.0.0.0/4 and map to MAC addresses 01-00-5E-xx-xx-xx.",
+      "nodeType": "concept",
+      "difficulty": 3,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 159,
+        "to": 161
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 159,
+          "blocks": [
+            "sp2",
+            "sp8"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 161,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "multicast",
+          "def": "One-to-many delivery to a group of receivers."
+        },
+        {
+          "term": "group address",
+          "def": "An address identifying a multicast group."
+        },
+        {
+          "term": "MAC mapping",
+          "def": "The mapping of an IPv4 multicast address to an Ethernet multicast MAC address."
+        }
+      ]
+    },
+    {
+      "id": "n-igmp-mld",
+      "chapterId": "ch8-multicast-mpls",
+      "title": "IGMP and MLD",
+      "summary": "IGMP lets IPv4 hosts join and leave multicast groups; MLD performs the same function for IPv6.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 162,
+        "to": 162
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.3,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 162,
+          "blocks": [
+            "sp2",
+            "sp16"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "IGMP",
+          "def": "The IPv4 protocol for multicast group membership."
+        },
+        {
+          "term": "MLD",
+          "def": "The IPv6 protocol for multicast group membership."
+        },
+        {
+          "term": "group membership",
+          "def": "The set of receivers interested in a multicast group."
+        }
+      ]
+    },
+    {
+      "id": "n-multicast-routing",
+      "chapterId": "ch8-multicast-mpls",
+      "title": "Multicast routing",
+      "summary": "Multicast routing builds distribution trees; dense mode floods and prunes, while sparse mode uses a rendezvous point and source-specific trees with RPF checks.",
+      "nodeType": "derivation",
+      "difficulty": 4,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 163,
+        "to": 166
+      },
+      "minutes": 6,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.3,
+          "exam": 0.35,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 163,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 166,
+          "blocks": [
+            "sp2",
+            "sp27"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "RPF",
+          "def": "Reverse Path Forwarding: a check that prevents multicast loops."
+        },
+        {
+          "term": "PIM-SM",
+          "def": "Protocol Independent Multicast Sparse Mode."
+        },
+        {
+          "term": "distribution tree",
+          "def": "The tree used to deliver multicast traffic to receivers."
+        }
+      ]
+    },
+    {
+      "id": "n-rsvp",
+      "chapterId": "ch8-multicast-mpls",
+      "title": "RSVP",
+      "summary": "RSVP reserves resources along a path for a flow; it is a legacy signaling protocol with limited current deployment.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 167,
+        "to": 167
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 0.65,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 167,
+          "blocks": [
+            "sp2",
+            "sp26"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "RSVP",
+          "def": "Resource Reservation Protocol: a signaling protocol for resource reservations."
+        },
+        {
+          "term": "resource reservation",
+          "def": "Reserving bandwidth or buffers along a path."
+        },
+        {
+          "term": "signaling",
+          "def": "The exchange of control messages to establish state."
+        }
+      ]
+    },
+    {
+      "id": "n-mpls",
+      "chapterId": "ch8-multicast-mpls",
+      "title": "MPLS label switching",
+      "summary": "MPLS switches packets by short labels instead of IP lookups; the FIB, LIB, and LFIB map prefixes and labels to outgoing interfaces.",
+      "nodeType": "comprehensive",
+      "difficulty": 4,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 169,
+        "to": 172
+      },
+      "minutes": 6,
+      "weight": {
+        "value": 1.95,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.3,
+          "exam": 0.4,
+          "homework": 0.2,
+          "outline": 0.1
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 169,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 172,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "MPLS",
+          "def": "Multiprotocol Label Switching: forwarding by short labels."
+        },
+        {
+          "term": "label",
+          "def": "A short identifier that selects a forwarding entry."
+        },
+        {
+          "term": "LFIB",
+          "def": "The label forwarding information base used by MPLS."
+        }
+      ]
+    },
+    {
+      "id": "n-vrrp",
+      "chapterId": "ch8-multicast-mpls",
+      "title": "VRRP",
+      "summary": "VRRP provides a redundant default gateway; a virtual router with a virtual IP and MAC fails over from the active router to a backup.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "tcpip-2026-pptx",
+        "from": 173,
+        "to": 174
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 1.3,
+        "confidence": 0.9,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 173,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        },
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 174,
+          "blocks": [
+            "sp2",
+            "sp12"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "VRRP",
+          "def": "Virtual Router Redundancy Protocol: a redundant default gateway protocol."
+        },
+        {
+          "term": "virtual router",
+          "def": "A logical router shared by active and backup routers."
+        },
+        {
+          "term": "failover",
+          "def": "Switching the active role to a backup router."
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-n-internetwork-n-l2-switch-hard",
+      "source": "n-internetwork",
+      "target": "n-l2-switch",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "目标开篇 p8「Interconnection devices and the OSI model」把桥定义为互连异构链路的设备，讲解直接以互联网异构性为出发点。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 8,
+          "blocks": [
+            "sp2",
+            "sp11"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-l2-switch-n-router-hard",
+      "source": "n-l2-switch",
+      "target": "n-router",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "p13 路由器开篇即与 L2 设备对照（operate at the network layer），分层分工是目标讲解的出发点。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 13,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-router-n-encapsulation-hard",
+      "source": "n-router",
+      "target": "n-encapsulation",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "p18「network layer versus data link layer」以路由转发的 MAC/IP 分工为前提。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 18,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-router-n-distance-vector-hard",
+      "source": "n-router",
+      "target": "n-distance-vector",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "Distance-vector protocols populate the router RIB and require router forwarding concepts.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 23,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-router-n-link-state-hard",
+      "source": "n-router",
+      "target": "n-link-state",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "Link-state routing is a way to build router forwarding tables.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 36,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-router-n-autonomous-system-hard",
+      "source": "n-router",
+      "target": "n-autonomous-system",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "p40 只用 OSPF/IS-IS 与 R2 说明 AS，未复用路由器内部机制；AS 属管理域概念，可独立理解。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 40,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-encapsulation-n-tcpip-stack-hard",
+      "source": "n-encapsulation",
+      "target": "n-tcpip-stack",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "The stack explains which header is added at each encapsulation step.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 45,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-tcpip-stack-n-ipv4-header-hard",
+      "source": "n-tcpip-stack",
+      "target": "n-ipv4-header",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "p50 首部字段的版本、协议号等以分层与上层协议为前提。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 50,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ipv4-header-n-protocol-port-hard",
+      "source": "n-ipv4-header",
+      "target": "n-protocol-port",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "p51「Demultiplexing at the Internet layer」直接读取首部 Protocol 字段。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 51,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-protocol-port-n-demux-hard",
+      "source": "n-protocol-port",
+      "target": "n-demux",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "Demultiplexing uses protocol and port numbers at successive layers.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 53,
+          "blocks": [
+            "sp2",
+            "sp31"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-tcpip-stack-n-ipv4-address-hard",
+      "source": "n-tcpip-stack",
+      "target": "n-ipv4-address",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "p55 地址定义（32 位、RFC 791）自成体系，未引用分层术语。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 55,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ipv4-address-n-subnet-mask-hard",
+      "source": "n-ipv4-address",
+      "target": "n-subnet-mask",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "Subnetting extends the IPv4 address structure.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 59,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-subnet-mask-n-vlsm-hard",
+      "source": "n-subnet-mask",
+      "target": "n-vlsm",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "VLSM is an extension of subnet masking.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 65,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-subnet-mask-n-route-determine-hard",
+      "source": "n-subnet-mask",
+      "target": "n-route-determine",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "The local/remote test uses the subnet mask and prefix comparison.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 68,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-route-determine-n-next-hop-hard",
+      "source": "n-route-determine",
+      "target": "n-next-hop",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "A remote destination must be classified before a next hop is chosen.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 72,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-next-hop-n-arp-hard",
+      "source": "n-next-hop",
+      "target": "n-arp",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "The next-hop IP must be resolved to a MAC address before a frame can be sent.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 76,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-arp-n-proxy-arp-soft",
+      "source": "n-arp",
+      "target": "n-proxy-arp",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "p89 原文「An extension of ARP that routers can run」，目标以 ARP 为直接基础。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 89,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-arp-n-gratuitous-arp-soft",
+      "source": "n-arp",
+      "target": "n-gratuitous-arp",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "p93 以 ARP 变体讲解免费 ARP。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 93,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-arp-n-arp-security-soft",
+      "source": "n-arp",
+      "target": "n-arp-security",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "p93 缓存投毒与防护建立在 ARP 缓存机制上。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 93,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-topology-n-six-steps-hard",
+      "source": "n-topology",
+      "target": "n-six-steps",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "The walkthrough depends on the example topology.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 96,
+          "blocks": [
+            "sp2",
+            "sp9"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-six-steps-n-step1-hard",
+      "source": "n-six-steps",
+      "target": "n-step1",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "Step 1 is the first stage of the six-step transfer.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 97,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-step1-n-step2-3-hard",
+      "source": "n-step1",
+      "target": "n-step2-3",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "Router X processes the frame sent in step 1.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 98,
+          "blocks": [
+            "sp2",
+            "sp9"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-step2-3-n-step4-6-hard",
+      "source": "n-step2-3",
+      "target": "n-step4-6",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "The final delivery follows the forwarding performed by X and W.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 100,
+          "blocks": [
+            "sp2",
+            "sp9"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-next-hop-n-dns-soft",
+      "source": "n-next-hop",
+      "target": "n-dns",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "Name resolution happens before the host can look up a route for the destination.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 103,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-distance-vector-n-rip-hard",
+      "source": "n-distance-vector",
+      "target": "n-rip",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "RIP is a concrete distance-vector protocol.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 106,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-rip-n-admin-distance-soft",
+      "source": "n-rip",
+      "target": "n-admin-distance",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "Administrative distance is used when RIP competes with other route sources.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 109,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-rip-n-eigrp-hard",
+      "source": "n-rip",
+      "target": "n-eigrp",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "p110 以 IGRP→EIGRP 演进为主线，EIGRP 属高级距离向量，不依赖 RIP 具体机制。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 110,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-eigrp-n-redistribution-hard",
+      "source": "n-eigrp",
+      "target": "n-redistribution",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "p115–116 以 RIP/EIGRP 双域作示例，属示例依赖而非概念前提。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 115,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-link-state-n-ospf-overview-hard",
+      "source": "n-link-state",
+      "target": "n-ospf-overview",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "OSPF is a link-state protocol and uses LSDB plus SPF.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 118,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ospf-overview-n-ospf-neighbor-hard",
+      "source": "n-ospf-overview",
+      "target": "n-ospf-neighbor",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "Neighbor and LSA behavior is part of OSPF operation.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 123,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-autonomous-system-n-bgp-hard",
+      "source": "n-autonomous-system",
+      "target": "n-bgp",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "BGP operates between autonomous systems.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 131,
+          "blocks": [
+            "sp2",
+            "sp18"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-router-n-acl-hard",
+      "source": "n-router",
+      "target": "n-acl",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "p136「ACLs in the router's processing flow」，目标把 ACL 放在路由器转发路径上讲解。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 136,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-subnet-mask-n-dhcp-relay-soft",
+      "source": "n-subnet-mask",
+      "target": "n-dhcp-relay",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "双方 Round 1 均判 hard，但 Round 2 已仲裁 r2-34 为 soft；沿用既有裁决，避免同一边跨轮次冲突。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 142,
+          "blocks": [
+            "sp2",
+            "sp25"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ipv4-address-n-secondary-address-hard",
+      "source": "n-ipv4-address",
+      "target": "n-secondary-address",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "Secondary addresses are additional IPv4 addresses on an interface.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 144,
+          "blocks": [
+            "sp2",
+            "sp9"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-secondary-address-n-unnumbered-soft",
+      "source": "n-secondary-address",
+      "target": "n-unnumbered",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "Both techniques manage address assignment on router interfaces.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 145,
+          "blocks": [
+            "sp2",
+            "sp10"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ipv4-address-n-ipv6-motivation-hard",
+      "source": "n-ipv4-address",
+      "target": "n-ipv6-motivation",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "p147 以「32 bits = 4.29 billion」和类别浪费为出发点。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 147,
+          "blocks": [
+            "sp2",
+            "sp7"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ipv6-motivation-n-ipv6-header-hard",
+      "source": "n-ipv6-motivation",
+      "target": "n-ipv6-header",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "p149 首部结构可独立理解，动机只提供背景。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 149,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ipv6-motivation-n-ipv6-addressing-hard",
+      "source": "n-ipv6-motivation",
+      "target": "n-ipv6-addressing",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "p151 记法与地址类型自成体系。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 151,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ipv6-addressing-n-ipv6-nd-hard",
+      "source": "n-ipv6-addressing",
+      "target": "n-ipv6-nd",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "Neighbor Discovery operates on IPv6 addresses and prefixes.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 153,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ipv6-addressing-n-ipv6-routing-hard",
+      "source": "n-ipv6-addressing",
+      "target": "n-ipv6-routing",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "p154 以 /64 子网与 PI/PA 为前提。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 154,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ipv6-addressing-n-ipv6-transition-soft",
+      "source": "n-ipv6-addressing",
+      "target": "n-ipv6-transition",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "Coexistence mechanisms operate on IPv6 addresses and headers.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 155,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ipv4-address-n-multicast-basics-hard",
+      "source": "n-ipv4-address",
+      "target": "n-multicast-basics",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "p160 组播地址 1110 前缀复用 IPv4 地址结构。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 159,
+          "blocks": [
+            "sp2",
+            "sp8"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-multicast-basics-n-igmp-mld-hard",
+      "source": "n-multicast-basics",
+      "target": "n-igmp-mld",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "IGMP and MLD manage membership in multicast groups.",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 162,
+          "blocks": [
+            "sp2",
+            "sp16"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-igmp-mld-n-multicast-routing-hard",
+      "source": "n-igmp-mld",
+      "target": "n-multicast-routing",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "p163–164 dense/sparse 与 RPF 以 IGMP 成员发现为前提。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 163,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-router-n-mpls-hard",
+      "source": "n-router",
+      "target": "n-mpls",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "p169–170 标签交换以 IP 转发对照讲解。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 169,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-router-n-vrrp-hard",
+      "source": "n-router",
+      "target": "n-vrrp",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "p173 虚拟路由器/默认网关直接建立在路由器概念上。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 173,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ipv4-address-n-route-determine-hard",
+      "source": "n-ipv4-address",
+      "target": "n-route-determine",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "目标第一步把目的地址与自身前缀在掩码下比较，直接使用 IPv4 地址与 CIDR 记法。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 68,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ipv4-address-n-dhcp-relay-soft",
+      "source": "n-ipv4-address",
+      "target": "n-dhcp-relay",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "中继依赖 giaddr 与子网语境，但核心机制（广播、helper 地址）不执行掩码运算。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 142,
+          "blocks": [
+            "sp2",
+            "sp25"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-router-n-ospf-overview-hard",
+      "source": "n-router",
+      "target": "n-ospf-overview",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "OSPF 在网络层路由器上建立拓扑库并计算路由表，默认读者已知前缀转发与控制面/数据面分工。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 118,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ipv4-header-n-acl-hard",
+      "source": "n-ipv4-header",
+      "target": "n-acl",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "ACL 位于路由器处理流程，并按 IPv4 首部字段匹配。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 136,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ipv4-address-n-vrrp-soft",
+      "source": "n-ipv4-address",
+      "target": "n-vrrp",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "虚拟路由器由接口上的虚拟 IP 充当默认网关，属地址概念的应用。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 173,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-subnet-mask-n-acl-hard",
+      "source": "n-subnet-mask",
+      "target": "n-acl",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "标准 ACL 的通配符掩码由子网掩码反写，需先掌握掩码与网络位比较。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 137,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-link-state-n-ospf-neighbor-hard",
+      "source": "n-link-state",
+      "target": "n-ospf-neighbor",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "OSPF 邻居交换的 LSA 就是链路状态通告，直接建立在泛洪与 SPF 概念上。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 123,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-subnet-mask-n-secondary-address-soft",
+      "source": "n-subnet-mask",
+      "target": "n-secondary-address",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "从地址用于一个接口承载多个子网，属子网概念的应用。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 144,
+          "blocks": [
+            "sp2",
+            "sp9"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-protocol-port-n-acl-hard",
+      "source": "n-protocol-port",
+      "target": "n-acl",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "扩展 ACL 按协议号与端口号过滤，直接引用这两套编号体系。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 138,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-tcpip-stack-n-protocol-port-soft",
+      "source": "n-tcpip-stack",
+      "target": "n-protocol-port",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "协议号与端口号的分层复用是协议栈模型的推论，但目标页可独立讲解编号体系。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 51,
+          "blocks": [
+            "sp2",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-ipv4-address-n-arp-hard",
+      "source": "n-ipv4-address",
+      "target": "n-arp",
+      "type": "hard",
+      "confidence": 0.95,
+      "why": "ARP 的输入与输出都是 32 位 IPv4 地址，目标页直接用地址定义解释广播请求与单播应答。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 76,
+          "blocks": [
+            "sp2",
+            "sp4"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-bgp-n-ipv6-routing-soft",
+      "source": "n-bgp",
+      "target": "n-ipv6-routing",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "A 判 prerequisite、B 判 not_prerequisite；p154 仅以 BGP multihoming 说明 provider selection，未展开路径向量与属性选路。按 r2-34 先例保留 soft 上下文边。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 154,
+          "blocks": [
+            "sp2",
+            "sp6"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-n-multicast-basics-n-rsvp-soft",
+      "source": "n-multicast-basics",
+      "target": "n-rsvp",
+      "type": "soft",
+      "confidence": 0.8,
+      "why": "A 判 not_prerequisite、B 判 prerequisite；p167 的 PATH/RESV 用分发树与分支合并讲解。按 r2-34 先例保留 soft 上下文边。",
+      "evidence": [
+        {
+          "docId": "tcpip-2026-pptx",
+          "page": 167,
+          "blocks": [
+            "sp2",
+            "sp26"
+          ]
+        }
+      ],
+      "origin": "golden"
+    }
+  ],
+  "exams": [
+    {
+      "id": "exam-01",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "1",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain why an internetwork needs routers in addition to Layer 2 switches.",
+      "allocations": [
+        {
+          "nodeId": "n-router",
+          "share": 0.6,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-l2-switch",
+          "share": 0.4,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-02",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "2",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Describe how a switch learns and forwards frames.",
+      "allocations": [
+        {
+          "nodeId": "n-l2-switch",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-03",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "3",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain the difference between a MAC address and an IP address.",
+      "allocations": [
+        {
+          "nodeId": "n-encapsulation",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-ipv4-address",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-04",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "4",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Compare distance-vector and link-state routing.",
+      "allocations": [
+        {
+          "nodeId": "n-distance-vector",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-link-state",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-05",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "5",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain the count-to-infinity problem and two mechanisms that mitigate it.",
+      "allocations": [
+        {
+          "nodeId": "n-distance-vector",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-06",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "6",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "What is an autonomous system, and why are IGPs and EGPs separated?",
+      "allocations": [
+        {
+          "nodeId": "n-autonomous-system",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-bgp",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-07",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "7",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Describe the four TCP/IP layers and the addressing scope of each.",
+      "allocations": [
+        {
+          "nodeId": "n-tcpip-stack",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-08",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "8",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "List the main fields of the IPv4 header and their purposes.",
+      "allocations": [
+        {
+          "nodeId": "n-ipv4-header",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-09",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "9",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain protocol numbers and port numbers with examples.",
+      "allocations": [
+        {
+          "nodeId": "n-protocol-port",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-10",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "10",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain three-level demultiplexing at a receiving host.",
+      "allocations": [
+        {
+          "nodeId": "n-demux",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-protocol-port",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-11",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "11",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain CIDR and prefix notation.",
+      "allocations": [
+        {
+          "nodeId": "n-ipv4-address",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-12",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "12",
+      "qtype": "calculation",
+      "totalScore": 10,
+      "text": "Given an address and mask, determine the subnet and broadcast address.",
+      "allocations": [
+        {
+          "nodeId": "n-subnet-mask",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-ipv4-address",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-13",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "13",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain VLSM and why it saves addresses.",
+      "allocations": [
+        {
+          "nodeId": "n-vlsm",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-subnet-mask",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-14",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "14",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain how a host decides between local and remote delivery.",
+      "allocations": [
+        {
+          "nodeId": "n-route-determine",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-subnet-mask",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-15",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "15",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain next-hop lookup and the role of the default gateway.",
+      "allocations": [
+        {
+          "nodeId": "n-next-hop",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-route-determine",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-16",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "16",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Describe the ARP request/reply exchange.",
+      "allocations": [
+        {
+          "nodeId": "n-arp",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-17",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "17",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain proxy ARP with an example.",
+      "allocations": [
+        {
+          "nodeId": "n-proxy-arp",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-arp",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-18",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "18",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Walk through the six-step routed transfer example.",
+      "allocations": [
+        {
+          "nodeId": "n-six-steps",
+          "share": 0.25,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-step1",
+          "share": 0.25,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-step2-3",
+          "share": 0.25,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-step4-6",
+          "share": 0.25,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-19",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "19",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain why the destination MAC changes at each hop but the IP address does not.",
+      "allocations": [
+        {
+          "nodeId": "n-encapsulation",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-step2-3",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-20",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "20",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Compare the RIP and EIGRP metrics.",
+      "allocations": [
+        {
+          "nodeId": "n-rip",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-eigrp",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-21",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "21",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain administrative distance and route selection.",
+      "allocations": [
+        {
+          "nodeId": "n-admin-distance",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-router",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-22",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "22",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain ECMP and unequal-cost multipath.",
+      "allocations": [
+        {
+          "nodeId": "n-ecmp",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-eigrp",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-23",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "23",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain the risks of route redistribution.",
+      "allocations": [
+        {
+          "nodeId": "n-redistribution",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-eigrp",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-24",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "24",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Describe OSPF areas and the link-state database.",
+      "allocations": [
+        {
+          "nodeId": "n-ospf-overview",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-link-state",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-25",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "25",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain OSPF Hello, DR, and BDR.",
+      "allocations": [
+        {
+          "nodeId": "n-ospf-neighbor",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-ospf-overview",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-26",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "26",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain how BGP selects a best path.",
+      "allocations": [
+        {
+          "nodeId": "n-bgp",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-autonomous-system",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-27",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "27",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Compare standard and extended ACLs.",
+      "allocations": [
+        {
+          "nodeId": "n-acl",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-28",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "28",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain DHCP relay and the broadcast problem.",
+      "allocations": [
+        {
+          "nodeId": "n-dhcp-relay",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-subnet-mask",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-29",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "29",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain the IPv6 header and extension headers.",
+      "allocations": [
+        {
+          "nodeId": "n-ipv6-header",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-30",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "30",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain IPv6 Neighbor Discovery and SLAAC.",
+      "allocations": [
+        {
+          "nodeId": "n-ipv6-nd",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-ipv6-addressing",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-31",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "31",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "List three limitations of IPv4 that motivated the design of IPv6.",
+      "allocations": [
+        {
+          "nodeId": "n-ipv6-motivation",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-32",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "32",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain how gratuitous ARP updates switch and host caches after a VRRP failover or a NIC change.",
+      "allocations": [
+        {
+          "nodeId": "n-gratuitous-arp",
+          "share": 0.6,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-vrrp",
+          "share": 0.4,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-33",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "33",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Describe how ARP cache poisoning works and two defenses against it.",
+      "allocations": [
+        {
+          "nodeId": "n-arp-security",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-34",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "34",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "In the routed internetwork topology, identify the two routers between host A's LAN and host B's LAN.",
+      "allocations": [
+        {
+          "nodeId": "n-topology",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-35",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "35",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain the role of DNS and the order a host uses to resolve a host name to an IP address.",
+      "allocations": [
+        {
+          "nodeId": "n-dns",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-36",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "36",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain why a secondary IP address on an interface can connect two subnets on the same physical link.",
+      "allocations": [
+        {
+          "nodeId": "n-secondary-address",
+          "share": 0.7,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-subnet-mask",
+          "share": 0.3,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-37",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "37",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "What is an unnumbered interface and what address resource does it conserve on point-to-point links?",
+      "allocations": [
+        {
+          "nodeId": "n-unnumbered",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-38",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "38",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "How does IPv6 routing map IPv4 routing protocol families to their IPv6 counterparts such as RIPng, OSPFv3, and MP-BGP?",
+      "allocations": [
+        {
+          "nodeId": "n-ipv6-routing",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-39",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "39",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Compare dual stack, tunneling, and translation as IPv4/IPv6 coexistence mechanisms.",
+      "allocations": [
+        {
+          "nodeId": "n-ipv6-transition",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-40",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "40",
+      "qtype": "calculation",
+      "totalScore": 10,
+      "text": "Explain how an IPv4 multicast address maps to an Ethernet MAC address and why up to 32 groups can share one MAC address.",
+      "allocations": [
+        {
+          "nodeId": "n-multicast-basics",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-41",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "41",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain the difference between IGMP/MLD and multicast routing protocols such as PIM in multicast operation.",
+      "allocations": [
+        {
+          "nodeId": "n-igmp-mld",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-multicast-routing",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-42",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "42",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain Reverse Path Forwarding (RPF) and why multicast routing uses it to prevent loops.",
+      "allocations": [
+        {
+          "nodeId": "n-multicast-routing",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-43",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "43",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "What does RSVP-TE signal in an MPLS network, and why is original RSVP considered a legacy protocol?",
+      "allocations": [
+        {
+          "nodeId": "n-rsvp",
+          "share": 0.6,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-mpls",
+          "share": 0.4,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-44",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "44",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Describe push, swap, and pop operations and the role of the LFIB in MPLS label switching.",
+      "allocations": [
+        {
+          "nodeId": "n-mpls",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-45",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "45",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain how VRRP elects an Active Router and fails over to a Backup Router.",
+      "allocations": [
+        {
+          "nodeId": "n-vrrp",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-46",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "46",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain what makes an internetwork heterogeneous and what role routers play in connecting its links.",
+      "allocations": [
+        {
+          "nodeId": "n-internetwork",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-router",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-47",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "47",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Describe the encapsulation changes as a packet is forwarded from host A through router X toward the destination.",
+      "allocations": [
+        {
+          "nodeId": "n-encapsulation",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-step2-3",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-48",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "48",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Explain how a DHCP relay agent uses giaddr to return a lease to a client on another subnet.",
+      "allocations": [
+        {
+          "nodeId": "n-dhcp-relay",
+          "share": 0.7,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-ipv4-address",
+          "share": 0.3,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-49",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "49",
+      "qtype": "short_answer",
+      "totalScore": 10,
+      "text": "Distinguish IPv6 global unicast, unique local, link-local, and multicast addresses by prefix and scope.",
+      "allocations": [
+        {
+          "nodeId": "n-ipv6-addressing",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "exam-50",
+      "examId": "mock-2026",
+      "year": 2026,
+      "questionNo": "50",
+      "qtype": "calculation",
+      "totalScore": 10,
+      "text": "Given a /24, design a VLSM addressing plan for subnets with 100, 50, 25, and 10 hosts.",
+      "allocations": [
+        {
+          "nodeId": "n-vlsm",
+          "share": 0.7,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-subnet-mask",
+          "share": 0.3,
+          "confidence": 0.9
+        }
+      ]
+    }
+  ],
+  "scope": [],
+  "homework": [],
+  "signalSummary": {
+    "examCount": 50,
+    "hasScope": false,
+    "hasHomework": false,
+    "overallConfidence": "high"
+  },
+  "pipeline": {
+    "promptVersion": "track02-round3-3",
+    "models": {},
+    "generatedAt": "2026-12-14"
+  }
+}

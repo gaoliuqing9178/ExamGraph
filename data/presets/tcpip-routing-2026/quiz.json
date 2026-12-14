@@ -1,0 +1,1840 @@
+[
+  {
+    "id": "q-001-internetwork",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch1-general-routing",
+    "nodeId": "n-internetwork",
+    "qtype": "single_choice",
+    "stem": "What is the main reason internetworks exist?",
+    "answerKey": "A",
+    "explanation": "Heterogeneous LAN/WAN links must be joined into one end-to-end network.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 6,
+        "blocks": [
+          "sp2",
+          "sp9"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 7,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "diagnostic",
+    "options": [
+      {
+        "key": "A",
+        "text": "To connect heterogeneous links and hide their differences."
+      },
+      {
+        "key": "B",
+        "text": "To eliminate the need for IP addresses."
+      },
+      {
+        "key": "C",
+        "text": "To avoid using MAC addresses."
+      },
+      {
+        "key": "D",
+        "text": "To replace routers with switches."
+      }
+    ]
+  },
+  {
+    "id": "q-002-l2-switch",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch1-general-routing",
+    "nodeId": "n-l2-switch",
+    "qtype": "true_false",
+    "stem": "A Layer 2 switch forwards frames by destination IP address.",
+    "answerKey": "false",
+    "explanation": "A Layer 2 switch forwards by destination MAC address; a router forwards by IP prefix.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 8,
+        "blocks": [
+          "sp2",
+          "sp11"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 12,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "diagnostic"
+  },
+  {
+    "id": "q-003-router",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch1-general-routing",
+    "nodeId": "n-router",
+    "qtype": "single_choice",
+    "stem": "Which layer does a router primarily operate at?",
+    "answerKey": "A",
+    "explanation": "Routers forward packets by destination IP prefix at the network layer.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 13,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 16,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "diagnostic",
+    "options": [
+      {
+        "key": "A",
+        "text": "Network layer"
+      },
+      {
+        "key": "B",
+        "text": "Data link layer"
+      },
+      {
+        "key": "C",
+        "text": "Transport layer"
+      },
+      {
+        "key": "D",
+        "text": "Application layer"
+      }
+    ]
+  },
+  {
+    "id": "q-004-encapsulation",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch1-general-routing",
+    "nodeId": "n-encapsulation",
+    "qtype": "true_false",
+    "stem": "The destination MAC address in a frame stays the same across every router hop.",
+    "answerKey": "false",
+    "explanation": "Each hop rewrites the link header, so the destination MAC changes while the IP address does not.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 18,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 20,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "diagnostic"
+  },
+  {
+    "id": "q-005-distance-vector",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch1-general-routing",
+    "nodeId": "n-distance-vector",
+    "qtype": "single_choice",
+    "stem": "Which mechanism prevents count-to-infinity in distance-vector routing?",
+    "answerKey": "A",
+    "explanation": "Split horizon, poison reverse, hold-down, and triggered updates mitigate the loop.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 23,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 35,
+        "blocks": [
+          "sp2",
+          "sp19"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "diagnostic",
+    "options": [
+      {
+        "key": "A",
+        "text": "Split horizon"
+      },
+      {
+        "key": "B",
+        "text": "Dijkstra SPF"
+      },
+      {
+        "key": "C",
+        "text": "Link-state database"
+      },
+      {
+        "key": "D",
+        "text": "BGP path vector"
+      }
+    ]
+  },
+  {
+    "id": "q-006-link-state",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch1-general-routing",
+    "nodeId": "n-link-state",
+    "qtype": "single_choice",
+    "stem": "What does a link-state router build before running SPF?",
+    "answerKey": "A",
+    "explanation": "The LSDB is the topology map on which the SPF computation runs.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 36,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 39,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "diagnostic",
+    "options": [
+      {
+        "key": "A",
+        "text": "A link-state database"
+      },
+      {
+        "key": "B",
+        "text": "An ARP cache"
+      },
+      {
+        "key": "C",
+        "text": "A MAC table"
+      },
+      {
+        "key": "D",
+        "text": "An ACL"
+      }
+    ]
+  },
+  {
+    "id": "q-007-autonomous-system",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch1-general-routing",
+    "nodeId": "n-autonomous-system",
+    "qtype": "true_false",
+    "stem": "An autonomous system is a set of networks under one administrative policy.",
+    "answerKey": "true",
+    "explanation": "An AS is defined by a single administrative and routing policy.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 40,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "diagnostic"
+  },
+  {
+    "id": "q-008-tcpip-stack",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch2-tcpip-addressing",
+    "nodeId": "n-tcpip-stack",
+    "qtype": "single_choice",
+    "stem": "Which TCP/IP layer corresponds to the OSI network layer?",
+    "answerKey": "A",
+    "explanation": "The Internet layer of TCP/IP corresponds to the OSI network layer.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 45,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 49,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "diagnostic",
+    "options": [
+      {
+        "key": "A",
+        "text": "Internet layer"
+      },
+      {
+        "key": "B",
+        "text": "Transport layer"
+      },
+      {
+        "key": "C",
+        "text": "Application layer"
+      },
+      {
+        "key": "D",
+        "text": "Network interface layer"
+      }
+    ]
+  },
+  {
+    "id": "q-009-ipv4-header",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch2-tcpip-addressing",
+    "nodeId": "n-ipv4-header",
+    "qtype": "numeric_fill",
+    "stem": "How many bytes is a minimum IPv4 header?",
+    "answerKey": "20",
+    "explanation": "The minimum IPv4 header is 20 bytes when no options are present.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 50,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      }
+    ],
+    "trustTier": "template_generated",
+    "usage": "diagnostic",
+    "numericTolerance": 0.01
+  },
+  {
+    "id": "q-010-protocol-port",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch2-tcpip-addressing",
+    "nodeId": "n-protocol-port",
+    "qtype": "numeric_fill",
+    "stem": "What is the highest well-known TCP/UDP port number?",
+    "answerKey": "1023",
+    "explanation": "Well-known ports occupy the range 0 through 1023.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 51,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 52,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "template_generated",
+    "usage": "diagnostic",
+    "numericTolerance": 0.01
+  },
+  {
+    "id": "q-011-demux",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch2-tcpip-addressing",
+    "nodeId": "n-demux",
+    "qtype": "single_choice",
+    "stem": "At which level does a host use the IP protocol number?",
+    "answerKey": "A",
+    "explanation": "The protocol number is an IPv4 header field used at the Internet layer.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 53,
+        "blocks": [
+          "sp2",
+          "sp31"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline",
+    "options": [
+      {
+        "key": "A",
+        "text": "Internet layer"
+      },
+      {
+        "key": "B",
+        "text": "Link layer"
+      },
+      {
+        "key": "C",
+        "text": "Application layer"
+      },
+      {
+        "key": "D",
+        "text": "Physical layer"
+      }
+    ]
+  },
+  {
+    "id": "q-012-ipv4-address",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch2-tcpip-addressing",
+    "nodeId": "n-ipv4-address",
+    "qtype": "numeric_fill",
+    "stem": "How many bits are in an IPv4 address?",
+    "answerKey": "32",
+    "explanation": "IPv4 addresses are 32 bits long.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 55,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 58,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "template_generated",
+    "usage": "inline",
+    "numericTolerance": 0.01
+  },
+  {
+    "id": "q-013-subnet-mask",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch2-tcpip-addressing",
+    "nodeId": "n-subnet-mask",
+    "qtype": "single_choice",
+    "stem": "What operation compares an address with a subnet mask?",
+    "answerKey": "A",
+    "explanation": "The address and mask are ANDed to obtain the network/subnet prefix.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 59,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 64,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline",
+    "options": [
+      {
+        "key": "A",
+        "text": "Bitwise AND"
+      },
+      {
+        "key": "B",
+        "text": "Bitwise OR"
+      },
+      {
+        "key": "C",
+        "text": "Bitwise XOR"
+      },
+      {
+        "key": "D",
+        "text": "Bitwise NOT"
+      }
+    ]
+  },
+  {
+    "id": "q-014-vlsm",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch2-tcpip-addressing",
+    "nodeId": "n-vlsm",
+    "qtype": "true_false",
+    "stem": "VLSM requires every subnet to use the same mask length.",
+    "answerKey": "false",
+    "explanation": "VLSM deliberately uses different prefix lengths for different subnets.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 65,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 66,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline"
+  },
+  {
+    "id": "q-015-route-determine",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch3-ip-behavior",
+    "nodeId": "n-route-determine",
+    "qtype": "single_choice",
+    "stem": "What does a host compare first to decide local or remote delivery?",
+    "answerKey": "A",
+    "explanation": "The host ANDs the destination and its own address with the mask and compares the results.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 68,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 71,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline",
+    "options": [
+      {
+        "key": "A",
+        "text": "The destination prefix with its own prefix under the mask"
+      },
+      {
+        "key": "B",
+        "text": "The destination MAC address"
+      },
+      {
+        "key": "C",
+        "text": "The DNS name"
+      },
+      {
+        "key": "D",
+        "text": "The TTL value"
+      }
+    ]
+  },
+  {
+    "id": "q-016-next-hop",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch3-ip-behavior",
+    "nodeId": "n-next-hop",
+    "qtype": "true_false",
+    "stem": "For a remote destination, the host resolves the next-hop gateway's MAC address.",
+    "answerKey": "true",
+    "explanation": "The host needs the gateway MAC to build the link-layer frame.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 72,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 75,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline"
+  },
+  {
+    "id": "q-017-arp",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch3-ip-behavior",
+    "nodeId": "n-arp",
+    "qtype": "single_choice",
+    "stem": "How does ARP request a MAC address?",
+    "answerKey": "A",
+    "explanation": "The ARP request is broadcast so the owner of the target IP can reply.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 76,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 84,
+        "blocks": [
+          "sp2",
+          "sp19"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline",
+    "options": [
+      {
+        "key": "A",
+        "text": "With a broadcast request"
+      },
+      {
+        "key": "B",
+        "text": "With a unicast request to the gateway"
+      },
+      {
+        "key": "C",
+        "text": "With a multicast request to 224.0.0.5"
+      },
+      {
+        "key": "D",
+        "text": "With an anycast request"
+      }
+    ]
+  },
+  {
+    "id": "q-018-proxy-arp",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch3-ip-behavior",
+    "nodeId": "n-proxy-arp",
+    "qtype": "true_false",
+    "stem": "Proxy ARP lets a router answer ARP requests for hosts on another subnet.",
+    "answerKey": "true",
+    "explanation": "The router replies with its own MAC and forwards traffic for the remote host.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 89,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 92,
+        "blocks": [
+          "sp2",
+          "sp23"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline"
+  },
+  {
+    "id": "q-019-gratuitous-arp",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch3-ip-behavior",
+    "nodeId": "n-gratuitous-arp",
+    "qtype": "single_choice",
+    "stem": "What is gratuitous ARP used for?",
+    "answerKey": "A",
+    "explanation": "A host announces its mapping without a request to detect duplicates or refresh caches.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 93,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline",
+    "options": [
+      {
+        "key": "A",
+        "text": "Duplicate address detection and cache refresh"
+      },
+      {
+        "key": "B",
+        "text": "Route redistribution"
+      },
+      {
+        "key": "C",
+        "text": "DHCP relay"
+      },
+      {
+        "key": "D",
+        "text": "BGP path selection"
+      }
+    ]
+  },
+  {
+    "id": "q-020-arp-security",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch3-ip-behavior",
+    "nodeId": "n-arp-security",
+    "qtype": "true_false",
+    "stem": "ARP messages are authenticated by default.",
+    "answerKey": "false",
+    "explanation": "ARP has no authentication, which enables spoofing and cache poisoning.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 93,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline"
+  },
+  {
+    "id": "q-021-topology",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch4-routed-example",
+    "nodeId": "n-topology",
+    "qtype": "single_choice",
+    "stem": "In the worked example, how many routers are on the path?",
+    "answerKey": "A",
+    "explanation": "The example uses routers W, X, Y, and Z.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 95,
+        "blocks": [
+          "sp2",
+          "sp9"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline",
+    "options": [
+      {
+        "key": "A",
+        "text": "Four"
+      },
+      {
+        "key": "B",
+        "text": "Two"
+      },
+      {
+        "key": "C",
+        "text": "Six"
+      },
+      {
+        "key": "D",
+        "text": "Eight"
+      }
+    ]
+  },
+  {
+    "id": "q-022-six-steps",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch4-routed-example",
+    "nodeId": "n-six-steps",
+    "qtype": "numeric_fill",
+    "stem": "How many steps are in the worked data-transfer example?",
+    "answerKey": "6",
+    "explanation": "The example is explicitly described as a six-step transfer.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 96,
+        "blocks": [
+          "sp2",
+          "sp9"
+        ]
+      }
+    ],
+    "trustTier": "template_generated",
+    "usage": "inline",
+    "numericTolerance": 0.01
+  },
+  {
+    "id": "q-023-step1",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch4-routed-example",
+    "nodeId": "n-step1",
+    "qtype": "true_false",
+    "stem": "Host A sends the first frame to the gateway's MAC address, not the final destination's MAC.",
+    "answerKey": "true",
+    "explanation": "The first frame is addressed to the first-hop gateway.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 97,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline"
+  },
+  {
+    "id": "q-024-step2-3",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch4-routed-example",
+    "nodeId": "n-step2-3",
+    "qtype": "single_choice",
+    "stem": "What does router X do after stripping the link header?",
+    "answerKey": "A",
+    "explanation": "The router performs a prefix lookup and builds a new link header for the next hop.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 98,
+        "blocks": [
+          "sp2",
+          "sp9"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 99,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline",
+    "options": [
+      {
+        "key": "A",
+        "text": "It looks up the destination prefix and rewrites the frame."
+      },
+      {
+        "key": "B",
+        "text": "It changes the source IP address."
+      },
+      {
+        "key": "C",
+        "text": "It runs DNS for the destination."
+      },
+      {
+        "key": "D",
+        "text": "It sends an ARP reply to the destination host."
+      }
+    ]
+  },
+  {
+    "id": "q-025-step4-6",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch4-routed-example",
+    "nodeId": "n-step4-6",
+    "qtype": "true_false",
+    "stem": "The final router delivers the packet on the destination LAN and host B decapsulates it.",
+    "answerKey": "true",
+    "explanation": "The last hop delivers the frame locally, and host B removes the link header.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 100,
+        "blocks": [
+          "sp2",
+          "sp9"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 102,
+        "blocks": [
+          "sp2",
+          "sp9"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline"
+  },
+  {
+    "id": "q-026-dns",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch4-routed-example",
+    "nodeId": "n-dns",
+    "qtype": "single_choice",
+    "stem": "What does DNS resolve?",
+    "answerKey": "A",
+    "explanation": "DNS maps host names to IP addresses before routing.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 103,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck",
+    "options": [
+      {
+        "key": "A",
+        "text": "Names to IP addresses"
+      },
+      {
+        "key": "B",
+        "text": "IP addresses to MAC addresses"
+      },
+      {
+        "key": "C",
+        "text": "Ports to protocols"
+      },
+      {
+        "key": "D",
+        "text": "AS numbers to routes"
+      }
+    ]
+  },
+  {
+    "id": "q-027-rip",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch5-routing-protocols",
+    "nodeId": "n-rip",
+    "qtype": "numeric_fill",
+    "stem": "What is RIP's maximum hop count?",
+    "answerKey": "15",
+    "explanation": "RIP treats 16 hops as infinity, so the maximum valid count is 15.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 106,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 108,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      }
+    ],
+    "trustTier": "template_generated",
+    "usage": "selfcheck",
+    "numericTolerance": 0.01
+  },
+  {
+    "id": "q-028-admin-distance",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch5-routing-protocols",
+    "nodeId": "n-admin-distance",
+    "qtype": "single_choice",
+    "stem": "What does a lower administrative distance mean?",
+    "answerKey": "A",
+    "explanation": "Lower administrative distance is preferred when sources compete.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 109,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck",
+    "options": [
+      {
+        "key": "A",
+        "text": "A more preferred route source"
+      },
+      {
+        "key": "B",
+        "text": "A less preferred route source"
+      },
+      {
+        "key": "C",
+        "text": "An equal-cost path"
+      },
+      {
+        "key": "D",
+        "text": "An unreachable route"
+      }
+    ]
+  },
+  {
+    "id": "q-029-eigrp",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch5-routing-protocols",
+    "nodeId": "n-eigrp",
+    "qtype": "true_false",
+    "stem": "EIGRP uses a composite metric based on bandwidth and delay.",
+    "answerKey": "true",
+    "explanation": "EIGRP combines bandwidth, delay, load, and reliability into its metric.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 110,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 113,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck"
+  },
+  {
+    "id": "q-030-ecmp",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch5-routing-protocols",
+    "nodeId": "n-ecmp",
+    "qtype": "single_choice",
+    "stem": "What does ECMP use?",
+    "answerKey": "A",
+    "explanation": "ECMP load-shares over several paths with the same metric.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 114,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck",
+    "options": [
+      {
+        "key": "A",
+        "text": "Multiple equal-cost paths"
+      },
+      {
+        "key": "B",
+        "text": "Only one path"
+      },
+      {
+        "key": "C",
+        "text": "Broadcast delivery"
+      },
+      {
+        "key": "D",
+        "text": "Label switching only"
+      }
+    ]
+  },
+  {
+    "id": "q-031-redistribution",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch5-routing-protocols",
+    "nodeId": "n-redistribution",
+    "qtype": "true_false",
+    "stem": "Route redistribution can create loops if metrics and filters are not controlled.",
+    "answerKey": "true",
+    "explanation": "Redistribution requires careful metric translation and filtering to avoid loops.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 115,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 117,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck"
+  },
+  {
+    "id": "q-032-ospf-overview",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch5-routing-protocols",
+    "nodeId": "n-ospf-overview",
+    "qtype": "single_choice",
+    "stem": "What does OSPF use to compute shortest paths?",
+    "answerKey": "A",
+    "explanation": "OSPF runs SPF on the link-state database.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 118,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 122,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck",
+    "options": [
+      {
+        "key": "A",
+        "text": "SPF/Dijkstra on the LSDB"
+      },
+      {
+        "key": "B",
+        "text": "Hop count only"
+      },
+      {
+        "key": "C",
+        "text": "Path vectors"
+      },
+      {
+        "key": "D",
+        "text": "ARP"
+      }
+    ]
+  },
+  {
+    "id": "q-033-ospf-neighbor",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch5-routing-protocols",
+    "nodeId": "n-ospf-neighbor",
+    "qtype": "single_choice",
+    "stem": "Which OSPF packet discovers neighbors?",
+    "answerKey": "A",
+    "explanation": "OSPF Hello packets discover and maintain neighbors.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 123,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 129,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck",
+    "options": [
+      {
+        "key": "A",
+        "text": "Hello"
+      },
+      {
+        "key": "B",
+        "text": "LSA"
+      },
+      {
+        "key": "C",
+        "text": "LSU"
+      },
+      {
+        "key": "D",
+        "text": "DBD"
+      }
+    ]
+  },
+  {
+    "id": "q-034-bgp",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch5-routing-protocols",
+    "nodeId": "n-bgp",
+    "qtype": "true_false",
+    "stem": "BGP is an exterior gateway protocol that exchanges routes between autonomous systems.",
+    "answerKey": "true",
+    "explanation": "BGP-4 is the Internet exterior gateway protocol.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 131,
+        "blocks": [
+          "sp2",
+          "sp18"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 134,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck"
+  },
+  {
+    "id": "q-035-acl",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch6-access-extra",
+    "nodeId": "n-acl",
+    "qtype": "single_choice",
+    "stem": "Which ACL type can match source, destination, protocol, and port?",
+    "answerKey": "A",
+    "explanation": "Extended ACLs match protocol, addresses, and ports; standard ACLs match source only.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 136,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 140,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck",
+    "options": [
+      {
+        "key": "A",
+        "text": "Extended ACL"
+      },
+      {
+        "key": "B",
+        "text": "Standard ACL"
+      },
+      {
+        "key": "C",
+        "text": "MAC ACL"
+      },
+      {
+        "key": "D",
+        "text": "Route map"
+      }
+    ]
+  },
+  {
+    "id": "q-036-dhcp-relay",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch6-access-extra",
+    "nodeId": "n-dhcp-relay",
+    "qtype": "true_false",
+    "stem": "A DHCP relay forwards broadcast requests to a server on another subnet.",
+    "answerKey": "true",
+    "explanation": "The relay uses a helper address to reach the DHCP server.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 142,
+        "blocks": [
+          "sp2",
+          "sp25"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 143,
+        "blocks": [
+          "sp2",
+          "sp21"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck"
+  },
+  {
+    "id": "q-037-secondary-address",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch6-access-extra",
+    "nodeId": "n-secondary-address",
+    "qtype": "single_choice",
+    "stem": "Why use a secondary address?",
+    "answerKey": "A",
+    "explanation": "A secondary address adds another subnet to the same interface.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 144,
+        "blocks": [
+          "sp2",
+          "sp9"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck",
+    "options": [
+      {
+        "key": "A",
+        "text": "To serve multiple subnets on one interface"
+      },
+      {
+        "key": "B",
+        "text": "To encrypt traffic"
+      },
+      {
+        "key": "C",
+        "text": "To run BGP"
+      },
+      {
+        "key": "D",
+        "text": "To disable ARP"
+      }
+    ]
+  },
+  {
+    "id": "q-038-unnumbered",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch6-access-extra",
+    "nodeId": "n-unnumbered",
+    "qtype": "true_false",
+    "stem": "An unnumbered interface borrows an address from a loopback interface.",
+    "answerKey": "true",
+    "explanation": "Unnumbered interfaces conserve addresses on point-to-point links.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 145,
+        "blocks": [
+          "sp2",
+          "sp10"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck"
+  },
+  {
+    "id": "q-039-ipv6-motivation",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch7-ipv6",
+    "nodeId": "n-ipv6-motivation",
+    "qtype": "single_choice",
+    "stem": "What is the main motivation for IPv6?",
+    "answerKey": "A",
+    "explanation": "IPv6 was designed to overcome the limited IPv4 address space.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 147,
+        "blocks": [
+          "sp2",
+          "sp7"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 148,
+        "blocks": [
+          "sp2"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck",
+    "options": [
+      {
+        "key": "A",
+        "text": "IPv4 address exhaustion"
+      },
+      {
+        "key": "B",
+        "text": "Faster Ethernet"
+      },
+      {
+        "key": "C",
+        "text": "Replacing TCP"
+      },
+      {
+        "key": "D",
+        "text": "Eliminating routing"
+      }
+    ]
+  },
+  {
+    "id": "q-040-ipv6-header",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch7-ipv6",
+    "nodeId": "n-ipv6-header",
+    "qtype": "numeric_fill",
+    "stem": "How many bytes is the fixed IPv6 header?",
+    "answerKey": "40",
+    "explanation": "The fixed IPv6 header is 40 bytes.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 149,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 150,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      }
+    ],
+    "trustTier": "template_generated",
+    "usage": "selfcheck",
+    "numericTolerance": 0.01
+  },
+  {
+    "id": "q-041-ipv6-addressing",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch7-ipv6",
+    "nodeId": "n-ipv6-addressing",
+    "qtype": "numeric_fill",
+    "stem": "How many bits are in an IPv6 address?",
+    "answerKey": "128",
+    "explanation": "IPv6 addresses are 128 bits long.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 151,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 152,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "template_generated",
+    "usage": "selfcheck",
+    "numericTolerance": 0.01
+  },
+  {
+    "id": "q-042-ipv6-nd",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch7-ipv6",
+    "nodeId": "n-ipv6-nd",
+    "qtype": "single_choice",
+    "stem": "Which protocol does IPv6 Neighbor Discovery use?",
+    "answerKey": "A",
+    "explanation": "Neighbor Discovery is carried by ICMPv6 messages.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 153,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck",
+    "options": [
+      {
+        "key": "A",
+        "text": "ICMPv6"
+      },
+      {
+        "key": "B",
+        "text": "ARP"
+      },
+      {
+        "key": "C",
+        "text": "DHCPv4"
+      },
+      {
+        "key": "D",
+        "text": "BGP"
+      }
+    ]
+  },
+  {
+    "id": "q-043-ipv6-routing",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch7-ipv6",
+    "nodeId": "n-ipv6-routing",
+    "qtype": "true_false",
+    "stem": "OSPFv3 is an IPv6 routing protocol.",
+    "answerKey": "true",
+    "explanation": "OSPFv3 is the IPv6 version of OSPF.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 154,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck"
+  },
+  {
+    "id": "q-044-ipv6-transition",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch7-ipv6",
+    "nodeId": "n-ipv6-transition",
+    "qtype": "single_choice",
+    "stem": "Which is an IPv4/IPv6 coexistence mechanism?",
+    "answerKey": "A",
+    "explanation": "Dual stack, tunneling, and translation allow coexistence.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 155,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 157,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck",
+    "options": [
+      {
+        "key": "A",
+        "text": "Dual stack"
+      },
+      {
+        "key": "B",
+        "text": "Split horizon"
+      },
+      {
+        "key": "C",
+        "text": "Poison reverse"
+      },
+      {
+        "key": "D",
+        "text": "VLSM"
+      }
+    ]
+  },
+  {
+    "id": "q-045-multicast-basics",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch8-multicast-mpls",
+    "nodeId": "n-multicast-basics",
+    "qtype": "single_choice",
+    "stem": "What does multicast send?",
+    "answerKey": "A",
+    "explanation": "Multicast delivers one copy to all interested receivers in a group.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 159,
+        "blocks": [
+          "sp2",
+          "sp8"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 161,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck",
+    "options": [
+      {
+        "key": "A",
+        "text": "One copy to a group"
+      },
+      {
+        "key": "B",
+        "text": "One copy to every host"
+      },
+      {
+        "key": "C",
+        "text": "One copy to one host"
+      },
+      {
+        "key": "D",
+        "text": "No copies"
+      }
+    ]
+  },
+  {
+    "id": "q-046-igmp-mld",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch8-multicast-mpls",
+    "nodeId": "n-igmp-mld",
+    "qtype": "true_false",
+    "stem": "MLD is the IPv6 counterpart of IGMP.",
+    "answerKey": "true",
+    "explanation": "MLD manages IPv6 multicast group membership.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 162,
+        "blocks": [
+          "sp2",
+          "sp16"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck"
+  },
+  {
+    "id": "q-047-multicast-routing",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch8-multicast-mpls",
+    "nodeId": "n-multicast-routing",
+    "qtype": "single_choice",
+    "stem": "What check does multicast routing use to avoid loops?",
+    "answerKey": "A",
+    "explanation": "RPF checks that multicast traffic arrives on the expected upstream interface.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 163,
+        "blocks": [
+          "sp2",
+          "sp5"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 166,
+        "blocks": [
+          "sp2",
+          "sp27"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck",
+    "options": [
+      {
+        "key": "A",
+        "text": "Reverse Path Forwarding"
+      },
+      {
+        "key": "B",
+        "text": "Split horizon"
+      },
+      {
+        "key": "C",
+        "text": "ARP"
+      },
+      {
+        "key": "D",
+        "text": "NAT"
+      }
+    ]
+  },
+  {
+    "id": "q-048-rsvp",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch8-multicast-mpls",
+    "nodeId": "n-rsvp",
+    "qtype": "true_false",
+    "stem": "RSVP is a resource reservation protocol with limited current deployment.",
+    "answerKey": "true",
+    "explanation": "RSVP reserves resources along a path but is a legacy signaling protocol.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 167,
+        "blocks": [
+          "sp2",
+          "sp26"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck"
+  },
+  {
+    "id": "q-049-mpls",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch8-multicast-mpls",
+    "nodeId": "n-mpls",
+    "qtype": "single_choice",
+    "stem": "What does MPLS use to forward packets?",
+    "answerKey": "A",
+    "explanation": "MPLS switches packets by short labels instead of IP lookups.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 169,
+        "blocks": [
+          "sp2",
+          "sp4"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 172,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck",
+    "options": [
+      {
+        "key": "A",
+        "text": "Labels"
+      },
+      {
+        "key": "B",
+        "text": "MAC addresses only"
+      },
+      {
+        "key": "C",
+        "text": "DNS names"
+      },
+      {
+        "key": "D",
+        "text": "Port numbers only"
+      }
+    ]
+  },
+  {
+    "id": "q-050-vrrp",
+    "courseId": "tcpip-routing-2026",
+    "chapterId": "ch8-multicast-mpls",
+    "nodeId": "n-vrrp",
+    "qtype": "single_choice",
+    "stem": "What does VRRP provide?",
+    "answerKey": "A",
+    "explanation": "VRRP provides a virtual router that survives a gateway failure.",
+    "evidence": [
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 173,
+        "blocks": [
+          "sp2",
+          "sp6"
+        ]
+      },
+      {
+        "docId": "tcpip-2026-pptx",
+        "page": 174,
+        "blocks": [
+          "sp2",
+          "sp12"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck",
+    "options": [
+      {
+        "key": "A",
+        "text": "A redundant default gateway"
+      },
+      {
+        "key": "B",
+        "text": "A routing protocol for ASes"
+      },
+      {
+        "key": "C",
+        "text": "A multicast group"
+      },
+      {
+        "key": "D",
+        "text": "A DHCP relay"
+      }
+    ]
+  }
+]

@@ -1,0 +1,296 @@
+{
+  "courseId": "tcpip-routing-2026",
+  "round": 1,
+  "kind": "round1-dispute-arbitration",
+  "decidedAt": "2026-12-14",
+  "decidedBy": "项目负责人逐条确认（证据页由开发方整理）",
+  "scope": {
+    "round1Pairs": 49,
+    "agreedPairs": 25,
+    "disagreements": 24,
+    "entries": 25,
+    "note": "24 条分歧全部入表；另含 p-35，双方均判 hard 但图谱为 soft，按 Round 2 既有仲裁沿用 soft。其余 24 个一致对保持原标签，不在本表重复。"
+  },
+  "rules": {
+    "hard": "目标的核心讲解直接以前置的定义、记法或步骤为出发点，课程顺序上前置是必要铺垫。",
+    "soft": "目标可自成体系地理解，前置提供背景或在示例中复用，属有益但非必要的上下文。",
+    "drop": "任一方判 related 即视为非先修关系，不保留边。"
+  },
+  "entries": [
+    {
+      "pairId": "p-01",
+      "prereqNodeId": "n-internetwork",
+      "targetNodeId": "n-l2-switch",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "hard",
+      "evidencePage": 8,
+      "rationale": "目标开篇 p8「Interconnection devices and the OSI model」把桥定义为互连异构链路的设备，讲解直接以互联网异构性为出发点。"
+    },
+    {
+      "pairId": "p-02",
+      "prereqNodeId": "n-l2-switch",
+      "targetNodeId": "n-router",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "hard",
+      "evidencePage": 13,
+      "rationale": "p13 路由器开篇即与 L2 设备对照（operate at the network layer），分层分工是目标讲解的出发点。"
+    },
+    {
+      "pairId": "p-03",
+      "prereqNodeId": "n-router",
+      "targetNodeId": "n-encapsulation",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "hard",
+      "evidencePage": 18,
+      "rationale": "p18「network layer versus data link layer」以路由转发的 MAC/IP 分工为前提。"
+    },
+    {
+      "pairId": "p-06",
+      "prereqNodeId": "n-router",
+      "targetNodeId": "n-autonomous-system",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "soft",
+      "evidencePage": 40,
+      "rationale": "p40 只用 OSPF/IS-IS 与 R2 说明 AS，未复用路由器内部机制；AS 属管理域概念，可独立理解。"
+    },
+    {
+      "pairId": "p-08",
+      "prereqNodeId": "n-tcpip-stack",
+      "targetNodeId": "n-ipv4-header",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "hard",
+      "evidencePage": 50,
+      "rationale": "p50 首部字段的版本、协议号等以分层与上层协议为前提。"
+    },
+    {
+      "pairId": "p-09",
+      "prereqNodeId": "n-ipv4-header",
+      "targetNodeId": "n-protocol-port",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "hard",
+      "evidencePage": 51,
+      "rationale": "p51「Demultiplexing at the Internet layer」直接读取首部 Protocol 字段。"
+    },
+    {
+      "pairId": "p-11",
+      "prereqNodeId": "n-tcpip-stack",
+      "targetNodeId": "n-ipv4-address",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "soft",
+      "evidencePage": 55,
+      "rationale": "p55 地址定义（32 位、RFC 791）自成体系，未引用分层术语。"
+    },
+    {
+      "pairId": "p-17",
+      "prereqNodeId": "n-arp",
+      "targetNodeId": "n-proxy-arp",
+      "a": "soft",
+      "b": "hard",
+      "graphTypeBefore": "soft",
+      "final": "hard",
+      "evidencePage": 89,
+      "rationale": "p89 原文「An extension of ARP that routers can run」，目标以 ARP 为直接基础。"
+    },
+    {
+      "pairId": "p-18",
+      "prereqNodeId": "n-arp",
+      "targetNodeId": "n-gratuitous-arp",
+      "a": "soft",
+      "b": "hard",
+      "graphTypeBefore": "soft",
+      "final": "hard",
+      "evidencePage": 93,
+      "rationale": "p93 以 ARP 变体讲解免费 ARP。"
+    },
+    {
+      "pairId": "p-19",
+      "prereqNodeId": "n-arp",
+      "targetNodeId": "n-arp-security",
+      "a": "soft",
+      "b": "hard",
+      "graphTypeBefore": "soft",
+      "final": "hard",
+      "evidencePage": 93,
+      "rationale": "p93 缓存投毒与防护建立在 ARP 缓存机制上。"
+    },
+    {
+      "pairId": "p-20",
+      "prereqNodeId": "n-arp",
+      "targetNodeId": "n-topology",
+      "a": "hard",
+      "b": "related",
+      "graphTypeBefore": "hard",
+      "final": "drop",
+      "evidencePage": 95,
+      "rationale": "p95 是地址与 MAC 标注的拓扑图，读图不需要 ARP；B 判 related，按「related 不等于先修」删除。"
+    },
+    {
+      "pairId": "p-28",
+      "prereqNodeId": "n-rip",
+      "targetNodeId": "n-eigrp",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "soft",
+      "evidencePage": 110,
+      "rationale": "p110 以 IGRP→EIGRP 演进为主线，EIGRP 属高级距离向量，不依赖 RIP 具体机制。"
+    },
+    {
+      "pairId": "p-29",
+      "prereqNodeId": "n-eigrp",
+      "targetNodeId": "n-ecmp",
+      "a": "soft",
+      "b": "related",
+      "graphTypeBefore": "soft",
+      "final": "drop",
+      "evidencePage": 114,
+      "rationale": "p114 多路径面向任意协议，不依赖 EIGRP 复合度量；B 判 related。"
+    },
+    {
+      "pairId": "p-30",
+      "prereqNodeId": "n-eigrp",
+      "targetNodeId": "n-redistribution",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "soft",
+      "evidencePage": 115,
+      "rationale": "p115–116 以 RIP/EIGRP 双域作示例，属示例依赖而非概念前提。"
+    },
+    {
+      "pairId": "p-34",
+      "prereqNodeId": "n-router",
+      "targetNodeId": "n-acl",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "hard",
+      "evidencePage": 136,
+      "rationale": "p136「ACLs in the router's processing flow」，目标把 ACL 放在路由器转发路径上讲解。"
+    },
+    {
+      "pairId": "p-35",
+      "prereqNodeId": "n-subnet-mask",
+      "targetNodeId": "n-dhcp-relay",
+      "a": "hard",
+      "b": "hard",
+      "graphTypeBefore": "soft",
+      "final": "soft",
+      "evidencePage": 142,
+      "rationale": "双方 Round 1 均判 hard，但 Round 2 已仲裁 r2-34 为 soft；沿用既有裁决，避免同一边跨轮次冲突。"
+    },
+    {
+      "pairId": "p-38",
+      "prereqNodeId": "n-ipv4-address",
+      "targetNodeId": "n-ipv6-motivation",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "hard",
+      "evidencePage": 147,
+      "rationale": "p147 以「32 bits = 4.29 billion」和类别浪费为出发点。"
+    },
+    {
+      "pairId": "p-39",
+      "prereqNodeId": "n-ipv6-motivation",
+      "targetNodeId": "n-ipv6-header",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "soft",
+      "evidencePage": 149,
+      "rationale": "p149 首部结构可独立理解，动机只提供背景。"
+    },
+    {
+      "pairId": "p-40",
+      "prereqNodeId": "n-ipv6-motivation",
+      "targetNodeId": "n-ipv6-addressing",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "soft",
+      "evidencePage": 151,
+      "rationale": "p151 记法与地址类型自成体系。"
+    },
+    {
+      "pairId": "p-42",
+      "prereqNodeId": "n-ipv6-addressing",
+      "targetNodeId": "n-ipv6-routing",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "hard",
+      "evidencePage": 154,
+      "rationale": "p154 以 /64 子网与 PI/PA 为前提。"
+    },
+    {
+      "pairId": "p-44",
+      "prereqNodeId": "n-ipv4-address",
+      "targetNodeId": "n-multicast-basics",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "hard",
+      "evidencePage": 160,
+      "rationale": "p160 组播地址 1110 前缀复用 IPv4 地址结构。"
+    },
+    {
+      "pairId": "p-46",
+      "prereqNodeId": "n-igmp-mld",
+      "targetNodeId": "n-multicast-routing",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "hard",
+      "evidencePage": 163,
+      "rationale": "p163–164 dense/sparse 与 RPF 以 IGMP 成员发现为前提。"
+    },
+    {
+      "pairId": "p-47",
+      "prereqNodeId": "n-multicast-routing",
+      "targetNodeId": "n-rsvp",
+      "a": "soft",
+      "b": "related",
+      "graphTypeBefore": "soft",
+      "final": "drop",
+      "evidencePage": 167,
+      "rationale": "p167 RSVP 为逐流预留，可独立于组播路由理解；B 判 related。"
+    },
+    {
+      "pairId": "p-48",
+      "prereqNodeId": "n-router",
+      "targetNodeId": "n-mpls",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "hard",
+      "evidencePage": 169,
+      "rationale": "p169–170 标签交换以 IP 转发对照讲解。"
+    },
+    {
+      "pairId": "p-49",
+      "prereqNodeId": "n-router",
+      "targetNodeId": "n-vrrp",
+      "a": "hard",
+      "b": "soft",
+      "graphTypeBefore": "hard",
+      "final": "hard",
+      "evidencePage": 173,
+      "rationale": "p173 虚拟路由器/默认网关直接建立在路由器概念上。"
+    }
+  ]
+}

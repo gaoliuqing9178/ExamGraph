@@ -1,0 +1,202 @@
+[
+  {
+    "pairId": "r2-01",
+    "label": "not_prerequisite",
+    "note": "RIP（106-108）讲距离向量、跳数度量与 15 跳上限，BGP-4（131-134）讲 AS 间路径向量与属性选路，二者分属内部/外部网关，RIP 的讲解完全不引用 BGP 的路径属性或 AS 概念。"
+  },
+  {
+    "pairId": "r2-02",
+    "label": "prerequisite",
+    "note": "p75 明确交代主机此刻已判定目的地在本地还是需经网关、仅缺链路层地址，p76 的 ARP 页首句即建立在“直连或经网关，链路上始终用 MAC”这一前置结论上，ARP 主线是回答下一跳查找留下的问题。"
+  },
+  {
+    "pairId": "r2-03",
+    "label": "not_prerequisite",
+    "note": "EIGRP（110-113）讲复合度量（带宽、时延、负载、可靠性）与 DUAL 可行后继，ARP 缓存安全（93）讲欺骗与防护，两者无概念调用关系。"
+  },
+  {
+    "pairId": "r2-04",
+    "label": "not_prerequisite",
+    "note": "VRRP（173-174）讲虚拟路由器、虚拟 IP/MAC 与主备切换，IGMP/MLD（162）讲主机加入组播组，VRRP 的讲解不需要组管理机制，最多顺带用到组播地址。"
+  },
+  {
+    "pairId": "r2-05",
+    "label": "prerequisite",
+    "note": "协议栈（45-49）逐层讲“每层加自己的首部、各层地址作用范围不同”，而 p18 网络层与链路层地址之分、p19 沿栈下行的传输、p20 IPv4 封装进以太网帧正是该结论的来源，跳过封装与地址分层就讲不清各层职责。"
+  },
+  {
+    "pairId": "r2-06",
+    "label": "prerequisite",
+    "note": "OSPF 邻居与 LSA（123-129）讨论 Hello、DR/BDR 选举与 LSDB 同步，全部依赖 OSPF overview（118-122）先给出的链路状态、区域与 SPF 拓扑数据库框架。"
+  },
+  {
+    "pairId": "r2-07",
+    "label": "prerequisite",
+    "note": "子网与掩码（59-64）的核心是“掩码与地址按位与后比较网络/子网位”，直接使用 IPv4 地址（55-58）的 32 位结构与 CIDR 前缀记法。"
+  },
+  {
+    "pairId": "r2-08",
+    "label": "prerequisite",
+    "note": "同一算例的连续步骤：Steps 4-6（100-102）从路由器 W 收到分组讲起，分组的到达正是 Steps 2-3（98-99）中 X 查表改写帧头并转给 W 的结果，不学前序步骤则步骤编号与分组来源都无法接续。"
+  },
+  {
+    "pairId": "r2-09",
+    "label": "not_prerequisite",
+    "note": "IPv4 地址与 CIDR（55-58）讲 32 位地址结构与无类前缀，组播基础（159-161）讲组播地址段与 MAC 映射，属后续独立主题，地址编址的讲解不依赖组播。"
+  },
+  {
+    "pairId": "r2-10",
+    "label": "prerequisite",
+    "note": "p96 先把传输拆成六步并给出逐步分工，p97“Step 1”就是该枚举中的第一步（比较前缀、选网关、按网关 MAC 发首帧），目标本身是前置框架的一个片段。"
+  },
+  {
+    "pairId": "r2-11",
+    "label": "prerequisite",
+    "note": "六步传输（96）直接使用 p95 拓扑中的主机 A/B、路由器 W/X 与 172.16.25.0/24、172.16.27.0/24 等地址，没有该场景就无法叙述任何一步。"
+  },
+  {
+    "pairId": "r2-12",
+    "label": "prerequisite",
+    "note": "p106 明说 RIP 是距离向量的直接实现，其跳数度量、周期更新与计数到无穷、水平分割等机制全部沿用距离向量路由（23-35）的概念与术语。"
+  },
+  {
+    "pairId": "r2-13",
+    "label": "not_prerequisite",
+    "note": "MPLS（169-172）讲标签交换与 FIB/LIB/LFIB 映射，DNS（103）讲名字到地址的解析，MPLS 的主线不涉及名字解析。"
+  },
+  {
+    "pairId": "r2-14",
+    "label": "prerequisite",
+    "note": "路由判定（68-71）用“目的地址与自身前缀在掩码下比较”来决定本地/远端，这正是子网掩码（59-64，p60 掩码与与运算、p61 比较示例）给出的方法与记法。"
+  },
+  {
+    "pairId": "r2-15",
+    "label": "not_prerequisite",
+    "note": "DHCP 中继（142-143）讲客户端无地址时广播与 helper 地址转发，IPv6 ND/SLAAC（153）讲 ICMPv6 地址解析与无状态自动配置，两者无前提关系。"
+  },
+  {
+    "pairId": "r2-16",
+    "label": "prerequisite",
+    "note": "三级解复用（53）按 MAC、IP 协议号、端口号逐层分流，直接依赖协议号与端口号（51-52）对“协议号标识载荷、端口标识应用”的定义和取值范围。"
+  },
+  {
+    "pairId": "r2-17",
+    "label": "prerequisite",
+    "note": "IGMP/MLD（162）讲主机加入与离开组播组，前提是组播基础（159-161）已给出“一份发送、组地址 224.0.0.0/4”的模型，否则无从说明“加入哪个组”。"
+  },
+  {
+    "pairId": "r2-18",
+    "label": "not_prerequisite",
+    "note": "距离向量路由（23-35）讲邻居间交换可达性与度量、环路控制，ACL（136-140）讲接口上的报文过滤，前者不引用 ACL 的任何匹配语法。"
+  },
+  {
+    "pairId": "r2-19",
+    "label": "not_prerequisite",
+    "note": "子网与掩码（59-64）只做地址位比较与划分，ARP（76-84）讲 IP 到 MAC 的广播请求/单播应答，且时间上在子网之后，方向与内容均不构成前提。"
+  },
+  {
+    "pairId": "r2-20",
+    "label": "not_prerequisite",
+    "note": "组播路由（163-166）讲分发树、密集/稀疏模式与 RPF 检查，代理 ARP（89-92）讲路由器代答 ARP，二者无概念依赖。"
+  },
+  {
+    "pairId": "r2-21",
+    "label": "not_prerequisite",
+    "note": "RSVP（167）讲沿路径的资源预留信令，免费 ARP（93）讲自报 IP-MAC 映射，前者不需要后者任何内容。"
+  },
+  {
+    "pairId": "r2-22",
+    "label": "prerequisite",
+    "note": "ARP 缓存安全（93）讲缓存投毒与欺骗，其论证完全建立在 ARP（76-84）的请求/应答流程与“结果被缓存”且无认证这一前提上。"
+  },
+  {
+    "pairId": "r2-23",
+    "label": "not_prerequisite",
+    "note": "链路状态路由（36-39）讲泛洪拓扑、LSDB 与最短路径计算，VRRP（173-174）讲默认网关冗余与虚拟 MAC 切换，前者不涉及网关冗余。"
+  },
+  {
+    "pairId": "r2-24",
+    "label": "prerequisite",
+    "note": "免费 ARP（93）是“无需请求即宣告自身 IP-MAC 映射”，必须先用 ARP（76-84）的请求/应答与缓存模型作对照才能说明它“免费”在哪。"
+  },
+  {
+    "pairId": "r2-25",
+    "label": "not_prerequisite",
+    "note": "协议栈（45-49）讲四层分工与各层首部，OSPF overview（118-122）是后续路由协议主题，分层模型不引用 OSPF 的区域或 SPF。"
+  },
+  {
+    "pairId": "r2-26",
+    "label": "prerequisite",
+    "note": "代理 ARP（89-92）是路由器代替其他子网主机应答 ARP 请求，其讲解直接沿用 ARP（76-84）的广播请求与单播应答格式及缓存行为。"
+  },
+  {
+    "pairId": "r2-27",
+    "label": "not_prerequisite",
+    "note": "辅助地址（144）讲一个接口承载多个子网以利改号或聚合，IPv6 地址（151-152）讲 128 位地址类型与作用域，前者属 IPv4 接口配置话题，不依赖 IPv6。"
+  },
+  {
+    "pairId": "r2-28",
+    "label": "not_prerequisite",
+    "note": "BGP-4（131-134）讲 AS 间路径向量交换与属性选路顺序，VLSM（65-66）讲掩码跨八位组以按需划分子网，BGP 的属性决策不进行掩码划分运算。"
+  },
+  {
+    "pairId": "r2-29",
+    "label": "not_prerequisite",
+    "note": "IPv4 首部（50）逐字段讲 20 字节结构，IPv6 地址（151-152）讲 128 位地址与作用域，属后续章节的对照内容，不是学习 IPv4 首部的前提。"
+  },
+  {
+    "pairId": "r2-30",
+    "label": "prerequisite",
+    "note": "OSPF overview（118-122）把 OSPF 定义为链路状态协议并用拓扑数据库与 SPF 解释其工作方式，这些术语与机制正是链路状态路由（36-39）所建立的。"
+  },
+  {
+    "pairId": "r2-31",
+    "label": "not_prerequisite",
+    "note": "ACL（136-140）讲标准/扩展 ACL 匹配源地址、目的地址、协议与端口，IPv6 首部与扩展首部（149-150）讲 40 字节固定头与 Next Header 链，不构成过滤规则的前提。"
+  },
+  {
+    "pairId": "r2-32",
+    "label": "not_prerequisite",
+    "note": "IPv6 路由（154）讲沿用 OSPFv3、RIPng、MP-BGP 等协议族，MPLS（169-172）是更后面的标签交换主题，二者无先修关系。"
+  },
+  {
+    "pairId": "r2-33",
+    "label": "prerequisite",
+    "note": "下一跳网关查找（72-75）以“远端目的地才需要查路由表找下一跳”为出发点，该前提由路由判定（68-71）的本地/远端比较直接给出。"
+  },
+  {
+    "pairId": "r2-34",
+    "label": "not_prerequisite",
+    "note": "DHCP 中继（142-143）的核心是客户端无地址时广播、路由器以 helper 地址与 giaddr 单播转发，不进行掩码按位与比较；子网掩码（59-64）的划分子网技术不是理解中继机制的前提。"
+  },
+  {
+    "pairId": "r2-35",
+    "label": "not_prerequisite",
+    "note": "IPv6 地址（151-152）讲 128 位、三类地址与链路本地/全局作用域，OSPF overview（118-122）讲 IPv4 域内链路状态路由，二者无先修关系。"
+  },
+  {
+    "pairId": "r2-36",
+    "label": "not_prerequisite",
+    "note": "VRRP（173-174）讲虚拟路由器、虚拟 IP/MAC 与主备故障切换，讲清它只需默认网关概念，不需要 TCP/IP 协议栈（45-49）的分层与首部内容。"
+  },
+  {
+    "pairId": "r2-37",
+    "label": "prerequisite",
+    "note": "ND 与 SLAAC（153）依赖链路本地地址、地址类型与“无广播”等前提，这些正是 IPv6 地址（151-152）所定义的内容，否则无法说明邻居地址如何形成。"
+  },
+  {
+    "pairId": "r2-38",
+    "label": "prerequisite",
+    "note": "Steps 2-3（98-99）从“X 收到 A 发出的帧”开始，帧的来源与目的前缀判断在 Step 1（97）中交代，缺此前序步骤则收帧场景无来由。"
+  },
+  {
+    "pairId": "r2-39",
+    "label": "not_prerequisite",
+    "note": "OSPF 邻居与 LSA（123-129）讲 Hello 发现、DR/BDR 与 LSDB 同步，RIP（106-108）是另一族距离向量协议，OSPF 机制不借用 RIP 的跳数度量或更新规则。"
+  },
+  {
+    "pairId": "r2-40",
+    "label": "prerequisite",
+    "note": "VLSM（65-66）以 /29 等超出八位组边界的掩码为例讲解按主机数分配，前提是子网与掩码（59-64）已给出掩码位与按位与比较的方法。"
+  }
+]

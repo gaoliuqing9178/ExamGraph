@@ -1,0 +1,1243 @@
+{
+  "courseId": "tcpip-routing-2026",
+  "kind": "mapping-evaluation-sample",
+  "createdAt": "2026-12-14",
+  "questionCount": 50,
+  "distinctQuestionCount": 50,
+  "provenance": "team-authored mock questions derived from the CC0 1.0 course content; not source slides or a closed-book exam",
+  "authorization": "course CC0 1.0 Universal + team-original questions; see ../../../license.md",
+  "goldSource": "data/presets/tcpip-routing-2026/graph.json#exams",
+  "note": "gold allocations 与 graph.json exams[].allocations 逐项一致；按 nodeId 即可复算 Top-1/Top-3 映射",
+  "questions": [
+    {
+      "id": "exam-01",
+      "examId": "mock-2026",
+      "questionNo": "1",
+      "qtype": "short_answer",
+      "text": "Explain why an internetwork needs routers in addition to Layer 2 switches.",
+      "gold": [
+        {
+          "nodeId": "n-router",
+          "share": 0.6,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-l2-switch",
+          "share": 0.4,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ]
+    },
+    {
+      "id": "exam-02",
+      "examId": "mock-2026",
+      "questionNo": "2",
+      "qtype": "short_answer",
+      "text": "Describe how a switch learns and forwards frames.",
+      "gold": [
+        {
+          "nodeId": "n-l2-switch",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "id": "exam-03",
+      "examId": "mock-2026",
+      "questionNo": "3",
+      "qtype": "short_answer",
+      "text": "Explain the difference between a MAC address and an IP address.",
+      "gold": [
+        {
+          "nodeId": "n-encapsulation",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-ipv4-address",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        18,
+        19,
+        20,
+        55,
+        56,
+        57,
+        58
+      ]
+    },
+    {
+      "id": "exam-04",
+      "examId": "mock-2026",
+      "questionNo": "4",
+      "qtype": "short_answer",
+      "text": "Compare distance-vector and link-state routing.",
+      "gold": [
+        {
+          "nodeId": "n-distance-vector",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-link-state",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39
+      ]
+    },
+    {
+      "id": "exam-05",
+      "examId": "mock-2026",
+      "questionNo": "5",
+      "qtype": "short_answer",
+      "text": "Explain the count-to-infinity problem and two mechanisms that mitigate it.",
+      "gold": [
+        {
+          "nodeId": "n-distance-vector",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35
+      ]
+    },
+    {
+      "id": "exam-06",
+      "examId": "mock-2026",
+      "questionNo": "6",
+      "qtype": "short_answer",
+      "text": "What is an autonomous system, and why are IGPs and EGPs separated?",
+      "gold": [
+        {
+          "nodeId": "n-autonomous-system",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-bgp",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        40,
+        131,
+        132,
+        133,
+        134
+      ]
+    },
+    {
+      "id": "exam-07",
+      "examId": "mock-2026",
+      "questionNo": "7",
+      "qtype": "short_answer",
+      "text": "Describe the four TCP/IP layers and the addressing scope of each.",
+      "gold": [
+        {
+          "nodeId": "n-tcpip-stack",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        45,
+        46,
+        47,
+        48,
+        49
+      ]
+    },
+    {
+      "id": "exam-08",
+      "examId": "mock-2026",
+      "questionNo": "8",
+      "qtype": "short_answer",
+      "text": "List the main fields of the IPv4 header and their purposes.",
+      "gold": [
+        {
+          "nodeId": "n-ipv4-header",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        50
+      ]
+    },
+    {
+      "id": "exam-09",
+      "examId": "mock-2026",
+      "questionNo": "9",
+      "qtype": "short_answer",
+      "text": "Explain protocol numbers and port numbers with examples.",
+      "gold": [
+        {
+          "nodeId": "n-protocol-port",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        51,
+        52
+      ]
+    },
+    {
+      "id": "exam-10",
+      "examId": "mock-2026",
+      "questionNo": "10",
+      "qtype": "short_answer",
+      "text": "Explain three-level demultiplexing at a receiving host.",
+      "gold": [
+        {
+          "nodeId": "n-demux",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-protocol-port",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        51,
+        52,
+        53
+      ]
+    },
+    {
+      "id": "exam-11",
+      "examId": "mock-2026",
+      "questionNo": "11",
+      "qtype": "short_answer",
+      "text": "Explain CIDR and prefix notation.",
+      "gold": [
+        {
+          "nodeId": "n-ipv4-address",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        55,
+        56,
+        57,
+        58
+      ]
+    },
+    {
+      "id": "exam-12",
+      "examId": "mock-2026",
+      "questionNo": "12",
+      "qtype": "calculation",
+      "text": "Given an address and mask, determine the subnet and broadcast address.",
+      "gold": [
+        {
+          "nodeId": "n-subnet-mask",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-ipv4-address",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64
+      ]
+    },
+    {
+      "id": "exam-13",
+      "examId": "mock-2026",
+      "questionNo": "13",
+      "qtype": "short_answer",
+      "text": "Explain VLSM and why it saves addresses.",
+      "gold": [
+        {
+          "nodeId": "n-vlsm",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-subnet-mask",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66
+      ]
+    },
+    {
+      "id": "exam-14",
+      "examId": "mock-2026",
+      "questionNo": "14",
+      "qtype": "short_answer",
+      "text": "Explain how a host decides between local and remote delivery.",
+      "gold": [
+        {
+          "nodeId": "n-route-determine",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-subnet-mask",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        68,
+        69,
+        70,
+        71
+      ]
+    },
+    {
+      "id": "exam-15",
+      "examId": "mock-2026",
+      "questionNo": "15",
+      "qtype": "short_answer",
+      "text": "Explain next-hop lookup and the role of the default gateway.",
+      "gold": [
+        {
+          "nodeId": "n-next-hop",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-route-determine",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75
+      ]
+    },
+    {
+      "id": "exam-16",
+      "examId": "mock-2026",
+      "questionNo": "16",
+      "qtype": "short_answer",
+      "text": "Describe the ARP request/reply exchange.",
+      "gold": [
+        {
+          "nodeId": "n-arp",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84
+      ]
+    },
+    {
+      "id": "exam-17",
+      "examId": "mock-2026",
+      "questionNo": "17",
+      "qtype": "short_answer",
+      "text": "Explain proxy ARP with an example.",
+      "gold": [
+        {
+          "nodeId": "n-proxy-arp",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-arp",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        89,
+        90,
+        91,
+        92
+      ]
+    },
+    {
+      "id": "exam-18",
+      "examId": "mock-2026",
+      "questionNo": "18",
+      "qtype": "short_answer",
+      "text": "Walk through the six-step routed transfer example.",
+      "gold": [
+        {
+          "nodeId": "n-six-steps",
+          "share": 0.25,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-step1",
+          "share": 0.25,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-step2-3",
+          "share": 0.25,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-step4-6",
+          "share": 0.25,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102
+      ]
+    },
+    {
+      "id": "exam-19",
+      "examId": "mock-2026",
+      "questionNo": "19",
+      "qtype": "short_answer",
+      "text": "Explain why the destination MAC changes at each hop but the IP address does not.",
+      "gold": [
+        {
+          "nodeId": "n-encapsulation",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-step2-3",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        18,
+        19,
+        20,
+        98,
+        99
+      ]
+    },
+    {
+      "id": "exam-20",
+      "examId": "mock-2026",
+      "questionNo": "20",
+      "qtype": "short_answer",
+      "text": "Compare the RIP and EIGRP metrics.",
+      "gold": [
+        {
+          "nodeId": "n-rip",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-eigrp",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        106,
+        107,
+        108,
+        110,
+        111,
+        112,
+        113
+      ]
+    },
+    {
+      "id": "exam-21",
+      "examId": "mock-2026",
+      "questionNo": "21",
+      "qtype": "short_answer",
+      "text": "Explain administrative distance and route selection.",
+      "gold": [
+        {
+          "nodeId": "n-admin-distance",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-router",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        13,
+        14,
+        15,
+        16,
+        109
+      ]
+    },
+    {
+      "id": "exam-22",
+      "examId": "mock-2026",
+      "questionNo": "22",
+      "qtype": "short_answer",
+      "text": "Explain ECMP and unequal-cost multipath.",
+      "gold": [
+        {
+          "nodeId": "n-ecmp",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-eigrp",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        110,
+        111,
+        112,
+        113,
+        114
+      ]
+    },
+    {
+      "id": "exam-23",
+      "examId": "mock-2026",
+      "questionNo": "23",
+      "qtype": "short_answer",
+      "text": "Explain the risks of route redistribution.",
+      "gold": [
+        {
+          "nodeId": "n-redistribution",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-eigrp",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        110,
+        111,
+        112,
+        113,
+        115,
+        116,
+        117
+      ]
+    },
+    {
+      "id": "exam-24",
+      "examId": "mock-2026",
+      "questionNo": "24",
+      "qtype": "short_answer",
+      "text": "Describe OSPF areas and the link-state database.",
+      "gold": [
+        {
+          "nodeId": "n-ospf-overview",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-link-state",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        36,
+        37,
+        38,
+        39,
+        118,
+        119,
+        120,
+        121,
+        122
+      ]
+    },
+    {
+      "id": "exam-25",
+      "examId": "mock-2026",
+      "questionNo": "25",
+      "qtype": "short_answer",
+      "text": "Explain OSPF Hello, DR, and BDR.",
+      "gold": [
+        {
+          "nodeId": "n-ospf-neighbor",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-ospf-overview",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129
+      ]
+    },
+    {
+      "id": "exam-26",
+      "examId": "mock-2026",
+      "questionNo": "26",
+      "qtype": "short_answer",
+      "text": "Explain how BGP selects a best path.",
+      "gold": [
+        {
+          "nodeId": "n-bgp",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-autonomous-system",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        40,
+        131,
+        132,
+        133,
+        134
+      ]
+    },
+    {
+      "id": "exam-27",
+      "examId": "mock-2026",
+      "questionNo": "27",
+      "qtype": "short_answer",
+      "text": "Compare standard and extended ACLs.",
+      "gold": [
+        {
+          "nodeId": "n-acl",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        136,
+        137,
+        138,
+        139,
+        140
+      ]
+    },
+    {
+      "id": "exam-28",
+      "examId": "mock-2026",
+      "questionNo": "28",
+      "qtype": "short_answer",
+      "text": "Explain DHCP relay and the broadcast problem.",
+      "gold": [
+        {
+          "nodeId": "n-dhcp-relay",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-subnet-mask",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        142,
+        143
+      ]
+    },
+    {
+      "id": "exam-29",
+      "examId": "mock-2026",
+      "questionNo": "29",
+      "qtype": "short_answer",
+      "text": "Explain the IPv6 header and extension headers.",
+      "gold": [
+        {
+          "nodeId": "n-ipv6-header",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        149,
+        150
+      ]
+    },
+    {
+      "id": "exam-30",
+      "examId": "mock-2026",
+      "questionNo": "30",
+      "qtype": "short_answer",
+      "text": "Explain IPv6 Neighbor Discovery and SLAAC.",
+      "gold": [
+        {
+          "nodeId": "n-ipv6-nd",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-ipv6-addressing",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        151,
+        152,
+        153
+      ]
+    },
+    {
+      "id": "exam-31",
+      "examId": "mock-2026",
+      "questionNo": "31",
+      "qtype": "short_answer",
+      "text": "List three limitations of IPv4 that motivated the design of IPv6.",
+      "gold": [
+        {
+          "nodeId": "n-ipv6-motivation",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        147,
+        148
+      ]
+    },
+    {
+      "id": "exam-32",
+      "examId": "mock-2026",
+      "questionNo": "32",
+      "qtype": "short_answer",
+      "text": "Explain how gratuitous ARP updates switch and host caches after a VRRP failover or a NIC change.",
+      "gold": [
+        {
+          "nodeId": "n-gratuitous-arp",
+          "share": 0.6,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-vrrp",
+          "share": 0.4,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        93,
+        173,
+        174
+      ]
+    },
+    {
+      "id": "exam-33",
+      "examId": "mock-2026",
+      "questionNo": "33",
+      "qtype": "short_answer",
+      "text": "Describe how ARP cache poisoning works and two defenses against it.",
+      "gold": [
+        {
+          "nodeId": "n-arp-security",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        93
+      ]
+    },
+    {
+      "id": "exam-34",
+      "examId": "mock-2026",
+      "questionNo": "34",
+      "qtype": "short_answer",
+      "text": "In the routed internetwork topology, identify the two routers between host A's LAN and host B's LAN.",
+      "gold": [
+        {
+          "nodeId": "n-topology",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        95
+      ]
+    },
+    {
+      "id": "exam-35",
+      "examId": "mock-2026",
+      "questionNo": "35",
+      "qtype": "short_answer",
+      "text": "Explain the role of DNS and the order a host uses to resolve a host name to an IP address.",
+      "gold": [
+        {
+          "nodeId": "n-dns",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        103
+      ]
+    },
+    {
+      "id": "exam-36",
+      "examId": "mock-2026",
+      "questionNo": "36",
+      "qtype": "short_answer",
+      "text": "Explain why a secondary IP address on an interface can connect two subnets on the same physical link.",
+      "gold": [
+        {
+          "nodeId": "n-secondary-address",
+          "share": 0.7,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-subnet-mask",
+          "share": 0.3,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        144
+      ]
+    },
+    {
+      "id": "exam-37",
+      "examId": "mock-2026",
+      "questionNo": "37",
+      "qtype": "short_answer",
+      "text": "What is an unnumbered interface and what address resource does it conserve on point-to-point links?",
+      "gold": [
+        {
+          "nodeId": "n-unnumbered",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        145
+      ]
+    },
+    {
+      "id": "exam-38",
+      "examId": "mock-2026",
+      "questionNo": "38",
+      "qtype": "short_answer",
+      "text": "How does IPv6 routing map IPv4 routing protocol families to their IPv6 counterparts such as RIPng, OSPFv3, and MP-BGP?",
+      "gold": [
+        {
+          "nodeId": "n-ipv6-routing",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        154
+      ]
+    },
+    {
+      "id": "exam-39",
+      "examId": "mock-2026",
+      "questionNo": "39",
+      "qtype": "short_answer",
+      "text": "Compare dual stack, tunneling, and translation as IPv4/IPv6 coexistence mechanisms.",
+      "gold": [
+        {
+          "nodeId": "n-ipv6-transition",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        155,
+        156,
+        157
+      ]
+    },
+    {
+      "id": "exam-40",
+      "examId": "mock-2026",
+      "questionNo": "40",
+      "qtype": "calculation",
+      "text": "Explain how an IPv4 multicast address maps to an Ethernet MAC address and why up to 32 groups can share one MAC address.",
+      "gold": [
+        {
+          "nodeId": "n-multicast-basics",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        159,
+        160,
+        161
+      ]
+    },
+    {
+      "id": "exam-41",
+      "examId": "mock-2026",
+      "questionNo": "41",
+      "qtype": "short_answer",
+      "text": "Explain the difference between IGMP/MLD and multicast routing protocols such as PIM in multicast operation.",
+      "gold": [
+        {
+          "nodeId": "n-igmp-mld",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-multicast-routing",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        162,
+        163,
+        164,
+        165,
+        166
+      ]
+    },
+    {
+      "id": "exam-42",
+      "examId": "mock-2026",
+      "questionNo": "42",
+      "qtype": "short_answer",
+      "text": "Explain Reverse Path Forwarding (RPF) and why multicast routing uses it to prevent loops.",
+      "gold": [
+        {
+          "nodeId": "n-multicast-routing",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        163,
+        164,
+        165,
+        166
+      ]
+    },
+    {
+      "id": "exam-43",
+      "examId": "mock-2026",
+      "questionNo": "43",
+      "qtype": "short_answer",
+      "text": "What does RSVP-TE signal in an MPLS network, and why is original RSVP considered a legacy protocol?",
+      "gold": [
+        {
+          "nodeId": "n-rsvp",
+          "share": 0.6,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-mpls",
+          "share": 0.4,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        167,
+        172
+      ]
+    },
+    {
+      "id": "exam-44",
+      "examId": "mock-2026",
+      "questionNo": "44",
+      "qtype": "short_answer",
+      "text": "Describe push, swap, and pop operations and the role of the LFIB in MPLS label switching.",
+      "gold": [
+        {
+          "nodeId": "n-mpls",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        169,
+        170,
+        171
+      ]
+    },
+    {
+      "id": "exam-45",
+      "examId": "mock-2026",
+      "questionNo": "45",
+      "qtype": "short_answer",
+      "text": "Explain how VRRP elects an Active Router and fails over to a Backup Router.",
+      "gold": [
+        {
+          "nodeId": "n-vrrp",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        173,
+        174
+      ]
+    },
+    {
+      "id": "exam-46",
+      "examId": "mock-2026",
+      "questionNo": "46",
+      "qtype": "short_answer",
+      "text": "Explain what makes an internetwork heterogeneous and what role routers play in connecting its links.",
+      "gold": [
+        {
+          "nodeId": "n-internetwork",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-router",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        6,
+        7,
+        13,
+        14,
+        15,
+        16
+      ]
+    },
+    {
+      "id": "exam-47",
+      "examId": "mock-2026",
+      "questionNo": "47",
+      "qtype": "short_answer",
+      "text": "Describe the encapsulation changes as a packet is forwarded from host A through router X toward the destination.",
+      "gold": [
+        {
+          "nodeId": "n-encapsulation",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-step2-3",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        18,
+        19,
+        20,
+        98,
+        99
+      ]
+    },
+    {
+      "id": "exam-48",
+      "examId": "mock-2026",
+      "questionNo": "48",
+      "qtype": "short_answer",
+      "text": "Explain how a DHCP relay agent uses giaddr to return a lease to a client on another subnet.",
+      "gold": [
+        {
+          "nodeId": "n-dhcp-relay",
+          "share": 0.7,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-ipv4-address",
+          "share": 0.3,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        55,
+        56,
+        57,
+        58,
+        142,
+        143
+      ]
+    },
+    {
+      "id": "exam-49",
+      "examId": "mock-2026",
+      "questionNo": "49",
+      "qtype": "short_answer",
+      "text": "Distinguish IPv6 global unicast, unique local, link-local, and multicast addresses by prefix and scope.",
+      "gold": [
+        {
+          "nodeId": "n-ipv6-addressing",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        151,
+        152
+      ]
+    },
+    {
+      "id": "exam-50",
+      "examId": "mock-2026",
+      "questionNo": "50",
+      "qtype": "calculation",
+      "text": "Given a /24, design a VLSM addressing plan for subnets with 100, 50, 25, and 10 hosts.",
+      "gold": [
+        {
+          "nodeId": "n-vlsm",
+          "share": 0.7,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-subnet-mask",
+          "share": 0.3,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66
+      ]
+    }
+  ]
+}

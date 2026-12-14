@@ -1,0 +1,883 @@
+{
+  "schemaVersion": 2,
+  "courseId": "public-health-surveillance",
+  "name": "Introduction to Public Health Surveillance (CDC)",
+  "license": "Public-Domain",
+  "docs": [
+    {
+      "docId": "cdc-surveillance-pptx",
+      "name": "introduction-to-surveillance.pptx",
+      "kind": "pptx",
+      "pages": 58,
+      "sha256": "8e08272a7ecc4d4172777b2625c8984d6e7f88d93aaa674050286c816a80c3c2",
+      "layoutMismatch": false
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch1-surveillance",
+      "title": "Public health surveillance",
+      "order": 0
+    }
+  ],
+  "nodes": [
+    {
+      "id": "b-definition",
+      "chapterId": "ch1-surveillance",
+      "title": "What is public health surveillance?",
+      "summary": "Surveillance is the ongoing systematic collection, analysis, and interpretation of health-related data for public health action.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "cdc-surveillance-pptx",
+        "from": 7,
+        "to": 9
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 9.67,
+        "confidence": 0.85,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 7,
+          "blocks": [
+            "sp11",
+            "sp11"
+          ]
+        },
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 9,
+          "blocks": [
+            "sp2"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "public health surveillance",
+          "def": "Ongoing systematic collection, analysis, and interpretation of health data."
+        },
+        {
+          "term": "notifiable disease",
+          "def": "A disease that must be reported to public health authorities."
+        }
+      ]
+    },
+    {
+      "id": "b-goal",
+      "chapterId": "ch1-surveillance",
+      "title": "Goal of public health surveillance",
+      "summary": "The goal is to provide timely, actionable information for planning, implementing, and evaluating public health practice.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "cdc-surveillance-pptx",
+        "from": 10,
+        "to": 12
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 6.45,
+        "confidence": 0.85,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 10,
+          "blocks": [
+            "sp2",
+            "sp2"
+          ]
+        },
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 12,
+          "blocks": [
+            "sp13"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "public health surveillance",
+          "def": "Ongoing systematic collection, analysis, and interpretation of health data."
+        },
+        {
+          "term": "notifiable disease",
+          "def": "A disease that must be reported to public health authorities."
+        }
+      ]
+    },
+    {
+      "id": "b-uses",
+      "chapterId": "ch1-surveillance",
+      "title": "Role and uses of surveillance",
+      "summary": "Surveillance supports monitoring trends, detecting outbreaks, guiding programs, and evaluating interventions.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "cdc-surveillance-pptx",
+        "from": 13,
+        "to": 17
+      },
+      "minutes": 8,
+      "weight": {
+        "value": 6.45,
+        "confidence": 0.85,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 13,
+          "blocks": [
+            "sp9",
+            "sp9"
+          ]
+        },
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 17,
+          "blocks": [
+            "sp9"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "public health surveillance",
+          "def": "Ongoing systematic collection, analysis, and interpretation of health data."
+        },
+        {
+          "term": "notifiable disease",
+          "def": "A disease that must be reported to public health authorities."
+        }
+      ]
+    },
+    {
+      "id": "b-legal-basis",
+      "chapterId": "ch1-surveillance",
+      "title": "Legal basis for surveillance",
+      "summary": "Surveillance operates under legal authority that defines reporting requirements, data access, and privacy obligations.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "cdc-surveillance-pptx",
+        "from": 18,
+        "to": 20
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 6.45,
+        "confidence": 0.85,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 18,
+          "blocks": [
+            "sp6",
+            "sp6"
+          ]
+        },
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 20,
+          "blocks": [
+            "sp5",
+            "sp5"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "public health surveillance",
+          "def": "Ongoing systematic collection, analysis, and interpretation of health data."
+        },
+        {
+          "term": "notifiable disease",
+          "def": "A disease that must be reported to public health authorities."
+        }
+      ]
+    },
+    {
+      "id": "b-notifiable",
+      "chapterId": "ch1-surveillance",
+      "title": "Notifiable disease surveillance systems",
+      "summary": "State-based notifiable disease systems require clinicians and laboratories to report specified conditions.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "cdc-surveillance-pptx",
+        "from": 20,
+        "to": 22
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 6.45,
+        "confidence": 0.85,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 20,
+          "blocks": [
+            "sp5",
+            "sp5"
+          ]
+        },
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 22,
+          "blocks": [
+            "sp7"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "public health surveillance",
+          "def": "Ongoing systematic collection, analysis, and interpretation of health data."
+        },
+        {
+          "term": "notifiable disease",
+          "def": "A disease that must be reported to public health authorities."
+        }
+      ]
+    },
+    {
+      "id": "b-types",
+      "chapterId": "ch1-surveillance",
+      "title": "Types and attributes of surveillance",
+      "summary": "Surveillance can be passive or active and is characterized by simplicity, flexibility, timeliness, and completeness.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "cdc-surveillance-pptx",
+        "from": 23,
+        "to": 28
+      },
+      "minutes": 9,
+      "weight": {
+        "value": 9.68,
+        "confidence": 0.85,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 23,
+          "blocks": [
+            "sp6",
+            "sp6"
+          ]
+        },
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 28,
+          "blocks": [
+            "sp12"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "public health surveillance",
+          "def": "Ongoing systematic collection, analysis, and interpretation of health data."
+        },
+        {
+          "term": "notifiable disease",
+          "def": "A disease that must be reported to public health authorities."
+        }
+      ]
+    },
+    {
+      "id": "b-process",
+      "chapterId": "ch1-surveillance",
+      "title": "Public health surveillance process",
+      "summary": "The process collects data, analyzes and interprets it, disseminates findings, and links them to action.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "cdc-surveillance-pptx",
+        "from": 29,
+        "to": 30
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 9.68,
+        "confidence": 0.85,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 29,
+          "blocks": [
+            "sp2",
+            "sp2"
+          ]
+        },
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 30,
+          "blocks": [
+            "sp8"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "public health surveillance",
+          "def": "Ongoing systematic collection, analysis, and interpretation of health data."
+        },
+        {
+          "term": "notifiable disease",
+          "def": "A disease that must be reported to public health authorities."
+        }
+      ]
+    },
+    {
+      "id": "b-data-sources",
+      "chapterId": "ch1-surveillance",
+      "title": "Data sources and NNDSS",
+      "summary": "Surveillance draws on notifiable disease reports, laboratories, registries, surveys, and the National Notifiable Diseases Surveillance System.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "cdc-surveillance-pptx",
+        "from": 31,
+        "to": 35
+      },
+      "minutes": 8,
+      "weight": {
+        "value": 9.68,
+        "confidence": 0.85,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 31,
+          "blocks": [
+            "sp32770",
+            "sp32770"
+          ]
+        },
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 35,
+          "blocks": [
+            "sp3"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "public health surveillance",
+          "def": "Ongoing systematic collection, analysis, and interpretation of health data."
+        },
+        {
+          "term": "notifiable disease",
+          "def": "A disease that must be reported to public health authorities."
+        }
+      ]
+    },
+    {
+      "id": "b-analysis",
+      "chapterId": "ch1-surveillance",
+      "title": "Analysis by place and person",
+      "summary": "Surveillance data are analyzed by time, place, and person to reveal patterns and rates.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "cdc-surveillance-pptx",
+        "from": 36,
+        "to": 38
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 9.68,
+        "confidence": 0.85,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 36,
+          "blocks": [
+            "sp3075",
+            "sp3075"
+          ]
+        },
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 38,
+          "blocks": [
+            "sp2"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "public health surveillance",
+          "def": "Ongoing systematic collection, analysis, and interpretation of health data."
+        },
+        {
+          "term": "notifiable disease",
+          "def": "A disease that must be reported to public health authorities."
+        }
+      ]
+    },
+    {
+      "id": "b-interpretation",
+      "chapterId": "ch1-surveillance",
+      "title": "Interpreting apparent increases",
+      "summary": "An apparent increase may reflect a real increase, better reporting, a new diagnostic test, or a definition change.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "cdc-surveillance-pptx",
+        "from": 39,
+        "to": 42
+      },
+      "minutes": 6,
+      "weight": {
+        "value": 9.68,
+        "confidence": 0.85,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 39,
+          "blocks": [
+            "sp6",
+            "sp6"
+          ]
+        },
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 42,
+          "blocks": [
+            "sp9"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "public health surveillance",
+          "def": "Ongoing systematic collection, analysis, and interpretation of health data."
+        },
+        {
+          "term": "notifiable disease",
+          "def": "A disease that must be reported to public health authorities."
+        }
+      ]
+    },
+    {
+      "id": "b-action",
+      "chapterId": "ch1-surveillance",
+      "title": "Link to action",
+      "summary": "Surveillance findings should inform programs, policies, priorities, and prevention and control efforts.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "cdc-surveillance-pptx",
+        "from": 43,
+        "to": 49
+      },
+      "minutes": 11,
+      "weight": {
+        "value": 9.68,
+        "confidence": 0.85,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 43,
+          "blocks": [
+            "sp3",
+            "sp3"
+          ]
+        },
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 49,
+          "blocks": [
+            "sp7"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "public health surveillance",
+          "def": "Ongoing systematic collection, analysis, and interpretation of health data."
+        },
+        {
+          "term": "notifiable disease",
+          "def": "A disease that must be reported to public health authorities."
+        }
+      ]
+    },
+    {
+      "id": "b-dissemination",
+      "chapterId": "ch1-surveillance",
+      "title": "Dissemination and evaluation",
+      "summary": "Dissemination shares findings with stakeholders and supports evaluation of prevention and control efforts.",
+      "nodeType": "concept",
+      "difficulty": 2,
+      "pageSpan": {
+        "docId": "cdc-surveillance-pptx",
+        "from": 54,
+        "to": 56
+      },
+      "minutes": 5,
+      "weight": {
+        "value": 6.45,
+        "confidence": 0.85,
+        "shares": {
+          "scope": 0.35,
+          "exam": 0.3,
+          "homework": 0.2,
+          "outline": 0.15
+        }
+      },
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 54,
+          "blocks": [
+            "sp9",
+            "sp9"
+          ]
+        },
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 56,
+          "blocks": [
+            "sp8",
+            "sp8"
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "term": "public health surveillance",
+          "def": "Ongoing systematic collection, analysis, and interpretation of health data."
+        },
+        {
+          "term": "notifiable disease",
+          "def": "A disease that must be reported to public health authorities."
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-b-definition-b-goal-hard",
+      "source": "b-definition",
+      "target": "b-goal",
+      "type": "hard",
+      "confidence": 0.9,
+      "why": "The goal follows from the definition of surveillance.",
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 10,
+          "blocks": [
+            "sp2",
+            "sp2"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-b-goal-b-uses-hard",
+      "source": "b-goal",
+      "target": "b-uses",
+      "type": "hard",
+      "confidence": 0.9,
+      "why": "Uses are derived from the goal of informing action.",
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 13,
+          "blocks": [
+            "sp9",
+            "sp9"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-b-definition-b-legal-basis-hard",
+      "source": "b-definition",
+      "target": "b-legal-basis",
+      "type": "hard",
+      "confidence": 0.9,
+      "why": "Legal authority shapes how surveillance data may be collected and used.",
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 18,
+          "blocks": [
+            "sp6",
+            "sp6"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-b-legal-basis-b-notifiable-hard",
+      "source": "b-legal-basis",
+      "target": "b-notifiable",
+      "type": "hard",
+      "confidence": 0.9,
+      "why": "Reporting requirements rest on the legal basis.",
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 20,
+          "blocks": [
+            "sp5",
+            "sp5"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-b-definition-b-types-hard",
+      "source": "b-definition",
+      "target": "b-types",
+      "type": "hard",
+      "confidence": 0.9,
+      "why": "Types and attributes describe how surveillance is implemented.",
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 23,
+          "blocks": [
+            "sp6",
+            "sp6"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-b-types-b-process-hard",
+      "source": "b-types",
+      "target": "b-process",
+      "type": "hard",
+      "confidence": 0.9,
+      "why": "The process applies a chosen surveillance type.",
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 29,
+          "blocks": [
+            "sp2",
+            "sp2"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-b-process-b-data-sources-hard",
+      "source": "b-process",
+      "target": "b-data-sources",
+      "type": "hard",
+      "confidence": 0.9,
+      "why": "Data sources are the input stage of the surveillance process.",
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 31,
+          "blocks": [
+            "sp32770",
+            "sp32770"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-b-data-sources-b-analysis-hard",
+      "source": "b-data-sources",
+      "target": "b-analysis",
+      "type": "hard",
+      "confidence": 0.9,
+      "why": "Analysis requires collected data.",
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 36,
+          "blocks": [
+            "sp3075",
+            "sp3075"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-b-analysis-b-interpretation-hard",
+      "source": "b-analysis",
+      "target": "b-interpretation",
+      "type": "hard",
+      "confidence": 0.9,
+      "why": "Interpretation follows analysis of the data.",
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 39,
+          "blocks": [
+            "sp6",
+            "sp6"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-b-interpretation-b-action-hard",
+      "source": "b-interpretation",
+      "target": "b-action",
+      "type": "hard",
+      "confidence": 0.9,
+      "why": "Action follows interpreted findings.",
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 43,
+          "blocks": [
+            "sp3",
+            "sp3"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-b-goal-b-action-soft",
+      "source": "b-goal",
+      "target": "b-action",
+      "type": "soft",
+      "confidence": 0.75,
+      "why": "Action is the purpose stated by the surveillance goal.",
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 43,
+          "blocks": [
+            "sp3",
+            "sp3"
+          ]
+        }
+      ],
+      "origin": "golden"
+    },
+    {
+      "id": "e-b-action-b-dissemination-hard",
+      "source": "b-action",
+      "target": "b-dissemination",
+      "type": "hard",
+      "confidence": 0.9,
+      "why": "Dissemination and evaluation close the loop after action.",
+      "evidence": [
+        {
+          "docId": "cdc-surveillance-pptx",
+          "page": 54,
+          "blocks": [
+            "sp9",
+            "sp9"
+          ]
+        }
+      ],
+      "origin": "golden"
+    }
+  ],
+  "exams": [],
+  "scope": [],
+  "homework": [],
+  "signalSummary": {
+    "examCount": 0,
+    "hasScope": false,
+    "hasHomework": false,
+    "overallConfidence": "medium"
+  },
+  "pipeline": {
+    "promptVersion": "track02-backup-1",
+    "models": {},
+    "generatedAt": "2026-12-14"
+  }
+}

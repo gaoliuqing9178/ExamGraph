@@ -1,0 +1,191 @@
+{
+  "courseId": "tcpip-routing-2026",
+  "round": 3,
+  "kind": "round3-dispute-and-strength-arbitration",
+  "decidedAt": "2026-12-14",
+  "decidedBy": "项目负责人逐条确认（证据页由开发方整理）",
+  "scope": {
+    "pairs": 40,
+    "agreed": 38,
+    "disagreements": 2,
+    "agreedPrerequisite": 13,
+    "entries": 15,
+    "note": "38 对一致中 13 对双方均判 prerequisite；2 处分歧按 r2-34 先例保留 soft；其余 25 对双方均判 not_prerequisite，不建边。其中 r3-01、r3-06 因标注者 B 提前看到 A 的前 7 条标签，独立性受限，未入图，待后续用未见过的节点对补验。"
+  },
+  "exposedPairIds": ["r3-01", "r3-02", "r3-03", "r3-04", "r3-05", "r3-06", "r3-07"],
+  "exposureNote": "标注者 B 自述在填写 CSV 前无意看到 track02-round3-annotator-a.json 的前 7 条（r3-01…r3-07），之后未再读取。这 7 对的标签不计入独立 κ，也不作为入图依据。",
+  "rules": {
+    "hard": "目标的核心讲解直接以前置的定义、记法或步骤为出发点。",
+    "soft": "前置提供机制细节或上下文，目标可自成体系理解。",
+    "disagreement": "二值判断分歧时沿用 Round 2 r2-34 先例：保留 soft 上下文边，不升 hard。"
+  },
+  "entries": [
+    {
+      "pairId": "r3-01",
+      "prereqNodeId": "n-admin-distance",
+      "targetNodeId": "n-redistribution",
+      "a": "prerequisite",
+      "b": "prerequisite",
+      "final": "prerequisite",
+      "strength": "hard",
+      "applied": false,
+      "evidencePage": 115,
+      "rationale": "重分发注入路由与本地路由的优选直接比较行政距离，目标页以 AD 解释次优路径与路由回灌。因 r3-01 属标注者提前看到的 pair，本轮不入图。"
+    },
+    {
+      "pairId": "r3-06",
+      "prereqNodeId": "n-gratuitous-arp",
+      "targetNodeId": "n-vrrp",
+      "a": "prerequisite",
+      "b": "prerequisite",
+      "final": "prerequisite",
+      "strength": "soft",
+      "applied": false,
+      "evidencePage": 174,
+      "rationale": "VRRP 切换依赖免费 ARP 刷新交换机与主机缓存，属机制细节而非概念前提。因 r3-06 属标注者提前看到的 pair，本轮不入图。"
+    },
+    {
+      "pairId": "r3-09",
+      "prereqNodeId": "n-ipv4-address",
+      "targetNodeId": "n-route-determine",
+      "a": "prerequisite",
+      "b": "prerequisite",
+      "final": "prerequisite",
+      "strength": "hard",
+      "evidencePage": 68,
+      "rationale": "目标第一步把目的地址与自身前缀在掩码下比较，直接使用 IPv4 地址与 CIDR 记法。"
+    },
+    {
+      "pairId": "r3-11",
+      "prereqNodeId": "n-ipv4-address",
+      "targetNodeId": "n-dhcp-relay",
+      "a": "prerequisite",
+      "b": "prerequisite",
+      "final": "prerequisite",
+      "strength": "soft",
+      "evidencePage": 142,
+      "rationale": "中继依赖 giaddr 与子网语境，但核心机制（广播、helper 地址）不执行掩码运算。"
+    },
+    {
+      "pairId": "r3-14",
+      "prereqNodeId": "n-router",
+      "targetNodeId": "n-ospf-overview",
+      "a": "prerequisite",
+      "b": "prerequisite",
+      "final": "prerequisite",
+      "strength": "hard",
+      "evidencePage": 118,
+      "rationale": "OSPF 在网络层路由器上建立拓扑库并计算路由表，默认读者已知前缀转发与控制面/数据面分工。"
+    },
+    {
+      "pairId": "r3-20",
+      "prereqNodeId": "n-ipv4-header",
+      "targetNodeId": "n-acl",
+      "a": "prerequisite",
+      "b": "prerequisite",
+      "final": "prerequisite",
+      "strength": "hard",
+      "evidencePage": 136,
+      "rationale": "ACL 位于路由器处理流程，并按 IPv4 首部字段匹配。"
+    },
+    {
+      "pairId": "r3-21",
+      "prereqNodeId": "n-ipv4-address",
+      "targetNodeId": "n-vrrp",
+      "a": "prerequisite",
+      "b": "prerequisite",
+      "final": "prerequisite",
+      "strength": "soft",
+      "evidencePage": 173,
+      "rationale": "虚拟路由器由接口上的虚拟 IP 充当默认网关，属地址概念的应用。"
+    },
+    {
+      "pairId": "r3-27",
+      "prereqNodeId": "n-subnet-mask",
+      "targetNodeId": "n-acl",
+      "a": "prerequisite",
+      "b": "prerequisite",
+      "final": "prerequisite",
+      "strength": "hard",
+      "evidencePage": 137,
+      "rationale": "标准 ACL 的通配符掩码由子网掩码反写，需先掌握掩码与网络位比较。"
+    },
+    {
+      "pairId": "r3-30",
+      "prereqNodeId": "n-link-state",
+      "targetNodeId": "n-ospf-neighbor",
+      "a": "prerequisite",
+      "b": "prerequisite",
+      "final": "prerequisite",
+      "strength": "hard",
+      "evidencePage": 123,
+      "rationale": "OSPF 邻居交换的 LSA 就是链路状态通告，直接建立在泛洪与 SPF 概念上。"
+    },
+    {
+      "pairId": "r3-32",
+      "prereqNodeId": "n-subnet-mask",
+      "targetNodeId": "n-secondary-address",
+      "a": "prerequisite",
+      "b": "prerequisite",
+      "final": "prerequisite",
+      "strength": "soft",
+      "evidencePage": 144,
+      "rationale": "从地址用于一个接口承载多个子网，属子网概念的应用。"
+    },
+    {
+      "pairId": "r3-36",
+      "prereqNodeId": "n-protocol-port",
+      "targetNodeId": "n-acl",
+      "a": "prerequisite",
+      "b": "prerequisite",
+      "final": "prerequisite",
+      "strength": "hard",
+      "evidencePage": 138,
+      "rationale": "扩展 ACL 按协议号与端口号过滤，直接引用这两套编号体系。"
+    },
+    {
+      "pairId": "r3-38",
+      "prereqNodeId": "n-tcpip-stack",
+      "targetNodeId": "n-protocol-port",
+      "a": "prerequisite",
+      "b": "prerequisite",
+      "final": "prerequisite",
+      "strength": "soft",
+      "evidencePage": 51,
+      "rationale": "协议号与端口号的分层复用是协议栈模型的推论，但目标页可独立讲解编号体系。"
+    },
+    {
+      "pairId": "r3-40",
+      "prereqNodeId": "n-ipv4-address",
+      "targetNodeId": "n-arp",
+      "a": "prerequisite",
+      "b": "prerequisite",
+      "final": "prerequisite",
+      "strength": "hard",
+      "evidencePage": 76,
+      "rationale": "ARP 的输入与输出都是 32 位 IPv4 地址，目标页直接用地址定义解释广播请求与单播应答。"
+    },
+    {
+      "pairId": "r3-13",
+      "prereqNodeId": "n-bgp",
+      "targetNodeId": "n-ipv6-routing",
+      "a": "prerequisite",
+      "b": "not_prerequisite",
+      "final": "prerequisite",
+      "strength": "soft",
+      "evidencePage": 154,
+      "rationale": "A 判 prerequisite、B 判 not_prerequisite；p154 仅以 BGP multihoming 说明 provider selection，未展开路径向量与属性选路。按 r2-34 先例保留 soft 上下文边。"
+    },
+    {
+      "pairId": "r3-15",
+      "prereqNodeId": "n-multicast-basics",
+      "targetNodeId": "n-rsvp",
+      "a": "not_prerequisite",
+      "b": "prerequisite",
+      "final": "prerequisite",
+      "strength": "soft",
+      "evidencePage": 167,
+      "rationale": "A 判 not_prerequisite、B 判 prerequisite；p167 的 PATH/RESV 用分发树与分支合并讲解。按 r2-34 先例保留 soft 上下文边。"
+    }
+  ]
+}

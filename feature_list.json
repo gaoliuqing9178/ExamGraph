@@ -806,7 +806,7 @@
       "owner": "data/presets/",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["TRACK-01", "SCHEMA-01", "PARSE-11"],
       "specRefs": ["§9.1", "§8.1", "§9.2"],
       "summary": "完成主金标课程的 graph.json 与 quiz.json（人工校对），作为全项目评估基准与阈值校准数据。",
