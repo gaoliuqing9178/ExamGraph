@@ -41,6 +41,7 @@
     "eval:f1": "tsx packages/eval/src/cli.ts f1",
     "engine11:sensitivity": "tsx scripts/engine11-sensitivity.ts",
     "agent03:gold": "tsx scripts/agent03-gold.ts",
+    "agent04:gold": "tsx scripts/agent04-gold.ts",
     "media01:tts": "tsx scripts/media01-tts.ts",
     "agent03:pair": "tsx scripts/agent03-pair.ts"
   },

@@ -27,7 +27,7 @@ function usage(): never {
     [
       '用法：',
       '  eval:validate-preset --graph <graph.json> --quiz <quiz.json>',
-      '  eval:f1 --gold <gold.json> --predicted <predicted.json>',
+      '  eval:f1 --gold <gold.json> --predicted <predicted.json> [--type hard|soft|allEdges]',
     ].join('\n'),
   );
   process.exit(2);
@@ -63,7 +63,18 @@ if (command === 'f1') {
 
   const gold = readJson(goldPath) as CourseGraph;
   const predicted = readJson(predictedPath) as CourseGraph;
-  process.stdout.write(`${JSON.stringify(scoreGraph(predicted, gold), null, 2)}\n`);
+  const typeFlag = args.includes('--type');
+  const type = argValue(args, '--type');
+  if (typeFlag && type !== 'hard' && type !== 'soft' && type !== 'allEdges') {
+    console.error('--type 只支持 hard、soft 或 allEdges');
+    process.exit(2);
+  }
+  const score = scoreGraph(predicted, gold);
+  if (type === 'hard' || type === 'soft' || type === 'allEdges') {
+    process.stdout.write(`${JSON.stringify({ type, ...score[type] }, null, 2)}\n`);
+  } else {
+    process.stdout.write(`${JSON.stringify(score, null, 2)}\n`);
+  }
   process.exit(0);
 }
 

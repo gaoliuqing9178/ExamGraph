@@ -8,3 +8,4 @@ export * from './orchestrator.js';
 export * from './stages/common.js';
 export * from './stages/s2-skeleton.js';
 export * from './stages/s3-nodes.js';
+export * from './stages/s4-edges.js';
