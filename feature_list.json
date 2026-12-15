@@ -974,7 +974,7 @@
       "owner": "packages/agent",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["AGENT-05", "AGENT-02"],
       "specRefs": ["§5.4", "§1.2", "§9.2"],
       "summary": "S6 多信号对齐：把真题、老师范围、作业题映射到节点上，产出 ExamQuestion/ScopeSignal/HomeworkItem。",
