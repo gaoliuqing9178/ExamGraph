@@ -9,3 +9,5 @@ export * from './stages/common.js';
 export * from './stages/s2-skeleton.js';
 export * from './stages/s3-nodes.js';
 export * from './stages/s4-edges.js';
+export * from './validate/scc.js';
+export * from './stages/s5-validate.js';
