@@ -2,6 +2,7 @@ import type { Pool, PoolClient } from 'pg';
 import { budgetState } from '@examgraph/agent';
 import type { Scope, Usage, Ledger } from '@examgraph/agent';
 import { z } from 'zod';
+import { parseJobEvent } from '../sse.js';
 export async function transaction<T>(db: PoolClient, run: () => Promise<T>) {
   await db.query('BEGIN');
   try {
@@ -13,11 +14,13 @@ export async function transaction<T>(db: PoolClient, run: () => Promise<T>) {
     throw e;
   }
 }
-/** 调用方已锁定所属 jobs 行；同一次事务内分配 seq。 */
+/** 调用方已锁定所属 jobs 行；同一次事务内分配 seq。写入前先过 §7.2 事件 Zod 契约。 */
 export async function appendEvent(db: PoolClient, id: string, type: string, payload: unknown) {
+  const checked = parseJobEvent(type, payload);
+  if (checked === null) throw new Error(`INVALID_JOB_EVENT: ${type}`);
   await db.query(
     `insert into job_events(job_id,seq,type,payload) select $1,coalesce(max(seq),0)+1,$2,$3::jsonb from job_events where job_id=$1`,
-    [id, type, JSON.stringify(payload)],
+    [id, checked.type, JSON.stringify(checked.payload)],
   );
 }
 const count = z.number().int().nonnegative();

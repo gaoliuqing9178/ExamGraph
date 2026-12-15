@@ -46,7 +46,7 @@ import type {
 // ---- 枚举：取值全部来自规格 / packages/schema，未指定的（jobs.status 等）保持 text ----
 
 export const courseStatusEnum = pgEnum('course_status', ['parsing', 'ready', 'failed']);
-export const docKindEnum = pgEnum('doc_kind', ['pdf', 'pptx']);
+export const docKindEnum = pgEnum('doc_kind', ['pdf', 'pptx', 'image']);
 export const nodeTypeEnum = pgEnum('node_type', [
   'concept',
   'calculation',
