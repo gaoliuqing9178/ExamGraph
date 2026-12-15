@@ -5,13 +5,13 @@
     "specDoc": "examgraph.md",
     "specVersion": "v2.0",
     "generatedAt": "2026-12-07",
-    "updatedAt": "2026-12-12",
+    "updatedAt": "2026-12-15",
     "purpose": "开发 Agent 的执行清单。每个 feature 是一个可独立验收的交付单元；全部 acceptance 项 PASS 才算该 feature 完成。",
     "progress": {
-      "done": 26,
+      "done": 39,
       "review": 0,
-      "todo": 43,
-      "note": "截至 2026-12-12：共 26 项已归档，解析线 PARSE-01..11 全部收口，自主开发两轮 ENGINE-10 与 ENGINE-06 的 10 条 AC 均独立验收全 PASS；I5 按既有裁决保留预算单调性诊断。ENGINE-11 仍依赖 TRACK-02。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
+      "todo": 30,
+      "note": "截至 2026-12-15：共 39 项已归档，解析线 PARSE-01..11 全部收口；本轮新增 ENGINE-11、AGENT-03/04/05/06/07、MEDIA-01 与 API-01 独立验收全 PASS。API-01 接入 Bearer 身份、api schema 完整载荷、SSE 重放与 RLS/限流/配额。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
     },
     "schedule": {
       "totalDays": 12,
@@ -1027,7 +1027,7 @@
       "owner": "apps/api",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["DB-01", "AGENT-01", "ENGINE-09", "ENGINE-08", "AGENT-07", "TRACK-02"],
       "specRefs": ["§7.1", "§7.2", "§7.3", "§8.1", "§8.2", "§4.8", "§5.11", "§5.1"],
       "summary": "课程创建、文档上传、任务启动、SSE 事件流、断线重放、限流与配额。",
