@@ -1,6 +1,6 @@
 # ExamGraph 开发交接文档（Handoff）
 
-> 最后更新：2026-12-15 / ENGINE-11、AGENT-03、MEDIA-01 完成独立验收并归档；开源复用选型与实测见[upstream-reuse.md](upstream-reuse.md)，已裁决设计决策见[第五节](#五已裁决的设计决策不要重新讨论)，跨项口径与待裁决冲突（D4–D11）见[第十一节](#十一规格与清单的冲突)
+> 最后更新：2026-12-15 / ENGINE-11、AGENT-03、MEDIA-01、AGENT-04 完成独立验收并归档；开源复用选型与实测见[upstream-reuse.md](upstream-reuse.md)，已裁决设计决策见[第五节](#五已裁决的设计决策不要重新讨论)，跨项口径与待裁决冲突（D4–D11）见[第十一节](#十一规格与清单的冲突)
 > 面向：接手继续开发的 Agent 或工程师
 >
 > **先读 [`../AGENTS.md`](../AGENTS.md)** —— 那是文档地图与不可违背的工作契约。
@@ -10,7 +10,7 @@
 
 > 下表是交付快照。新会话先用 `pnpm workflow:context` 从清单重算候选，只核对本节近期限制与相关 QA 行；[工作流用法](workflow-optimization.md)。
 
-截至 **2026-12-15**，全量 69 个 feature 已交付 **34 项**（`feature_list.json` 中 34 项 `done`、0 项 `review`、35 项 `todo`；**解析线已收口，ENGINE-11 / AGENT-03 / MEDIA-01 round 1 独立验收全 PASS，MEDIA-04 / WEB-01 / TRACK-02 已归档**）：
+截至 **2026-12-15**，全量 69 个 feature 已交付 **35 项**（`feature_list.json` 中 35 项 `done`、0 项 `review`、34 项 `todo`；**解析线已收口，本轮 ENGINE-11 / AGENT-03 / MEDIA-01 / AGENT-04 round 1 独立验收全 PASS，MEDIA-04 / WEB-01 / TRACK-02 已归档**）：
 
 | feature | day | 状态 | commit |
 |---|---|---|---|
@@ -46,6 +46,7 @@
 | ENGINE-11 | T5 | ✅ done（子代理 round 1 AC1–AC3 全 PASS；10 进程同种子哈希唯一、120 节点 40 次 118.6–163.6 ms、主金标 50 节点 27/13/10） | `71cfc30` |
 | AGENT-03 | T6 | ✅ done（子代理 round 1 AC1–AC4 全 PASS；真实主金标 178 页 11 章 60 节点、页幅+标题贪心配对后 `eval:f1` F1=0.8000、60 节点 690 块引用全有效） | `75b2631` |
 | MEDIA-01 | T10 | ✅ done（子代理 round 1 AC1–AC4 全 PASS；仅验火山引擎，真实合成 mp3+逐字时间戳、200 汉字可解码覆盖、mock 500 切备、400 ms break 停顿单列） | `f7dbd22` |
+| AGENT-04 | T6 | ✅ done（子代理 round 1 AC1–AC4 全 PASS；真实 `qwen3.8-flash` hard F1=0.6667（重跑 0.6897）≥0.65、55 边 why/证据缺失 0、跨章/章内 promptTokens 29.09%、主金标孤立 `n-ecmp` 诊断一致且孤立率 2%<15%） | `2ae6410` |
 
 - **验收与补救**：已完成 feature 的验收报告在 `qa_reports/`（索引见 [`qa_reports/INDEX.md`](../qa_reports/INDEX.md)）。`SCHEMA-01` 已于 2026-12-09 完成独立子代理 round 2 复验并全项 PASS（`qa_reports/SCHEMA-01-round2.md`）。`INFRA-01` / `INFRA-02` 已于 2026-12-10 补派独立子代理：round 1 均 BLOCKED（前者主仓 lint 被其他 agent 的仓内 worktree 阻断，已由 `eslint.config.js` 忽略 `**/.worktrees/**` 解除；后者 Docker daemon 不可达），round 2 两项全项 PASS 并归档（`qa_reports/INFRA-01-round2.md`、`INFRA-02-round2.md`）。TRACK-01 round 2 之后在 `52c71c8` 更换了两门样本，现行 manifest 为 4 PPTX / 4 PDF。D2 的 PARSE-01/04 按负责人特批归档（独立实测通过，但 PARSE-01 round 3 报告草稿证据不完整、PARSE-04 round 4 报告未落盘，历史轮次保留在索引）。`PARSE-09/11` round 1 独立验收检出带演讲者备注畸形页被 `note` 块掩盖的问题，修复后 round 2 均全项 PASS 并归档。
 - **本轮引擎验收归档**：`ENGINE-03/04/07/05` round 1 的 15 条 AC 全 PASS，报告见 `qa_reports/ENGINE-*-round1.md`。共同基线为 dev HEAD `bea14a3` 加 19 文件候选，SHA256 `c07b6d21e757f848f6ee2b7aec1bc24460a2d0200ace98463d28bef94b469dad`。验收后仅更新归档文档和完成状态，源码与测试保持验收内容。I5 的 2 对随机非豁免超限和固定 Ê57→50 反例按负责人诊断裁决保留，见本节后方 §十一与 ENGINE-05 报告。
@@ -53,8 +54,9 @@
 - **本轮 MEDIA-04 / WEB-01 验收归档**：两项 round 1 共 7 条 AC 全 PASS，报告见 `qa_reports/MEDIA-04-round1.md`、`WEB-01-round1.md`。共同基线为 dev HEAD `b738b27` 加 42 文件候选；开发方与验收方全量 `pnpm verify` 均退出码 0（746 通过 / 13 跳过、32 份 schema 一致、边界 86 文件 0 违规），WEB-01 的 3 条 Playwright e2e 全过。非阻塞口径：`state` 是否禁止多节点环、`timeOrder` 提供但不完整时算违规还是 unresolved，留待负责人确认。
 - **本轮 TRACK-02 验收归档**：round 1 判 FAIL（AC5 与 κ 命令幂等性），round 2 判 FAIL（AC3 映射评测样本不足、AC5 Round 1 凭据缺口），修复后 round 3 AC1–AC5 全 PASS，报告见 `qa_reports/TRACK-02-round3.md`（历史 round 1/2 报告保留）。主金标 8 章 178 页 PPTX/PDF 逐页等价、50 节点 59 边 hard∪soft DAG、QuizItem 50 逐节点覆盖、ExamQuestion/映射评测样本 50 道不同题（`examId: mock-2026`）、Round 3 κ=0.890（排除 7 个提前暴露对后 33 对 κ=0.869）、59 条边 46+13 全可追溯。负责人 2026-12-14 裁决：AC3 补 20 道团队自编模拟题至 50 道；AC5 特批接受 Round 1 凭据现状并如实记录遗留（Round 1 缺独立声明、B 曾查看 Round 1 A 文件）。同基线 `pnpm verify` 六阶段退出 0、32 份 schema 一致。非阻塞观察（可选后续整理）：`annotation/README.md` 可补 handoff 遗留链接；`track02-mapping-eval.json` / `track02-exam-round3-additions.json` 的 `authorization` 相对路径可改为可解析路径；`track02-exam-questions-b.csv` 首列表头 `examId` 实为题目 ID；备份小课仍无源课件/license。
 - **本轮 ENGINE-11 / AGENT-03 / MEDIA-01 验收归档**：round 1 共 11 条 AC 全 PASS，报告见 `qa_reports/ENGINE-11-round1.md`、`AGENT-03-round1.md`、`MEDIA-01-round1.md`。共同基线为 dev HEAD `c49f1a2` 加候选变更；开发方与验收方全量 `pnpm verify` 均退出 0（13 条 DB/API 集成测试按既有环境门控跳过），`pnpm schema:check` 32/32 一致，ADR-3 边界 88 文件 0 违规。关键实测：ENGINE-11 跨 10 进程同种子结果哈希唯一、120 节点 40 次抽样 118.6–163.6 ms、主金标 50 节点 27/13/10；AGENT-03 真实主金标 178 页 11 章产出 60 节点，页幅+标题贪心配对后 `eval:f1` F1=0.8000（tp44/fp16/fn6），60 节点 690 个块引用 0 无效；MEDIA-01 真实合成 mp3+逐字时间戳，200 汉字中文段 43.24 s 可解码覆盖，mock 500 切备标注来源，400 ms `<break>` 段间停顿单列 800 ms（模型自然语言时间轴非严格 SSML，若需严格容差须负责人另定阈值）。本轮变异测试共 28 个（ENGINE-11 6、AGENT-03 与配对 12、MEDIA-01 10；初版 3 个存活已补守卫/测试后全部拦截）。
-  - 本轮 2026-12-15 已交付并通过独立验收：`ENGINE-11`（`71cfc30`）、`AGENT-03`（`75b2631`）、`MEDIA-01`（`f7dbd22`）；报告见 `qa_reports/ENGINE-11-round1.md`、`AGENT-03-round1.md`、`MEDIA-01-round1.md`，本轮裁决见[第十一节](#engine-11--agent-03--media-01-本轮负责人裁决2026-12-15负责人确认)。
-  - 其余引擎/评估/后端/Agent/前端/媒体候选按 `pnpm workflow:context` 重算；D11 等口径仍待负责人确认。
+- **本轮 AGENT-04 验收归档**：round 1 AC1–AC4 全 PASS，报告见 `qa_reports/AGENT-04-round1.md`。共同基线为 dev HEAD `7208de2` 加候选变更；开发方与验收方全量 `pnpm verify` 均退出 0，`pnpm schema:check` 32/32 一致，ADR-3 边界 88 文件 0 违规。关键实测：真实 `qwen3.8-flash` 实跑 hard F1=0.6667（重跑 0.6897，均 ≥0.65）；输出边 why/evidence 缺失 0，证据均绑定 target/source；章内 13291 / 跨章 3866 promptTokens = 29.09% ≤ 60%；主金标孤立节点 `n-ecmp` 与诊断集合一致、孤立率 2% < 15%，人为孤立正例命中。16 个 S4 变异全部拦截。非阻塞观察：真实 LLM 输出存在随机性（两次运行边数 55/64、hard F1 0.6667/0.6897，run1 距阈值余量仅 0.0167），后续更换模型或提示词需重跑 AC1–AC4。
+- 本轮 2026-12-15 已交付并通过独立验收：`ENGINE-11`（`71cfc30`）、`AGENT-03`（`75b2631`）、`MEDIA-01`（`f7dbd22`）、`AGENT-04`（`2ae6410`）；报告见 `qa_reports/ENGINE-11-round1.md`、`AGENT-03-round1.md`、`MEDIA-01-round1.md`、`AGENT-04-round1.md`，本轮裁决与口径见[第十一节](#engine-11--agent-03--media-01-本轮负责人裁决2026-12-15负责人确认)及 AGENT-04 小节。
+- 下一批候选：`AGENT-05`（T6，7h，S5 确定性校验与剪环）的依赖 `AGENT-04`、`ENGINE-01` 已满足，新会话以 `pnpm workflow:context` 重算为准；其余引擎/评估/后端/Agent/前端/媒体候选按重算，D11 等口径仍待负责人确认。
 
 ## 二、环境与命令
 
@@ -437,6 +439,13 @@ LLM 路由由 `LLM_<FAST|REASONING|VERIFY|VISION>_<PRIMARY|FALLBACK>=provider:mo
 1. **本轮范围**：确认 `ENGINE-11`、`AGENT-03`、`MEDIA-01`；授权真实 LLM 实跑（模型由开发 Agent 选择），`MEDIA-01` 不暂缓。
 2. **AGENT-03 AC2 F1 评估口径**：现有 `pnpm eval:f1` 的节点匹配仅做 ID/归一化标题精确匹配，不能反映 S3 生成标题与金标措辞不同。负责人选择「页幅+标题贪心配对」：同 docId 且 pageSpan 有交叠的预测/金标节点，按标题归一化词元 Jaccard 与页幅重叠度各 0.5 加权排序，贪心一对一配对；将配对映射写入评估输入后用现有 `pnpm eval:f1` 计算，不修改 TRACK-02 代码；配对规则与映射必须可复现并记录。
 3. **MEDIA-01 本轮口径**：接受「仅验火山引擎」，Azure 适配留后续批次；真实合成接口按负责人指示使用火山方舟 Ark `https://ark.cn-beijing.volces.com/api/v3/contents/generations`（Bearer `ARK_API_KEY`，模型 `doubao-seed-audio-1-5-261128`，`output_format=mp3` 且 `include=["subtitles.jsonl"]` 字符级时间戳），密钥只经本地 `.env.local` 的 `ARK_API_KEY` 注入、不入库不打印；`<break time="400ms"/>` 通过时间轴提示表达段间停顿，停顿时长须单列，缺时间戳不得伪造。
+
+### AGENT-04 本轮负责人确认与验收口径（2026-12-15）
+
+1. **本轮范围**：负责人确认仅实现 `AGENT-04`（T6，8h，S4 先修依赖推理）；授权本轮使用环境中的 DashScope 凭据做真实 LLM 实跑，模型由开发 Agent 选择，密钥从环境变量 `DASHSCOPE_API_KEY` 读取、不打印不入库。
+2. **AC1 评估口径**：采用 gold-input 口径——以 TRACK-02 主金标 50 个节点及章节目录作为 S4 输入，仅用 S4 输出边替换金标边后交 `pnpm eval:f1 --type hard`。S3 预测节点输入不纳入 AC1（`pnpm agent04:gold --with-s3` 仅作管线联调参考，受 AGENT-03 节点配对与节点噪声影响）。
+3. **`eval:f1` 增量参数**：`packages/eval/src/cli.ts` 新增可选 `--type hard|soft|allEdges`，不传时保持原有完整输出与退出码，非法值退出 2；不修改既有 schema、API 或公开导出契约。
+4. **真实实跑与观察**：默认模型 `qwen3.8-flash`（DashScope 兼容端点，`DASHSCOPE_REASONING_MODEL` 可覆盖，对 qwen3/4 注入 `enable_thinking:false`）。非阻塞观察：真实 LLM 输出存在随机性；后续调整 S4 提示词、模型、`S4_CROSS_CHAPTER_TOP_K` 或阈值时需重跑 AC1–AC4 并关注 hard F1 相对 0.65 的余量。
 
 ### 仍需负责人裁决
 

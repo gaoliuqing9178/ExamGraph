@@ -920,7 +920,7 @@
       "owner": "packages/agent",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["AGENT-03"],
       "specRefs": ["§5.4"],
       "summary": "S4 先修依赖推理：先章内后跨章，避免全图上下文爆炸。输出 hard/soft/related 三类边。",
