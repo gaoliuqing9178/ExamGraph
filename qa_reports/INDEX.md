@@ -68,6 +68,7 @@
 | AGENT-03 | 1 | 2026-12-15 / T6 | PASS | — | — | [独立报告](AGENT-03-round1.md)：AC1–AC4 全 PASS；真实主金标 178 页 11 章产出 60 节点（30–80）、页幅+标题贪心配对后 `pnpm eval:f1` F1=0.8000（tp44/fp16/fn6）、60 节点 690 块引用全有效、notes-heavy 备注与正文分别影响抽取；同基线 `pnpm verify` 退出 0 |
 | MEDIA-01 | 1 | 2026-12-15 / T10 | PASS | — | — | [独立报告](MEDIA-01-round1.md)：AC1–AC4 全 PASS；真实合成 mp3+逐字时间戳、200 汉字可解码覆盖无乱码、mock 500 切备标注 azure、400 ms `<break>` 段间停顿单列 800 ms；同基线 `pnpm verify` 退出 0、32 schema 一致 |
 | AGENT-04 | 1 | 2026-12-15 / T6 | PASS | — | — | [独立报告](AGENT-04-round1.md)：AC1–AC4 全 PASS；真实 qwen3.8-flash 实跑 hard F1=0.6667（重跑 0.6897）≥0.65、55 边 why/evidence 缺失 0、跨章/章内 promptTokens 比 29.09%≤60%、主金标孤立集合诊断一致且孤立率 2%<15%；同基线 `pnpm verify` 退出 0、32 schema 一致；真实 LLM 波动为后续重跑观察项 |
+| AGENT-05 | 1 | 2026-12-15 / T6 | PASS | — | — | [独立报告](AGENT-05-round1.md)：AC1–AC5 全 PASS；20 组含环+related 样本仅 hard∪soft Kahn 20/20 无环且 related 原 ID 可回查、soft 先于 hard 剪边、剪边降级 related 增量=剪边数并逐字追加说明、近重复双条件（标题距离≤2且相似度≥0.88 / 页幅 IoU>0.7）、空页同文档回退绑定并降置信度、无据待补不发布；同基线 `pnpm verify` 退出 0、32 schema 一致、30 新单测通过 |
 
 ## 说明
 

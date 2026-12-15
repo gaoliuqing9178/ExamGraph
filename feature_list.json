@@ -946,7 +946,7 @@
       "owner": "packages/agent",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["AGENT-04", "ENGINE-01"],
       "specRefs": ["§5.6"],
       "summary": "S5 确定性校验与剪环：证据合法性过滤、近重复合并、自环与重边清理、Tarjan SCC 最小代价剪环。",
