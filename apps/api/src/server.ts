@@ -30,6 +30,7 @@ import { UserRateLimiter } from './rate-limit.js';
 import { registerCourseRoutes } from './routes/courses.js';
 import { registerJobRoutes } from './routes/jobs.js';
 import type { IngestJob } from './routes/jobs.js';
+import { registerPlanRoutes } from './routes/plans.js';
 import { createObjectStoreFromEnv } from './storage.js';
 import type { ObjectStore } from './storage.js';
 
@@ -177,6 +178,10 @@ export function buildServer(options: ServerOptions = {}) {
       trackStream: (cleanup) => {
         streamCleanups.add(cleanup);
       },
+    });
+    registerPlanRoutes(api, {
+      pool: activePool,
+      now,
     });
   });
 

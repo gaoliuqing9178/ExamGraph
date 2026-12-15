@@ -15,6 +15,13 @@
       "when": 1797321600000,
       "tag": "0001_api01",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797408000000,
+      "tag": "0002_api03",
+      "breakpoints": true
     }
   ]
 }
