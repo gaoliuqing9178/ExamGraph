@@ -19,3 +19,39 @@ export type {
   DiagramViolation,
   DiagramViolationAxis,
 } from './diagram/validate.js';
+
+// ---- MEDIA-01 火山引擎 TTS 适配层 ----
+export {
+  TTSClient,
+  TTSClientError,
+  TTS_ABORTED_CODE,
+  TTS_ALL_PROVIDERS_FAILED_CODE,
+  TTS_INVALID_TIMESTAMPS_CODE,
+  TTS_TIMEOUT_CODE,
+  VOLCENGINE_VOICE_PROFILES,
+  VoiceProfileSchema,
+  mp3DurationMs,
+  withTimeoutSignal,
+} from './tts/client.js';
+export type {
+  TTSClientConfig,
+  TTSSynthesisResult,
+  TTSProvider,
+  TTSProviderAdapter,
+  TTSProviderCallOptions,
+  TTSProviderResult,
+  VoiceProfile,
+  VolcengineVoiceProfileId,
+  WordBoundary,
+} from './tts/client.js';
+export {
+  DEFAULT_VOLCENGINE_BASE_URL,
+  DEFAULT_VOLCENGINE_MODEL,
+  DEFAULT_VOLCENGINE_SAMPLE_RATE,
+  DEFAULT_VOLCENGINE_TIMEOUT_MS,
+  TTSProviderError,
+  buildVolcenginePrompt,
+  createVolcengineProvider,
+  parseVolcengineSubtitles,
+} from './tts/volcengine.js';
+export type { VolcengineTTSConfig } from './tts/volcengine.js';
