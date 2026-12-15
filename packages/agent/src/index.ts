@@ -5,3 +5,6 @@ export * from './llm/client.js';
 export * from './llm/provider.js';
 export * from './step.js';
 export * from './orchestrator.js';
+export * from './stages/common.js';
+export * from './stages/s2-skeleton.js';
+export * from './stages/s3-nodes.js';

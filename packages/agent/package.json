@@ -21,6 +21,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@examgraph/docparse": "workspace:*",
     "@examgraph/engine": "workspace:*",
     "@examgraph/schema": "workspace:*",
     "p-limit": "3.1.0",

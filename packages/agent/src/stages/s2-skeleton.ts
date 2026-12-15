@@ -1,0 +1,301 @@
+/**
+ * AGENT-03 S2 —— 章节切分与骨架（§5.4）。
+ *
+ * 规则优先：用 title 块、页码与分隔页标记生成候选章首页；再交给 fast 模型纠偏。
+ * 模型输出必须覆盖每个文档的全部页码且不重不漏；任何失败都按每 25 页切章并告警。
+ */
+import type { DocPage } from '@examgraph/schema';
+import { z } from 'zod';
+
+import { stageScope, type StageClient, type StageJob, type StageRunOptions } from './common.js';
+import { loadPrompt } from './prompt.js';
+
+export const S2_PROMPT_VERSION = 's2_v1';
+const S2_PROMPT_FILE = 's2_v1.md';
+const FALLBACK_CHUNK_PAGES = 25;
+
+export interface S2SkeletonInput {
+  pages: readonly DocPage[];
+  courseName?: string;
+}
+
+export interface S2Chapter {
+  id: string;
+  title: string;
+  order: number;
+  docId: string;
+  pageFrom: number;
+  pageTo: number;
+}
+
+export interface S2Skeleton {
+  chapters: S2Chapter[];
+  warnings: string[];
+  degraded: boolean;
+  promptVersion: string;
+}
+
+export interface ChapterCandidate {
+  docId: string;
+  page: number;
+  title: string;
+  reason: string;
+}
+
+interface DocInfo {
+  docId: string;
+  pages: DocPage[];
+  maxPage: number;
+}
+
+const TITLE_CHAPTER_RE = /^(chapter|unit|module|part|section|lecture|lesson)\s*(\d+|[ivxlc]+)\b/i;
+const TITLE_CHAPTER_ZH_RE = /^第\s*[0-9一二三四五六七八九十百]+\s*[章节讲单元课]/;
+const TITLE_NUMBERED_RE = /^\d{1,2}\s*[.、]\s*\S/;
+const NON_CHAPTER_TITLE_RE =
+  /(objectives?|summary|agenda|review|quiz|exercise|homework|references?|习题|小结|总结|目标|复习|目录)/i;
+const DIVIDER_BODY_RE = /^(module|part|unit|section)\b/i;
+const DIVIDER_BODY_ZH_RE = /^(模块|部分|第\s*[0-9一二三四五六七八九十百]+\s*部分)/;
+
+function collapse(text: string): string {
+  return text.trim().replace(/\s+/g, ' ');
+}
+
+function groupDocuments(pages: readonly DocPage[]): DocInfo[] {
+  const grouped = new Map<string, DocPage[]>();
+  for (const page of pages) {
+    const list = grouped.get(page.docId);
+    if (list === undefined) grouped.set(page.docId, [page]);
+    else list.push(page);
+  }
+  return [...grouped.entries()].map(([docId, list]) => {
+    const sorted = [...list].sort((a, b) => a.page - b.page);
+    return {
+      docId,
+      pages: sorted,
+      maxPage: sorted.reduce((max, page) => Math.max(max, page.page), 0),
+    };
+  });
+}
+
+function titleBlocks(page: DocPage): string[] {
+  return page.blocks
+    .filter((block) => block.kind !== 'note' && block.role === 'title' && block.text.trim() !== '')
+    .map((block) => collapse(block.text));
+}
+
+function bodyTexts(page: DocPage): string[] {
+  return page.blocks
+    .filter((block) => block.kind !== 'note' && block.role !== 'title' && block.text.trim() !== '')
+    .map((block) => collapse(block.text));
+}
+
+export function pageTitle(page: DocPage): string {
+  const titles = titleBlocks(page);
+  return titles.length > 0 ? titles.join(' / ') : `第 ${page.page} 页`;
+}
+
+export function detectChapterCandidates(pages: readonly DocPage[]): ChapterCandidate[] {
+  const candidates: ChapterCandidate[] = [];
+  for (const doc of groupDocuments(pages)) {
+    for (const [index, page] of doc.pages.entries()) {
+      const titles = titleBlocks(page);
+      const joined = titles.join(' / ');
+      const divider = bodyTexts(page).find(
+        (text) => DIVIDER_BODY_RE.test(text) || DIVIDER_BODY_ZH_RE.test(text),
+      );
+      let reason: string | undefined;
+      if (index === 0) {
+        reason = '文档首页';
+      } else if (
+        titles.length > 0 &&
+        !NON_CHAPTER_TITLE_RE.test(joined) &&
+        (TITLE_CHAPTER_RE.test(joined) ||
+          TITLE_CHAPTER_ZH_RE.test(joined) ||
+          TITLE_NUMBERED_RE.test(joined))
+      ) {
+        reason = '标题含章节标记';
+      } else if (divider !== undefined) {
+        reason = `页内含分隔标记：${divider.slice(0, 80)}`;
+      }
+      if (reason !== undefined) {
+        candidates.push({
+          docId: doc.docId,
+          page: page.page,
+          title: pageTitle(page),
+          reason,
+        });
+      }
+    }
+  }
+  return candidates;
+}
+
+const S2ModelChapterSchema = z.object({
+  docId: z.string().min(1),
+  title: z.string().min(1),
+  pageFrom: z.number().int().min(1),
+  pageTo: z.number().int().min(1),
+});
+
+function buildS2Schema(docs: readonly DocInfo[]) {
+  const known = new Map(docs.map((doc) => [doc.docId, doc]));
+  return z
+    .object({ chapters: z.array(S2ModelChapterSchema).min(1) })
+    .superRefine((value, ctx) => {
+      value.chapters.forEach((chapter, index) => {
+        const doc = known.get(chapter.docId);
+        if (doc === undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['chapters', index, 'docId'],
+            message: `未知 docId：${chapter.docId}`,
+          });
+          return;
+        }
+        if (chapter.pageFrom > chapter.pageTo) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['chapters', index, 'pageFrom'],
+            message: `章节 ${chapter.title} 的 pageFrom 大于 pageTo`,
+          });
+        }
+        if (chapter.pageTo > doc.maxPage) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['chapters', index, 'pageTo'],
+            message: `章节 ${chapter.title} 的 pageTo 超出文档总页数 ${doc.maxPage}`,
+          });
+        }
+      });
+      for (const doc of docs) {
+        const list = value.chapters
+          .filter((chapter) => chapter.docId === doc.docId)
+          .sort((a, b) => a.pageFrom - b.pageFrom);
+        if (list.length === 0) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['chapters'],
+            message: `文档 ${doc.docId} 没有任何章节`,
+          });
+          continue;
+        }
+        let expected = 1;
+        for (const chapter of list) {
+          if (chapter.pageFrom !== expected) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['chapters'],
+              message: `文档 ${doc.docId} 章节未衔接：应从第 ${expected} 页开始，实际为 ${chapter.pageFrom}`,
+            });
+          }
+          expected = chapter.pageTo + 1;
+        }
+        if (expected - 1 !== doc.maxPage) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['chapters'],
+            message: `文档 ${doc.docId} 章节未覆盖到最后一页 ${doc.maxPage}`,
+          });
+        }
+      }
+    });
+}
+
+function buildS2UserPrompt(
+  input: S2SkeletonInput,
+  docs: readonly DocInfo[],
+  candidates: readonly ChapterCandidate[],
+): string {
+  const lines = [
+    `课程：${input.courseName ?? '未命名课程'}`,
+    '请把以下文档整理成覆盖全部页码的章节骨架，只输出 JSON。',
+    '',
+    '文档清单：',
+  ];
+  for (const doc of docs) {
+    lines.push(`- docId=${doc.docId}，共 ${doc.maxPage} 页`);
+    const docCandidates = candidates.filter((candidate) => candidate.docId === doc.docId);
+    lines.push('  规则候选章首页：');
+    if (docCandidates.length === 0) lines.push('  （无）');
+    for (const candidate of docCandidates) {
+      lines.push(`  - page ${candidate.page} | ${candidate.title} | ${candidate.reason}`);
+    }
+    lines.push('  全部页面标题（页码 | 标题）：');
+    for (const page of doc.pages) lines.push(`  ${page.page} | ${pageTitle(page)}`);
+  }
+  return lines.join('\n');
+}
+
+function fallbackSkeleton(docs: readonly DocInfo[], reason: string): S2Skeleton {
+  const chapters: S2Chapter[] = [];
+  for (const doc of docs) {
+    for (let from = 1; from <= doc.maxPage; from += FALLBACK_CHUNK_PAGES) {
+      const to = Math.min(doc.maxPage, from + FALLBACK_CHUNK_PAGES - 1);
+      chapters.push({
+        id: `ch${chapters.length + 1}`,
+        title: `第 ${from}–${to} 页`,
+        order: chapters.length,
+        docId: doc.docId,
+        pageFrom: from,
+        pageTo: to,
+      });
+    }
+  }
+  return {
+    chapters,
+    warnings: [`S2 fast 纠偏失败，按每 25 页切章并告警：${reason}`],
+    degraded: true,
+    promptVersion: S2_PROMPT_VERSION,
+  };
+}
+
+export async function splitChapters(
+  input: S2SkeletonInput,
+  client: StageClient,
+  job: StageJob,
+  options: StageRunOptions = {},
+): Promise<S2Skeleton> {
+  const docs = groupDocuments(input.pages);
+  if (docs.length === 0) {
+    return {
+      chapters: [],
+      warnings: ['S2 没有可切分的文档页面'],
+      degraded: true,
+      promptVersion: S2_PROMPT_VERSION,
+    };
+  }
+  const candidates = detectChapterCandidates(input.pages);
+  const schema = buildS2Schema(docs);
+  const docOrder = new Map(docs.map((doc, index) => [doc.docId, index]));
+  try {
+    const response = await client.request(stageScope(job, 'S2:skeleton'), {
+      tier: 'fast',
+      system: loadPrompt(S2_PROMPT_FILE),
+      user: buildS2UserPrompt(input, docs, candidates),
+      schema,
+      temperature: 0.1,
+      ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+      ...(options.signal === undefined ? {} : { signal: options.signal }),
+    });
+    const checked = schema.parse(response.data);
+    const ordered = [...checked.chapters].sort(
+      (a, b) =>
+        (docOrder.get(a.docId) ?? 0) - (docOrder.get(b.docId) ?? 0) || a.pageFrom - b.pageFrom,
+    );
+    const chapters = ordered.map(
+      (chapter, index): S2Chapter => ({
+        id: `ch${index + 1}`,
+        title: collapse(chapter.title),
+        order: index,
+        docId: chapter.docId,
+        pageFrom: chapter.pageFrom,
+        pageTo: chapter.pageTo,
+      }),
+    );
+    return { chapters, warnings: [], degraded: false, promptVersion: S2_PROMPT_VERSION };
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    const reason = error instanceof Error ? error.message : String(error);
+    return fallbackSkeleton(docs, reason);
+  }
+}
