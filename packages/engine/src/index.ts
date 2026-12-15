@@ -76,3 +76,23 @@ export { confusionFactors, confusionScore, diagramNeed, recommendModes } from '.
 export type { ConfusionInput } from './confusion.js';
 export { designPlan } from './design.js';
 export type { DesignInput } from './design.js';
+
+// ---- ENGINE-11 重排稳定性与敏感性分析 ----
+export {
+  SENSITIVITY_DEFER_RATIO,
+  SENSITIVITY_FACTOR_MAX,
+  SENSITIVITY_FACTOR_MIN,
+  SENSITIVITY_ITERATIONS,
+  SENSITIVITY_MUST_RATIO,
+  analyzeSensitivity,
+  analyzeSensitivityAsync,
+  classifySensitivity,
+  mulberry32,
+  sensitivitySeed,
+} from './sensitivity.js';
+export type {
+  SensitivityAsyncOptions,
+  SensitivityNodeResult,
+  SensitivityResult,
+  SensitivityState,
+} from './sensitivity.js';

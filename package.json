@@ -38,7 +38,8 @@
     "track02:kappa": "tsx scripts/track02-kappa.ts",
     "track02:finalize": "tsx scripts/track02-finalize.ts",
     "eval:validate-preset": "tsx packages/eval/src/cli.ts validate-preset",
-    "eval:f1": "tsx packages/eval/src/cli.ts f1"
+    "eval:f1": "tsx packages/eval/src/cli.ts f1",
+    "engine11:sensitivity": "tsx scripts/engine11-sensitivity.ts"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "3.1186.0",
