@@ -12,3 +12,6 @@ export * from './stages/s4-edges.js';
 export * from './validate/scc.js';
 export * from './stages/s5-validate.js';
 export * from './stages/s6-signals.js';
+export * from './stages/s7-weights.js';
+export * from './stages/s7-assemble.js';
+export * from './stages/s12-settle.js';
