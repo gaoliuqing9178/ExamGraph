@@ -8,10 +8,10 @@
     "updatedAt": "2026-12-15",
     "purpose": "开发 Agent 的执行清单。每个 feature 是一个可独立验收的交付单元；全部 acceptance 项 PASS 才算该 feature 完成。",
     "progress": {
-      "done": 39,
+      "done": 40,
       "review": 0,
-      "todo": 30,
-      "note": "截至 2026-12-15：共 39 项已归档，解析线 PARSE-01..11 全部收口；本轮新增 ENGINE-11、AGENT-03/04/05/06/07、MEDIA-01 与 API-01 独立验收全 PASS。API-01 接入 Bearer 身份、api schema 完整载荷、SSE 重放与 RLS/限流/配额。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
+      "todo": 29,
+      "note": "截至 2026-12-15：共 40 项已归档，解析线 PARSE-01..11 全部收口；本轮新增 ENGINE-11、AGENT-03/04/05/06/07、MEDIA-01、API-01 与 API-03 独立验收全 PASS。API-01 接入 Bearer 身份、api schema 完整载荷、SSE 重放与 RLS/限流/配额；API-03 完成计划计算/二次判定、dry-run 零副作用预览、反馈与锁定及最近 20 份历史保留。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
     },
     "schedule": {
       "totalDays": 12,
@@ -1274,7 +1274,7 @@
       "owner": "apps/api",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["ENGINE-10", "API-01"],
       "specRefs": ["§7.1", "§4.11", "§3.7", "§4.6"],
       "summary": "计划接口：写用户状态、计算 Plan（含二次判定）、dry-run 预览。计划落库可回放。",

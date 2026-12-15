@@ -72,6 +72,7 @@
 | AGENT-06 | 1 | 2026-12-15 / T6 | PASS | — | — | [独立报告](AGENT-06-round1.md)：AC1–AC4 全 PASS；随机 50 题 share 和最大偏差 1.11e-16、真实 qwen3.8-flash 金标 50 题 Top-3=1.0（Top-1=0.98）、仅课件跳过且 overallConfidence=low/仅范围与仅作业仍对齐、范围肯定 A 保留且明确否定 B 排除；同基线 `pnpm verify` 退出 0、32 schema 一致 |
 | AGENT-07 | 1 | 2026-12-15 / T6 | PASS | — | — | [独立报告](AGENT-07-round1.md)：AC1–AC4 全 PASS；S7 产出通过 schema 且权重和≈100、首调/中途熔断停调模型并用大纲兜底带 TOKEN_BUDGET_EXCEEDED 告警、无节点/全待补不发布；S12 仅清 tmp/jobs/<jobId>/ 并在清理后发唯一 done、缓存命中不计 Token/字符而重试全计；同基线 `pnpm verify` 退出 0、32 schema 一致 |
 | API-01 | 1 | 2026-12-15 / T6 | PASS | — | — | [独立报告](API-01-round1.md)：AC1–AC6 全 PASS；SSE 断线游标仅补发后续事件且与 job_events 一致、真实 15 秒注释心跳不占序号、400/415/422/429 统一错误体与降级 202、8MB/200MB 精确边界、双账号 404 + 21 表 RLS + 限流配额 + 日志脱敏、quiz 投影/容差判分/状态恢复；同基线 `EXAMGRAPH_PG_TEST=1 pnpm verify` 退出 0、32 schema 一致 |
+| API-03 | 1 | 2026-12-15 / T8 | PASS | — | — | [独立报告](API-03-round1.md)：AC1–AC4 全 PASS；dry-run 改边/显式状态+反馈/成环 400 均返回 dryRun 标记且 10 类存储快照哈希不变、同输入含新实例 4 次请求 Plan SHA-256 与落库 payload 一致、diagramQueue 为学习顺序去重子序列（跨日拆分 n2 仅入队一次）、每用户每课程保留最近 20 份且另一课程历史完整；同基线 `EXAMGRAPH_PG_TEST=1 pnpm verify` 退出 0（apps/api 94 测试）、32 schema 一致、31 变异全拦截 |
 
 ## 说明
 
