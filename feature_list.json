@@ -781,7 +781,7 @@
       "owner": "packages/engine",
       "priority": "P1",
       "level": "L1",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["ENGINE-02", "TRACK-02"],
       "specRefs": ["§4.6"],
       "summary": "敏感性分析：40 次蒙特卡洛，w 与 c 各乘 U(0.8,1.2)，输出稳健必学 / 边界摇摆 / 稳健暂缓三态。",
@@ -893,7 +893,7 @@
       "owner": "packages/agent",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["AGENT-02", "PARSE-06", "TRACK-02", "PARSE-04", "PARSE-11", "AGENT-01"],
       "specRefs": ["§5.4", "§1.2", "§5.3", "§5.5", "§9.2"],
       "summary": "S2 按章切分，S3 按章抽取并汇总为全课程 30–80 个知识点及术语表。",
@@ -1487,23 +1487,23 @@
       "owner": "packages/media",
       "priority": "P0",
       "level": "L1",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["SCHEMA-01"],
       "specRefs": ["§5.8"],
-      "summary": "TTSClient 适配层：Azure 神经语音为主（需 WordBoundary），火山引擎为备，统一返回音频 + 词级时间戳。",
+      "summary": "TTSClient 适配层：本轮以火山方舟 Seed-Audio 1.5（contents/generations）返回 mp3 与逐字时间戳，统一接口与主备切换；Azure 适配留后续批次（2026-12-15 负责人裁决）。",
       "tasks": [
         "VoiceProfile 类型与音色配置",
-        "参考 speakAI 的服务端 Azure SDK（上游锁定 1.49.0）/SSML 事件接线（docs/upstream-reuse.md）；音频 ticks 除以 10000 得毫秒，文本偏移另行定位中文口播稿。不沿用英文词元对齐或估时充当真实边界，Azure 服务条款按 §8.2 单独核查，完整音频和毫秒边界交 MEDIA-03",
-        "火山实现：同接口",
-        "主备切换与超时重试"
+        "火山引擎实现（火山方舟 Ark contents/generations，模型 doubao-seed-audio-1-5-261128，output_format=mp3 + include=[\"subtitles.jsonl\"]）：下载音频与字幕，将 subtitles.jsonl 的 char/start/end（秒转毫秒）映射为 WordBoundary；文本中 SSML <break time=\"400ms\"/> 转为时间轴停顿提示；逐字对照输入定位朗读序，缺时间戳不得伪造；完整音频和毫秒边界交 MEDIA-03",
+        "主备切换与超时重试：按 provider 配置主备、超时与重试，失败自动切备并在结果标注来源",
+        "Azure 适配留后续批次（2026-12-15 负责人裁决：本轮仅验火山引擎真实合成）"
       ],
       "acceptance": [
-        { "id": "AC1", "criterion": "两个 provider 都能返回 mp3 与词级时间戳", "check": "各合成一句", "evidence": "音频时长与时间戳序列" },
+        { "id": "AC1", "criterion": "火山引擎 provider 能返回 mp3 与词级时间戳（逐字边界）", "check": "合成一句", "evidence": "音频时长与时间戳序列" },
         { "id": "AC2", "criterion": "中文合成无乱码、无静音截断", "check": "合成一段 200 字中文", "evidence": "音频可播放且时长合理" },
         { "id": "AC3", "criterion": "主 provider 失败时自动切备", "check": "mock 主 provider 500", "evidence": "返回备 provider 结果且标注来源" },
-        { "id": "AC4", "criterion": "时间戳覆盖可朗读词序，合法停顿可保留", "check": "逐词对照输入与 WordBoundary，检查时间非负、有序且在音频内，另合成带 400 ms 段间停顿的样本", "evidence": "缺词与越界数为 0，停顿时长单列" }
+        { "id": "AC4", "criterion": "时间戳覆盖可朗读词序，合法停顿可保留", "check": "逐字对照输入与 provider 时间戳（subtitles.jsonl），检查时间非负、有序且在音频内，另合成带 400 ms 段间停顿（SSML <break>）的样本", "evidence": "缺词与越界数为 0，停顿时长单列" }
       ],
-      "artifacts": ["packages/media/src/tts/azure.ts", "packages/media/src/tts/volcengine.ts", "packages/media/src/tts/client.ts"],
+      "artifacts": ["packages/media/src/tts/volcengine.ts", "packages/media/src/tts/client.ts"],
       "hours": 8
     },
     {

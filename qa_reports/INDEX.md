@@ -64,6 +64,9 @@
 | TRACK-02 | 1 | 2026-12-14 / T5 | FAIL | AC5（附加检查：κ 命令幂等性 FAIL） | 59 条边中 39 条仅来自未仲裁的 Round 1（含 10 条无标注边）；Round 2 正例全部与 Round 1 节点对重叠 | 补齐边级标注/仲裁并修复 κ 归档复现后开 round 2 |
 | TRACK-02 | 2 | 2026-12-14 / T5 | FAIL | AC3, AC5 | 映射评测样本仅 30 道 ExamQuestion（要求 ≥50）；Round 1 缺独立声明且 B 自述曾查看 Round 1 A 文件，46 条边依赖 Round 1 | 负责人裁决补 20 道 ExamQuestion + AC5 特批接受现状，修复后开 round 3 |
 | TRACK-02 | 3 | 2026-12-14 / T5 | PASS | — | — | [独立报告](TRACK-02-round3.md)：AC1–AC5 全 PASS；8 章 178 页双格式等价、κ=0.890（排除 7 暴露对 33 对 κ=0.869）、ExamQuestion/映射样本 50 道不同题、59 边全可追溯；同基线 verify 与 32 schema 一致；Round 1 凭据缺口按负责人裁决记遗留 |
+| ENGINE-11 | 1 | 2026-12-15 / T5 | PASS | — | — | [独立报告](ENGINE-11-round1.md)：AC1–AC3 全 PASS；跨 10 进程同种子输出哈希唯一、120 节点 40 次抽样 118.6–163.6 ms、4/5/35/36 边界三态正确、主金标 50 节点 27/13/10；同基线 `pnpm verify` 退出 0、32 schema 一致 |
+| AGENT-03 | 1 | 2026-12-15 / T6 | PASS | — | — | [独立报告](AGENT-03-round1.md)：AC1–AC4 全 PASS；真实主金标 178 页 11 章产出 60 节点（30–80）、页幅+标题贪心配对后 `pnpm eval:f1` F1=0.8000（tp44/fp16/fn6）、60 节点 690 块引用全有效、notes-heavy 备注与正文分别影响抽取；同基线 `pnpm verify` 退出 0 |
+| MEDIA-01 | 1 | 2026-12-15 / T10 | PASS | — | — | [独立报告](MEDIA-01-round1.md)：AC1–AC4 全 PASS；真实合成 mp3+逐字时间戳、200 汉字可解码覆盖无乱码、mock 500 切备标注 azure、400 ms `<break>` 段间停顿单列 800 ms；同基线 `pnpm verify` 退出 0、32 schema 一致 |
 
 ## 说明
 
