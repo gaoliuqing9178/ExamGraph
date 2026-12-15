@@ -1,6 +1,6 @@
 # ExamGraph 开发交接文档（Handoff）
 
-> 最后更新：2026-12-15 / ENGINE-11、AGENT-03、MEDIA-01、AGENT-04、AGENT-05、AGENT-06 完成独立验收并归档；开源复用选型与实测见[upstream-reuse.md](upstream-reuse.md)，已裁决设计决策见[第五节](#五已裁决的设计决策不要重新讨论)，跨项口径与待裁决冲突（D4–D11）见[第十一节](#十一规格与清单的冲突)
+> 最后更新：2026-12-15 / ENGINE-11、AGENT-03、MEDIA-01、AGENT-04、AGENT-05、AGENT-06、AGENT-07 完成独立验收并归档；开源复用选型与实测见[upstream-reuse.md](upstream-reuse.md)，已裁决设计决策见[第五节](#五已裁决的设计决策不要重新讨论)，跨项口径与待裁决冲突（D4–D11）见[第十一节](#十一规格与清单的冲突)
 > 面向：接手继续开发的 Agent 或工程师
 >
 > **先读 [`../AGENTS.md`](../AGENTS.md)** —— 那是文档地图与不可违背的工作契约。
@@ -10,7 +10,7 @@
 
 > 下表是交付快照。新会话先用 `pnpm workflow:context` 从清单重算候选，只核对本节近期限制与相关 QA 行；[工作流用法](workflow-optimization.md)。
 
-截至 **2026-12-15**，全量 69 个 feature 已交付 **37 项**（`feature_list.json` 中 37 项 `done`、0 项 `review`、32 项 `todo`；**解析线已收口，AGENT-03/04/05/06 round 1 独立验收全 PASS，MEDIA-04 / WEB-01 / TRACK-02 已归档**）：
+截至 **2026-12-15**，全量 69 个 feature 已交付 **38 项**（`feature_list.json` 中 38 项 `done`、0 项 `review`、31 项 `todo`；**解析线已收口，AGENT-03/04/05/06/07 round 1 独立验收全 PASS，MEDIA-04 / WEB-01 / TRACK-02 已归档**）：
 
 | feature | day | 状态 | commit |
 |---|---|---|---|
@@ -49,6 +49,7 @@
 | AGENT-04 | T6 | ✅ done（子代理 round 1 AC1–AC4 全 PASS；真实 `qwen3.8-flash` hard F1=0.6667（重跑 0.6897）≥0.65、55 边 why/证据缺失 0、跨章/章内 promptTokens 29.09%、主金标孤立 `n-ecmp` 诊断一致且孤立率 2%<15%） | `2ae6410` |
 | AGENT-05 | T6 | ✅ done（子代理 round 1 AC1–AC5 全 PASS；20 组样本仅 hard∪soft 全 DAG、soft 先于 hard 剪边、降级 related 增量=剪边数、近重复双条件、同文档空页回退降权、无据待补不发布；新增单测 30、19 变异全拦截） | `eab9264` |
 | AGENT-06 | T6 | ✅ done（子代理 round 1 AC1–AC4 全 PASS；随机 50 题 share 和最大偏差 1.11e-16、真实 qwen3.8-flash 金标 50 题 Top-3=1.0/Top-1=0.98、仅课件跳过且 low、肯定 A 保留且明确否定 B 排除；同基线 `pnpm verify` 退出 0） | `b7b6045` |
+| AGENT-07 | T6 | ✅ done（子代理 round 1 AC1–AC4 全 PASS；S7 产出通过 schema 且权重和≈100、首调或中途熔断均停调模型并用大纲兜底带 `TOKEN_BUDGET_EXCEEDED` 告警、无节点/全待补不发布图；S12 仅清 `tmp/jobs/<jobId>/`、清理后发唯一 `done`、账本排除缓存命中并计入重试，Token/字符精确对账；同基线 `pnpm verify` 退出 0、17 变异全拦截） | `a80f13a` |
 
 - **验收与补救**：已完成 feature 的验收报告在 `qa_reports/`（索引见 [`qa_reports/INDEX.md`](../qa_reports/INDEX.md)）。`SCHEMA-01` 已于 2026-12-09 完成独立子代理 round 2 复验并全项 PASS（`qa_reports/SCHEMA-01-round2.md`）。`INFRA-01` / `INFRA-02` 已于 2026-12-10 补派独立子代理：round 1 均 BLOCKED（前者主仓 lint 被其他 agent 的仓内 worktree 阻断，已由 `eslint.config.js` 忽略 `**/.worktrees/**` 解除；后者 Docker daemon 不可达），round 2 两项全项 PASS 并归档（`qa_reports/INFRA-01-round2.md`、`INFRA-02-round2.md`）。TRACK-01 round 2 之后在 `52c71c8` 更换了两门样本，现行 manifest 为 4 PPTX / 4 PDF。D2 的 PARSE-01/04 按负责人特批归档（独立实测通过，但 PARSE-01 round 3 报告草稿证据不完整、PARSE-04 round 4 报告未落盘，历史轮次保留在索引）。`PARSE-09/11` round 1 独立验收检出带演讲者备注畸形页被 `note` 块掩盖的问题，修复后 round 2 均全项 PASS 并归档。
 - **本轮引擎验收归档**：`ENGINE-03/04/07/05` round 1 的 15 条 AC 全 PASS，报告见 `qa_reports/ENGINE-*-round1.md`。共同基线为 dev HEAD `bea14a3` 加 19 文件候选，SHA256 `c07b6d21e757f848f6ee2b7aec1bc24460a2d0200ace98463d28bef94b469dad`。验收后仅更新归档文档和完成状态，源码与测试保持验收内容。I5 的 2 对随机非豁免超限和固定 Ê57→50 反例按负责人诊断裁决保留，见本节后方 §十一与 ENGINE-05 报告。
@@ -58,9 +59,10 @@
 - **本轮 ENGINE-11 / AGENT-03 / MEDIA-01 验收归档**：round 1 共 11 条 AC 全 PASS，报告见 `qa_reports/ENGINE-11-round1.md`、`AGENT-03-round1.md`、`MEDIA-01-round1.md`。共同基线为 dev HEAD `c49f1a2` 加候选变更；开发方与验收方全量 `pnpm verify` 均退出 0（13 条 DB/API 集成测试按既有环境门控跳过），`pnpm schema:check` 32/32 一致，ADR-3 边界 88 文件 0 违规。关键实测：ENGINE-11 跨 10 进程同种子结果哈希唯一、120 节点 40 次抽样 118.6–163.6 ms、主金标 50 节点 27/13/10；AGENT-03 真实主金标 178 页 11 章产出 60 节点，页幅+标题贪心配对后 `eval:f1` F1=0.8000（tp44/fp16/fn6），60 节点 690 个块引用 0 无效；MEDIA-01 真实合成 mp3+逐字时间戳，200 汉字中文段 43.24 s 可解码覆盖，mock 500 切备标注来源，400 ms `<break>` 段间停顿单列 800 ms（模型自然语言时间轴非严格 SSML，若需严格容差须负责人另定阈值）。本轮变异测试共 28 个（ENGINE-11 6、AGENT-03 与配对 12、MEDIA-01 10；初版 3 个存活已补守卫/测试后全部拦截）。
 - **本轮 AGENT-04 验收归档**：round 1 AC1–AC4 全 PASS，报告见 `qa_reports/AGENT-04-round1.md`。共同基线为 dev HEAD `7208de2` 加候选变更；开发方与验收方全量 `pnpm verify` 均退出 0，`pnpm schema:check` 32/32 一致，ADR-3 边界 88 文件 0 违规。关键实测：真实 `qwen3.8-flash` 实跑 hard F1=0.6667（重跑 0.6897，均 ≥0.65）；输出边 why/evidence 缺失 0，证据均绑定 target/source；章内 13291 / 跨章 3866 promptTokens = 29.09% ≤ 60%；主金标孤立节点 `n-ecmp` 与诊断集合一致、孤立率 2% < 15%，人为孤立正例命中。16 个 S4 变异全部拦截。非阻塞观察：真实 LLM 输出存在随机性（两次运行边数 55/64、hard F1 0.6667/0.6897，run1 距阈值余量仅 0.0167），后续更换模型或提示词需重跑 AC1–AC4。
 - **本轮 AGENT-05 验收归档**：round 1 AC1–AC5 全 PASS，报告见 `qa_reports/AGENT-05-round1.md`。共同基线为 dev HEAD `934c747` 加候选变更；开发方与验收方全量 `pnpm verify` 均退出 0（13 条 DB/API 集成测试按既有环境门控跳过），`pnpm schema:check` 32/32 一致，ADR-3 边界 88 文件 0 违规，新增单测 30 条通过，19 个变异全部拦截。关键实测：AC1 独立 20 组含人造环与 related 边样本仅以 hard∪soft 做 Kahn 全部 20/20 无环、全部节点覆盖、related 原 ID 可回查且剪环有告警；AC2 soft 置信度 0.99 高于 hard 0.4/0.5/0.6 时仍只剪 soft 边；AC3 两次剪环 related 2→4（增量=剪边数），原字段保留且 why 追加「（因形成循环依赖已自动降级，请人工核对）」；AC4 同章同标题不重叠（编辑距离门槛：NFKC/去空白/小写归一后 Levenshtein ≤2 且相似度 ≥0.88）与不同标题同文档页幅 IoU=0.875（严格 >0.7）分别合并，均不命中与 IoU=0.7 边界保留两节点；AC5 空页在同文档页幅内回退绑定正确块、weight.confidence 0.8→0.64 并告警，整段无据节点待补未发布，未借用他文档同页同块 ID。非阻塞观察：`S5Node.weight` 可选，S3 节点不带权重；回退时以 `confidenceAdjustments` 记录系数 0.8 并在告警提示，下游 S7/AGENT-07 装配权重时需消费该调整以保证全链路降权。
-- 本轮 2026-12-15 已交付并通过独立验收：`ENGINE-11`（`71cfc30`）、`AGENT-03`（`75b2631`）、`MEDIA-01`（`f7dbd22`）、`AGENT-04`（`2ae6410`）、`AGENT-05`（`eab9264`）；报告见 `qa_reports/ENGINE-11-round1.md`、`AGENT-03-round1.md`、`MEDIA-01-round1.md`、`AGENT-04-round1.md`、`AGENT-05-round1.md`、`AGENT-06-round1.md`，本轮裁决与口径见[第十一节](#engine-11--agent-03--media-01-本轮负责人裁决2026-12-15负责人确认)及 AGENT-04/05/06 小节。
+- 本轮 2026-12-15 已交付并通过独立验收：`ENGINE-11`（`71cfc30`）、`AGENT-03`（`75b2631`）、`MEDIA-01`（`f7dbd22`）、`AGENT-04`（`2ae6410`）、`AGENT-05`（`eab9264`）、`AGENT-06`（`b7b6045`）、`AGENT-07`（`a80f13a`）；报告见 `qa_reports/ENGINE-11-round1.md`、`AGENT-03-round1.md`、`MEDIA-01-round1.md`、`AGENT-04-round1.md`、`AGENT-05-round1.md`、`AGENT-06-round1.md`、`AGENT-07-round1.md`，本轮裁决与口径见[第十一节](#engine-11--agent-03--media-01-本轮负责人裁决2026-12-15负责人确认)及 AGENT-04/05/06/07 小节。
 - **本轮 AGENT-06 验收归档**：round 1 AC1–AC4 全 PASS，报告见 `qa_reports/AGENT-06-round1.md`。共同基线为 dev HEAD `b1ad71f` 加 7 个待提交变更；开发方与验收方全量 `pnpm verify` 均退出 0（DB/API 集成测试按既有环境门控跳过），`pnpm schema:check` 32/32 一致，ADR-3 边界 88 文件 0 违规，构建后 dist 导出冒烟通过。关键实测：AC1 随机 50 题 share 和最大偏差 1.11e-16 < 1e-9；AC2 真实 `qwen3.8-flash` 对主金标 50 题 Top-3=1.0（50/50）、Top-1=0.98、0 兜底/0 非法 nodeId；AC3 仅课件无模型调用且 `skipped=true`/`overallConfidence=low`，仅范围产出 1 条 ScopeSignal、仅作业产出 2 条 HomeworkItem；AC4 范围文本含肯定重点 A 与明确不考 B，模型误报时仅 A 进入 `matches`、`scopeNegatedExcludedCount=1`，模型失败词面兜底同样仅保留 A。非阻塞观察：§5.4 的 S6 模型角色写 `fast + reasoning`，实现实际真题/范围使用 reasoning，题干切分/作业/否定守卫为确定性代码（不影响 AC）；真实 LLM 单次运行 Top-3 相对 0.65 阈值余量 0.35。
-- 下一批候选：`AGENT-07`（T6，5h，S7 权重融合与估时 + S12 结算）的依赖 `AGENT-06`、`ENGINE-07` 已满足（`pnpm workflow:context` 当前唯一候选，非批准）；其余引擎/评估/后端/Agent/前端/媒体候选按重算，D4–D11 等口径仍待负责人确认。
+- 下一批候选：`API-01`（T6，8h，课程创建、文档上传、任务启动、SSE 事件流与断线重放、限流配额）的依赖 `DB-01`、`AGENT-01`、`ENGINE-09`、`ENGINE-08`、`AGENT-07`、`TRACK-02` 已全部满足（`pnpm workflow:context` 当前唯一候选，非批准）；D4/D5 涉及 API-01 的口径按负责人本轮授权由开发 Agent 在实现时裁决并记录于[第十一节](#十一规格与清单的冲突)。
+- **本轮 AGENT-07 验收归档**：round 1 AC1–AC4 全 PASS，报告见 `qa_reports/AGENT-07-round1.md`。共同基线为 dev HEAD `35d6418` 加 7 个待提交变更；开发方与验收方全量 `pnpm verify` 均退出 0（DB/API 集成测试按既有环境门控跳过），`pnpm schema:check` 32/32 一致，ADR-3 边界 88 文件 0 违规，构建后 dist 导出冒烟通过。关键实测：AC1 经 `assembleCourseGraph` 产出 3 节点/2 边图谱通过 `CourseGraphSchema`（`schemaVersion=2`），权重和 99.99999999999997，空证据节点被 ZodError 拒绝；AC2 首调即耗尽（底层仅 1 次调用）与第 2 题耗尽（底层仅 2 次调用）均停止后续模型调用、丢弃不完整 S6 信号并以大纲兜底发布，带 `TOKEN_BUDGET_EXCEEDED` 告警，无节点与全待补均 `status=failed`/`published=false`/无 graph；AC3 仅删 `tmp/jobs/<jobId>/` 下临时对象，保留正式产物及前缀邻近/其他任务 key，清理后发 `done`；AC4 14 行账本含 5 次重试 3 次缓存命中，Token `prompt=14900/completion=4020/total=18920`、字符 `2510`、重试 5、缓存命中 3，与 `done.cost` 一致。非阻塞观察：`runS7Pipeline` 省略 `signals.scopeConfirmed` 时按 `scope.length>0` 默认确认（与 ENGINE-07 默认 `false` 不一致，建议调用方显式传参）；带权入参节点经 S5 回退再经 S7 会按 ENGINE-07 重算 base confidence，金标/预置图不入 S7 重算。
 
 ## 二、环境与命令
 
@@ -466,6 +468,13 @@ LLM 路由由 `LLM_<FAST|REASONING|VERIFY|VISION>_<PRIMARY|FALLBACK>=provider:mo
 3. **范围对齐**：`s6_scope_v1.md` 区分 `in`/`key`；模型输出后仍由确定性否定守卫按分句排除明确否定项（不考/不要求/不在范围/除…外/not tested/excluded 等），模型失败时按同一否定规则做词面兜底。作业对齐为确定性标题/术语匹配（最多 3 节点），不调用模型。
 4. **跳过与置信度**：三类信号均无有效结果时 `skipped=true`、`degraded=true`、`overallConfidence=low` 且不调用模型；有信号时按信号加权平均置信度（exam 0.8 / scope 1.0 / homework 固定 0.6×0.5）定 low/medium/high（≥0.75 high、≥0.5 medium）。范围文本明确否定节点会被排除并告警。
 5. **验证**：`pnpm agent06:gold` 用真实模型对 TRACK-02 金标 50 题评测 Top-1/Top-3，AC1 随机 50 题同时给出最大偏差；验收报告见 `qa_reports/AGENT-06-round1.md`（PASS）。
+
+### AGENT-07 自主实现与验收口径（2026-12-15，开发 Agent 自主决策）
+
+1. **S7 权重与发布**：`assembleCourseGraph` 校验空节点后调用 ENGINE-07 `fuseWeights`（显式 `referenceYear`）与 `estimateDuration`，消费 S5 `confidenceAdjustments`（经 `mergeGroups` 映射到主节点，因子相乘并 clamp），可选练习估时入参重算 `0.6×读+0.4×练`，无练习时回退阅读并汇总 `PRACTICE_ESTIMATE_UNAVAILABLE` 告警；发布图经 `CourseGraphSchema.parse` 校验并保留 `pipeline` 元信息。
+2. **S7 预算熔断**：`runS7Pipeline` 在 S6 任何模型调用抛 `TOKEN_BUDGET_EXCEEDED` 后立即停止后续底层模型调用（S6 以 `concurrency: 1` 运行），丢弃未完成 S6 信号并告警，仍执行纯代码 S5/S7 并以大纲兜底发布合法图谱；无节点或全部节点待补时返回失败且不发布图谱。输入 `scopeConfirmed` 由调用方（API-01/编排）显式传入，省略时按 `scope.length > 0` 宽松默认（非阻塞观察，后续调用方不得依赖缺省值）。
+3. **S12 结算**：用量账本按阶段汇总，`cacheHit=true` 不计入 Token/字符但计入缓存命中次数，重试行全部计入；仅清理 `tmp/jobs/<jobId>/` 前缀临时对象，校验 jobId 防路径穿越，清理后发出唯一最终 `done` 事件（D7 局部裁决：S7 发布图谱但不发 `done`，S12 为最终 done）。数据库/管线接线由 API 批次（API-01/API-02）承接，对账口径沿用现有 `queue.ts` 的 `S12` checkpoint 完成标记。
+4. **验证**：新增单测 16 条（S7 权重 6、S7 装配 7、S12 结算 3），开发方 17 个守卫变异全部被拦截；验收报告见 `qa_reports/AGENT-07-round1.md`（PASS）。
 
 ### 仍需负责人裁决
 

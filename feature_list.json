@@ -1000,7 +1000,7 @@
       "owner": "packages/agent",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["AGENT-06", "ENGINE-07"],
       "specRefs": ["§5.4", "§5.3"],
       "summary": "S7 融合权重与估时，校验并发布 CourseGraph；S12 在对应工作完成后汇总产物与实际用量。",

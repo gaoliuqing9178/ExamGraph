@@ -70,6 +70,7 @@
 | AGENT-04 | 1 | 2026-12-15 / T6 | PASS | — | — | [独立报告](AGENT-04-round1.md)：AC1–AC4 全 PASS；真实 qwen3.8-flash 实跑 hard F1=0.6667（重跑 0.6897）≥0.65、55 边 why/evidence 缺失 0、跨章/章内 promptTokens 比 29.09%≤60%、主金标孤立集合诊断一致且孤立率 2%<15%；同基线 `pnpm verify` 退出 0、32 schema 一致；真实 LLM 波动为后续重跑观察项 |
 | AGENT-05 | 1 | 2026-12-15 / T6 | PASS | — | — | [独立报告](AGENT-05-round1.md)：AC1–AC5 全 PASS；20 组含环+related 样本仅 hard∪soft Kahn 20/20 无环且 related 原 ID 可回查、soft 先于 hard 剪边、剪边降级 related 增量=剪边数并逐字追加说明、近重复双条件（标题距离≤2且相似度≥0.88 / 页幅 IoU>0.7）、空页同文档回退绑定并降置信度、无据待补不发布；同基线 `pnpm verify` 退出 0、32 schema 一致、30 新单测通过 |
 | AGENT-06 | 1 | 2026-12-15 / T6 | PASS | — | — | [独立报告](AGENT-06-round1.md)：AC1–AC4 全 PASS；随机 50 题 share 和最大偏差 1.11e-16、真实 qwen3.8-flash 金标 50 题 Top-3=1.0（Top-1=0.98）、仅课件跳过且 overallConfidence=low/仅范围与仅作业仍对齐、范围肯定 A 保留且明确否定 B 排除；同基线 `pnpm verify` 退出 0、32 schema 一致 |
+| AGENT-07 | 1 | 2026-12-15 / T6 | PASS | — | — | [独立报告](AGENT-07-round1.md)：AC1–AC4 全 PASS；S7 产出通过 schema 且权重和≈100、首调/中途熔断停调模型并用大纲兜底带 TOKEN_BUDGET_EXCEEDED 告警、无节点/全待补不发布；S12 仅清 tmp/jobs/<jobId>/ 并在清理后发唯一 done、缓存命中不计 Token/字符而重试全计；同基线 `pnpm verify` 退出 0、32 schema 一致 |
 
 ## 说明
 
