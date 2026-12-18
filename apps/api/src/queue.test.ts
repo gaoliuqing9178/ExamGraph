@@ -11,9 +11,10 @@ import { runJob, registerQueues } from './queue.js';
 import { PgLedger } from './workers/ledger.js';
 import { defineStep } from '@examgraph/agent';
 // 显式集成测试，使用本地开发数据库，测试记录由独立用户隔离。
-const url = readFileSync(new URL('../../../.env.example', import.meta.url), 'utf8')
+const fileUrl = readFileSync(new URL('../../../.env.example', import.meta.url), 'utf8')
   .match(/^DATABASE_URL=(.+)$/m)?.[1]
   ?.trim();
+const url = process.env['EXAMGRAPH_TEST_DATABASE_URL'] ?? fileUrl;
 if (!url || new URL(url).hostname !== 'localhost') throw Error('expected local postgres');
 const pool = new Pool({ connectionString: url });
 afterAll(() => pool.end());

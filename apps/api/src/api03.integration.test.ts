@@ -36,7 +36,7 @@ const envUrl = readFileSync(new URL('../../../.env.example', import.meta.url), '
   .match(/^DATABASE_URL=(.+)$/m)?.[1]
   ?.trim();
 if (envUrl === undefined) throw new Error('expected DATABASE_URL in .env.example');
-const DATABASE_URL: string = envUrl;
+const DATABASE_URL: string = process.env['EXAMGRAPH_TEST_DATABASE_URL'] ?? envUrl;
 const MIGRATIONS_FOLDER = fileURLToPath(new URL('../../../packages/db/drizzle', import.meta.url));
 const pool = new Pool({ connectionString: DATABASE_URL });
 

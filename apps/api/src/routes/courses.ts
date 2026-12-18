@@ -16,20 +16,14 @@ import type { Pool } from 'pg';
 import { z } from 'zod';
 import {
   CourseGraphSchema,
-  DailyBudgetSchema,
   DocPageSchema,
-  EdgeEditSchema,
-  KnowledgeEdgeSchema,
   LearningEventSchema,
-  NodeProgressSchema,
-  NodeStudyStateSchema,
-  PlanParamsSchema,
   QuizItemSchema,
   QuizItemValidatedSchema,
   QuizUsageSchema,
   UserStudyStateSchema,
 } from '@examgraph/schema';
-import type { CourseGraph, DocKind, LearningEvent, QuizItem, UserStudyState } from '@examgraph/schema';
+import type { CourseGraph, DocKind, LearningEvent, QuizItem } from '@examgraph/schema';
 import { grade, withDefaultNumericTolerance } from '@examgraph/engine';
 import { pageBitmapKey } from '@examgraph/docparse';
 
@@ -42,6 +36,7 @@ import {
 import { withUserContext } from '../db.js';
 import { ApiError } from '../errors.js';
 import { parseInput } from '../http.js';
+import { StatePatchSchema, defaultState, mergeState } from '../state.js';
 import { boundaryFromContentType, parseMultipartBody } from '../multipart.js';
 import { signFileToken, verifyFileToken } from '../signed-url.js';
 import type { ObjectStore } from '../storage.js';
@@ -56,6 +51,18 @@ export interface CourseRouteDeps {
 
 const ERROR_NOT_FOUND = (): ApiError => new ApiError(404, 'NOT_FOUND', '资源不存在', false);
 
+function uniqueStrings(values: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const value of values) {
+    if (!seen.has(value)) {
+      seen.add(value);
+      out.push(value);
+    }
+  }
+  return out;
+}
+
 const CreateCourseBody = z
   .object({
     name: z.string().trim().min(1).max(200),
@@ -65,37 +72,6 @@ const CreateCourseBody = z
 
 const MAX_MULTIPART_ROUTE_BYTES = MAX_FILE_BYTES + MULTIPART_OVERHEAD_BYTES;
 
-const NodeEditPatchSchema = z
-  .object({
-    minutes: z.number().positive().optional(),
-    weight: z.number().min(0).max(100).optional(),
-  })
-  .strict();
-
-const EditsPatchSchema = z
-  .object({
-    edges: z.record(z.string(), EdgeEditSchema).optional(),
-    addedEdges: z.array(KnowledgeEdgeSchema).optional(),
-    nodes: z.record(z.string(), NodeEditPatchSchema).optional(),
-    forcedInclude: z.array(z.string().min(1)).optional(),
-    diagramOverride: z.record(z.string(), z.enum(['force_on', 'force_off'])).optional(),
-  })
-  .strict();
-
-const StatePatchSchema = z
-  .object({
-    schemaVersion: z.literal(2).optional(),
-    courseId: z.string().min(1).optional(),
-    target: z.union([z.literal(60), z.literal(80), z.literal(90)]).optional(),
-    dailyBudget: z.array(DailyBudgetSchema).optional(),
-    nodeStates: z.record(z.string(), NodeStudyStateSchema).optional(),
-    done: z.array(z.string().min(1)).optional(),
-    edits: EditsPatchSchema.optional(),
-    params: PlanParamsSchema.partial().optional(),
-    progress: z.record(z.string(), NodeProgressSchema).optional(),
-  })
-  .strict();
-type StatePatch = z.infer<typeof StatePatchSchema>;
 
 const GraphQuery = z.object({ chapter: z.string().min(1).optional() });
 const DocPageQuery = z.object({
@@ -110,67 +86,6 @@ const QuizQuery = z.object({
 const GradeBody = z.object({ itemId: z.string().min(1), answer: z.string() }).strict();
 const LearningEventsBody = z.array(LearningEventSchema);
 const FileParams = z.object({ token: z.string().min(1) });
-
-function defaultState(courseId: string): UserStudyState {
-  return {
-    schemaVersion: 2,
-    courseId,
-    target: 80,
-    dailyBudget: [],
-    nodeStates: {},
-    done: [],
-    edits: { edges: {}, addedEdges: [], nodes: {}, forcedInclude: [], diagramOverride: {} },
-    params: {},
-    progress: {},
-  };
-}
-
-function uniqueStrings(values: readonly string[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const value of values) {
-    if (!seen.has(value)) {
-      seen.add(value);
-      out.push(value);
-    }
-  }
-  return out;
-}
-
-function mergeById<T extends { id: string }>(prev: readonly T[], next: readonly T[] | undefined): T[] {
-  const map = new Map<string, T>();
-  for (const item of prev) map.set(item.id, item);
-  for (const item of next ?? []) map.set(item.id, item);
-  return [...map.values()];
-}
-
-function mergeState(prev: UserStudyState, patch: StatePatch): UserStudyState {
-  const budgets = new Map(prev.dailyBudget.map((entry) => [entry.date, entry]));
-  for (const entry of patch.dailyBudget ?? []) budgets.set(entry.date, entry);
-  const dailyBudget = [...budgets.values()].sort((a, b) => a.date.localeCompare(b.date));
-  const edits = {
-    edges: { ...prev.edits.edges, ...(patch.edits?.edges ?? {}) },
-    addedEdges: mergeById(prev.edits.addedEdges, patch.edits?.addedEdges),
-    nodes: { ...prev.edits.nodes, ...(patch.edits?.nodes ?? {}) },
-    forcedInclude: uniqueStrings([
-      ...prev.edits.forcedInclude,
-      ...(patch.edits?.forcedInclude ?? []),
-    ]),
-    diagramOverride: { ...prev.edits.diagramOverride, ...(patch.edits?.diagramOverride ?? {}) },
-  };
-  const merged = {
-    schemaVersion: 2 as const,
-    courseId: prev.courseId,
-    target: patch.target ?? prev.target,
-    dailyBudget,
-    nodeStates: { ...prev.nodeStates, ...(patch.nodeStates ?? {}) },
-    done: uniqueStrings([...prev.done, ...(patch.done ?? [])]),
-    edits,
-    params: { ...prev.params, ...(patch.params ?? {}) },
-    progress: { ...prev.progress, ...(patch.progress ?? {}) },
-  };
-  return UserStudyStateSchema.parse(merged);
-}
 
 function projectQuizItem(item: QuizItem): Record<string, unknown> {
   return {

@@ -35,7 +35,7 @@ const envUrl = readFileSync(new URL('../../../.env.example', import.meta.url), '
   .match(/^DATABASE_URL=(.+)$/m)?.[1]
   ?.trim();
 if (envUrl === undefined) throw new Error('expected DATABASE_URL in .env.example');
-const DATABASE_URL: string = envUrl;
+const DATABASE_URL: string = process.env['EXAMGRAPH_TEST_DATABASE_URL'] ?? envUrl;
 const MIGRATIONS_FOLDER = fileURLToPath(new URL('../../../packages/db/drizzle', import.meta.url));
 const pool = new Pool({ connectionString: DATABASE_URL });
 
@@ -1543,6 +1543,8 @@ describe.runIf(PG_TEST)('API-01 真实入口集成验收', () => {
       headers: { ...auth(userA), 'content-type': 'application/json' },
       payload: JSON.stringify({
         dailyBudget: [{ date: '2026-12-17', minutes: 60 }],
+        examDate: '2026-12-20',
+        scopeText: '第 1–4 章全部；重点：CIDR 子网划分',
         nodeStates: {
           n2: { p: 0.7, source: 'manual', updatedAt: '2026-12-15T11:00:00.000Z' },
         },
@@ -1566,6 +1568,8 @@ describe.runIf(PG_TEST)('API-01 真实入口集成验收', () => {
         edges: { e1: { action: 'confirm' } },
       },
       params: { confusionThreshold: 0.5 },
+      examDate: '2026-12-20',
+      scopeText: '第 1–4 章全部；重点：CIDR 子网划分',
     });
     expect(state2['nodeStates']).toMatchObject({
       n1: { p: 0.4 },
@@ -1599,6 +1603,27 @@ describe.runIf(PG_TEST)('API-01 真实入口集成验收', () => {
       { node_id: 'n1', p: 0.4, source: 'quiz' },
       { node_id: 'n2', p: 0.7, source: 'manual' },
     ]);
+
+    // D4：null 清除可选字段后读回一致；非法日期 400
+    const patch3 = await app.inject({
+      method: 'POST',
+      url: `/api/v1/courses/${courseA}/state`,
+      headers: { ...auth(userA), 'content-type': 'application/json' },
+      payload: JSON.stringify({ scopeText: null }),
+    });
+    expect(patch3.statusCode, patch3.body).toBe(200);
+    expect(patch3.json()).toMatchObject({ examDate: '2026-12-20' });
+    expect(patch3.json()).not.toHaveProperty('scopeText');
+
+    const badExamDate = await app.inject({
+      method: 'POST',
+      url: `/api/v1/courses/${courseA}/state`,
+      headers: { ...auth(userA), 'content-type': 'application/json' },
+      payload: JSON.stringify({ examDate: '2026/12/20' }),
+    });
+    expect(badExamDate.statusCode).toBe(400);
+    expect(badExamDate.json()).toMatchObject({ error: { code: 'INVALID_PAYLOAD' } });
+
 
     // 课程列表按账号隔离
     const listA = await app.inject({

@@ -16,14 +16,14 @@ import CourseNew from '../views/CourseNew.vue';
 import PlanView from '../views/PlanView.vue';
 import QuizView from '../views/QuizView.vue';
 import SettingsView from '../views/SettingsView.vue';
-import SetupView from '../views/SetupView.vue';
+import Setup from '../views/Setup.vue';
 
 /** §6.1 的 11 条路由 */
 export const routes: RouteRecordRaw[] = [
   { path: '/', name: 'home', component: HomeView },
   { path: '/new', name: 'new-course', component: CourseNew },
   { path: '/c/:id/import/:jobId', name: 'import', component: ImportView },
-  { path: '/c/:id/setup', name: 'setup', component: SetupView },
+  { path: '/c/:id/setup', name: 'setup', component: Setup },
   { path: '/c/:id/quiz', name: 'quiz', component: QuizView },
   { path: '/c/:id/plan', name: 'plan', component: PlanView },
   { path: '/c/:id/learn/:nodeId', name: 'learn', component: LearnView },

@@ -477,6 +477,9 @@ export interface UserStudyState {
   schemaVersion: 2; courseId: string;
   target: 60 | 80 | 90;
   dailyBudget: { date: string; minutes: number }[];
+  /** 【D4 裁决 2026-12-18】考试日期 YYYY-MM-DD 与范围原文；可选，经 state 增量写入/读回持久化 */
+  examDate?: string;
+  scopeText?: string;
   nodeStates: Record<string, {
     p: number; source: 'default' | 'quiz' | 'manual' | 'completed';
     updatedAt: string;

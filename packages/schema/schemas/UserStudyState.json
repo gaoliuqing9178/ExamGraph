@@ -247,6 +247,10 @@
       ],
       "type": "object"
     },
+    "examDate": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+    },
     "nodeStates": {
       "additionalProperties": {
         "additionalProperties": false,
@@ -400,6 +404,9 @@
     "schemaVersion": {
       "const": 2,
       "type": "number"
+    },
+    "scopeText": {
+      "type": "string"
     },
     "target": {
       "anyOf": [
