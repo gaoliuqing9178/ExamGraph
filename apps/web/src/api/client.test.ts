@@ -367,3 +367,69 @@ describe('WEB-02/WEB-04 API 客户端契约', () => {
     expect(error.message).toContain('单文件超过 200 MB 上限');
   });
 });
+
+describe('WEB-03/WEB-05 API 客户端契约', () => {
+  it('getGraph 读取 /courses/:id/graph 完整图谱', async () => {
+    const urls: string[] = [];
+    const graph = { schemaVersion: 2, courseId: 'c_1', chapters: [], nodes: [], edges: [] };
+    const client = createApiClient({
+      getAuthToken: () => 'qa_user_a',
+      fetchImpl: async (input) => {
+        urls.push(String(input));
+        return jsonResponse(graph);
+      },
+    });
+    await expect(client.getGraph('c_1')).resolves.toEqual(graph);
+    expect(urls).toEqual(['/api/v1/courses/c_1/graph']);
+  });
+
+  it('getQuiz 仅带 usage 参数取答前投影数组', async () => {
+    const urls: string[] = [];
+    const items = [
+      {
+        id: 'q_1',
+        courseId: 'c_1',
+        chapterId: 'ch_1',
+        nodeId: 'n_1',
+        qtype: 'single_choice',
+        stem: '题目',
+        options: [
+          { key: 'A', text: '甲' },
+          { key: 'B', text: '乙' },
+        ],
+        evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
+        trustTier: 'human_verified',
+        usage: 'diagnostic',
+      },
+    ];
+    const client = createApiClient({
+      fetchImpl: async (input) => {
+        urls.push(String(input));
+        return jsonResponse(items);
+      },
+    });
+    await expect(client.getQuiz('c_1', { usage: 'diagnostic' })).resolves.toEqual(items);
+    expect(urls).toEqual(['/api/v1/courses/c_1/quiz?usage=diagnostic']);
+  });
+
+  it('grade 提交 { itemId, answer } 并返回判分与解析', async () => {
+    const requests: { url: string; method: string; body: unknown }[] = [];
+    const client = createApiClient({
+      fetchImpl: async (input, init) => {
+        requests.push({
+          url: String(input),
+          method: init?.method ?? 'GET',
+          body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+        });
+        return jsonResponse({ correct: true, explanation: '因为 1+1=2' });
+      },
+    });
+    await expect(client.grade('q_1', 'A')).resolves.toEqual({
+      correct: true,
+      explanation: '因为 1+1=2',
+    });
+    expect(requests).toEqual([
+      { url: '/api/v1/grade', method: 'POST', body: { itemId: 'q_1', answer: 'A' } },
+    ]);
+  });
+});

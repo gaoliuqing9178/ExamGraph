@@ -1,4 +1,12 @@
-import type { UserStudyState } from '@examgraph/schema';
+import type {
+  CourseGraph,
+  Evidence,
+  QuizOption,
+  QuizQType,
+  QuizTrustTier,
+  QuizUsage,
+  UserStudyState,
+} from '@examgraph/schema';
 
 import { getOrCreateSubject } from '../settings.js';
 import type { UploadFileKind } from '../lib/uploads.js';
@@ -45,6 +53,31 @@ export interface UploadOptions {
   signal?: AbortSignal;
 }
 
+/** WEB-05：`GET /courses/:id/quiz` 的答前投影（不含 answerKey/explanation/numericTolerance） */
+export interface QuizQuestionProjection {
+  id: string;
+  courseId: string;
+  chapterId: string;
+  nodeId: string;
+  qtype: QuizQType;
+  stem: string;
+  options?: QuizOption[];
+  evidence: Evidence[];
+  trustTier: QuizTrustTier;
+  usage: QuizUsage;
+}
+
+export interface QuizQuery {
+  usage?: QuizUsage;
+  chapter?: string;
+  nodeId?: string;
+}
+
+export interface GradeResponse {
+  correct: boolean;
+  explanation: string;
+}
+
 /** `POST /courses/:id/state` 增量补丁（D4 裁决：examDate/scopeText 传 null 清除） */
 export interface StatePatch {
   target?: 60 | 80 | 90;
@@ -89,6 +122,9 @@ export interface ApiClient {
     kind: UploadFileKind,
     options?: UploadOptions,
   ) => Promise<UploadDocumentResponse>;
+  getGraph: (courseId: string) => Promise<CourseGraph>;
+  getQuiz: (courseId: string, query?: QuizQuery) => Promise<QuizQuestionProjection[]>;
+  grade: (itemId: string, answer: string) => Promise<GradeResponse>;
   getState: (courseId: string) => Promise<UserStudyState>;
   saveState: (courseId: string, patch: StatePatch) => Promise<UserStudyState>;
   subscribeJobEvents: (jobId: string, options: SseSubscribeOptions) => SseSubscription;
@@ -239,6 +275,26 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   const saveState = (courseId: string, patch: StatePatch): Promise<UserStudyState> =>
     post<UserStudyState>(`/courses/${encodeURIComponent(courseId)}/state`, patch);
 
+  const getGraph = (courseId: string): Promise<CourseGraph> =>
+    request<CourseGraph>(`/courses/${encodeURIComponent(courseId)}/graph`);
+
+  const getQuiz = (
+    courseId: string,
+    query: QuizQuery = {},
+  ): Promise<QuizQuestionProjection[]> => {
+    const params = new URLSearchParams();
+    if (query.usage !== undefined) params.set('usage', query.usage);
+    if (query.chapter !== undefined) params.set('chapter', query.chapter);
+    if (query.nodeId !== undefined) params.set('nodeId', query.nodeId);
+    const suffix = params.toString();
+    return request<QuizQuestionProjection[]>(
+      `/courses/${encodeURIComponent(courseId)}/quiz${suffix === '' ? '' : `?${suffix}`}`,
+    );
+  };
+
+  const grade = (itemId: string, answer: string): Promise<GradeResponse> =>
+    post<GradeResponse>('/grade', { itemId, answer });
+
   const uploadDocument = (
     courseId: string,
     file: File,
@@ -327,6 +383,9 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     createCourse,
     ingestCourse,
     uploadDocument,
+    getGraph,
+    getQuiz,
+    grade,
     getState,
     saveState,
     subscribeJobEvents,

@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { UserStudyState } from '@examgraph/schema';
+import type { CourseGraph, UserStudyState } from '@examgraph/schema';
 
 import type { ApiClient, StatePatch } from '../api/client.js';
 
@@ -35,6 +35,23 @@ export function applyStatePatch(prev: UserStudyState, patch: StatePatch): UserSt
   return merged as unknown as UserStudyState;
 }
 
+export function emptyCourseGraph(courseId: string): CourseGraph {
+  return {
+    schemaVersion: 2,
+    courseId,
+    name: '测试课程',
+    license: 'test',
+    docs: [],
+    chapters: [],
+    nodes: [],
+    edges: [],
+    exams: [],
+    scope: [],
+    homework: [],
+    signalSummary: { examCount: 0, hasScope: false, hasHomework: false, overallConfidence: 'low' },
+  };
+}
+
 export function createFakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
   return {
     baseUrl: '/api/v1',
@@ -45,6 +62,9 @@ export function createFakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     createCourse: vi.fn(async () => ({ courseId: 'c_1' })),
     ingestCourse: vi.fn(async () => ({ jobId: 'j_1' })),
     uploadDocument: vi.fn(async () => ({ docId: 'd_1' })),
+    getGraph: vi.fn(async (courseId: string) => emptyCourseGraph(courseId)),
+    getQuiz: vi.fn(async () => []),
+    grade: vi.fn(async () => ({ correct: true, explanation: '解析' })),
     getState: vi.fn(async (courseId: string) => emptyStudyState(courseId)),
     saveState: vi.fn(async (courseId: string, patch: StatePatch) =>
       applyStatePatch(emptyStudyState(courseId), patch),
