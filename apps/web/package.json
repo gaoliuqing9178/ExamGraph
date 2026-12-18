@@ -12,6 +12,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@examgraph/engine": "workspace:*",
     "@examgraph/schema": "workspace:*",
     "naive-ui": "2.45.3",
     "pinia": "4.1.0",

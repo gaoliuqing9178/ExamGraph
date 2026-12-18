@@ -1,9 +1,9 @@
 /**
- * WEB-01/WEB-02/WEB-04 e2e 证据用 mock 服务：
+ * WEB-01/WEB-02/WEB-03/WEB-04/WEB-05 e2e 证据用 mock 服务：
  * - GET /health 返回 200，供 App 启动探活；
- * - GET /api/v1/jobs/:jobId/events 模拟 §7.2 SSE，按 Last-Event-ID 递增补发；
- *   每条连接 1.5s 后主动断开，便于验证浏览器的自动重连；
- * - 课程列表/创建/文档上传/ingest/state 读写用于 WEB-02 与 WEB-04 的浏览器级验证；
+ * - GET /api/v1/jobs/:jobId/events：job_1 保持 WEB-01 的 1.5s 断线重连行为；
+ *   其余 job 重放 job_web03 脚本事件（stage/node_added/checkpoint/asset/done）；
+ * - 课程列表/创建/文档上传/ingest/图/题/判分/state 读写用于各页浏览器级验证；
  * - GET /__state 暴露内存记录（courses/documents/states）供 e2e 断言，POST /__reset 清空。
  */
 import { createServer } from 'node:http';
@@ -46,11 +46,7 @@ function defaultState(courseId) {
 function mergeState(prev, patch) {
   const merged = { ...prev };
   if (patch.target !== undefined) merged.target = patch.target;
-  if (patch.dailyBudget !== undefined) {
-    const map = new Map(prev.dailyBudget.map((entry) => [entry.date, entry]));
-    for (const entry of patch.dailyBudget) map.set(entry.date, entry);
-    merged.dailyBudget = [...map.values()].sort((a, b) => a.date.localeCompare(b.date));
-  }
+  if (patch.dailyBudget !== undefined) merged.dailyBudget = patch.dailyBudget;
   if (patch.examDate === null) delete merged.examDate;
   else if (patch.examDate !== undefined) merged.examDate = patch.examDate;
   if (patch.scopeText === null) delete merged.scopeText;
@@ -58,21 +54,7 @@ function mergeState(prev, patch) {
   if (patch.nodeStates !== undefined) {
     merged.nodeStates = { ...prev.nodeStates, ...patch.nodeStates };
   }
-  if (patch.done !== undefined) {
-    merged.done = [...new Set([...prev.done, ...patch.done])];
-  }
-  if (patch.edits !== undefined) {
-    merged.edits = {
-      ...prev.edits,
-      ...patch.edits,
-      edges: { ...prev.edits.edges, ...(patch.edits.edges ?? {}) },
-      nodes: { ...prev.edits.nodes, ...(patch.edits.nodes ?? {}) },
-      diagramOverride: {
-        ...prev.edits.diagramOverride,
-        ...(patch.edits.diagramOverride ?? {}),
-      },
-    };
-  }
+  if (patch.done !== undefined) merged.done = [...new Set([...prev.done, ...patch.done])];
   if (patch.params !== undefined) merged.params = { ...prev.params, ...patch.params };
   if (patch.progress !== undefined) merged.progress = { ...prev.progress, ...patch.progress };
   return merged;
@@ -84,6 +66,14 @@ async function readBody(request) {
   return Buffer.concat(chunks);
 }
 
+function readJson(buffer) {
+  try {
+    return JSON.parse(buffer.toString('utf8') || '{}');
+  } catch {
+    return {};
+  }
+}
+
 function sendJson(response, status, payload) {
   response.writeHead(status, { 'content-type': 'application/json' });
   response.end(JSON.stringify(payload));
@@ -92,6 +82,105 @@ function sendJson(response, status, payload) {
 function sendError(response, status, code, message) {
   sendJson(response, status, { error: { code, message, retryable: false } });
 }
+
+function mockGraph(courseId) {
+  const node = (id, chapterId, title) => ({
+    id,
+    chapterId,
+    title,
+    summary: '',
+    nodeType: 'concept',
+    difficulty: 1,
+    pageSpan: { docId: 'd_1', from: 1, to: 1 },
+    minutes: 15,
+    weight: {
+      value: 25,
+      confidence: 0.8,
+      shares: { scope: 0.25, exam: 0.25, homework: 0.25, outline: 0.25 },
+    },
+    evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
+    terms: [],
+  });
+  return {
+    schemaVersion: 2,
+    courseId,
+    name: 'e2e 课程',
+    license: 'test',
+    docs: [],
+    chapters: [
+      { id: 'ch1', title: '第一章 基础', order: 0 },
+      { id: 'ch2', title: '第二章 进阶', order: 1 },
+      { id: 'ch3', title: '第三章 综合', order: 2 },
+    ],
+    nodes: [
+      node('n1', 'ch1', 'CIDR 与子网划分'),
+      node('n2', 'ch2', '路由表'),
+      node('n3', 'ch3', '拥塞控制'),
+      node('n_extra', 'ch3', '节点四（未被微测）'),
+    ],
+    edges: [
+      {
+        id: 'e1',
+        source: 'n2',
+        target: 'n3',
+        type: 'hard',
+        confidence: 0.9,
+        why: '',
+        evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
+        origin: 'golden',
+      },
+    ],
+    exams: [],
+    scope: [],
+    homework: [],
+    signalSummary: { examCount: 0, hasScope: false, hasHomework: false, overallConfidence: 'low' },
+  };
+}
+
+function mockQuiz() {
+  const item = (id, chapterId, nodeId, qtype) => ({
+    id,
+    courseId: 'c_1',
+    chapterId,
+    nodeId,
+    qtype,
+    stem: `题干 ${id}`,
+    ...(qtype === 'single_choice'
+      ? {
+          options: [
+            { key: 'A', text: '选项 A' },
+            { key: 'B', text: '选项 B' },
+          ],
+        }
+      : {}),
+    evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
+    trustTier: 'human_verified',
+    usage: 'diagnostic',
+  });
+  return [
+    item('q1', 'ch1', 'n1', 'single_choice'),
+    item('q2', 'ch1', 'n1', 'true_false'),
+    item('q3', 'ch1', 'n1', 'numeric_fill'),
+    item('q4', 'ch2', 'n2', 'single_choice'),
+    item('q5', 'ch2', 'n2', 'single_choice'),
+    item('q6', 'ch2', 'n2', 'single_choice'),
+    item('q7', 'ch3', 'n3', 'single_choice'),
+    item('q8', 'ch3', 'n3', 'single_choice'),
+    item('q9', 'ch3', 'n3', 'single_choice'),
+  ];
+}
+
+const SCRIPTED_EVENTS = [
+  { seq: 1, type: 'stage', payload: { stage: 'S3', status: 'running', progress: 0.45, message: '正在抽取第 3 章知识点…' } },
+  { seq: 2, type: 'node_added', payload: { node: { id: 'n1', chapterId: 'ch1', title: '旧标题' } } },
+  { seq: 3, type: 'node_added', payload: { node: { id: 'n1', chapterId: 'ch1', title: 'CIDR 与子网划分' } } },
+  { seq: 4, type: 'node_added', payload: { node: { id: 'n1_dup', chapterId: 'ch1', title: 'CIDR 与子网划分' } } },
+  { seq: 5, type: 'node_added', payload: { node: { id: 'n2', chapterId: 'ch2', title: '路由表' } } },
+  { seq: 6, type: 'checkpoint', payload: { stage: 'S5', payload: { ok: true }, usage: { prompt: 182000, completion: 24000 } } },
+  { seq: 7, type: 'asset_ready', payload: { kind: 'audio', nodeId: 'n1', url: '/a.mp3', durationMs: 1000 } },
+  { seq: 8, type: 'asset_failed', payload: { kind: 'diagram', nodeId: 'n2', reason: 'anchor_validation_failed', degraded: true } },
+  { seq: 9, type: 'done', payload: { courseId: 'c_1', stats: { steps: 12 }, cost: { tokens: 412000, chars: 88000 } } },
+];
 
 const server = createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', 'http://127.0.0.1:4274');
@@ -126,12 +215,35 @@ const server = createServer(async (request, response) => {
     }
     if (method === 'POST') {
       const prev = states.get(courseId) ?? defaultState(courseId);
-      const patch = JSON.parse((await readBody(request)).toString('utf8') || '{}');
+      const patch = readJson(await readBody(request));
       const next = mergeState(prev, patch);
       states.set(courseId, next);
       sendJson(response, 200, next);
       return;
     }
+  }
+
+  const graphMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/graph$/u);
+  if (graphMatch !== null && method === 'GET') {
+    sendJson(response, 200, mockGraph(decodeURIComponent(graphMatch[1] ?? '')));
+    return;
+  }
+
+  const quizMatch = url.pathname.match(/^\/api\/v1\/courses\/[^/]+\/quiz$/u);
+  if (quizMatch !== null && method === 'GET') {
+    const usage = url.searchParams.get('usage');
+    sendJson(response, 200, usage === 'diagnostic' || usage === null ? mockQuiz() : []);
+    return;
+  }
+
+  if (url.pathname === '/api/v1/grade' && method === 'POST') {
+    const body = readJson(await readBody(request));
+    const itemId = typeof body.itemId === 'string' ? body.itemId : '';
+    sendJson(response, 200, {
+      correct: ['q1', 'q2', 'q7', 'q8', 'q9'].includes(itemId),
+      explanation: `解析-${itemId}`,
+    });
+    return;
   }
 
   if (url.pathname === '/api/v1/courses' && method === 'GET') {
@@ -140,7 +252,7 @@ const server = createServer(async (request, response) => {
   }
 
   if (url.pathname === '/api/v1/courses' && method === 'POST') {
-    const body = JSON.parse((await readBody(request)).toString('utf8') || '{}');
+    const body = readJson(await readBody(request));
     if (typeof body.name !== 'string' || body.name.trim() === '') {
       sendError(response, 400, 'INVALID_PAYLOAD', '课程名不能为空');
       return;
@@ -194,17 +306,30 @@ const server = createServer(async (request, response) => {
 
   const jobMatch = url.pathname.match(/^\/api\/v1\/jobs\/([^/]+)\/events$/u);
   if (jobMatch !== null) {
+    const jobId = decodeURIComponent(jobMatch[1] ?? '');
     response.writeHead(200, {
       'content-type': 'text/event-stream',
       'cache-control': 'no-cache',
       connection: 'keep-alive',
     });
-
     const last = Number(request.headers['last-event-id'] ?? '0');
-    const next = Number.isFinite(last) ? last + 1 : 1;
-    response.write(`event: stage\nid: ${next}\ndata: {"stage":"S3","progress":0.5}\n\n`);
+    const lastSeq = Number.isFinite(last) ? last : 0;
 
-    const timer = setTimeout(() => response.end(), SSE_CLOSE_AFTER_MS);
+    if (jobId === 'job_1') {
+      const next = lastSeq + 1;
+      response.write(`event: stage\nid: ${next}\ndata: {"stage":"S3","progress":0.5}\n\n`);
+      const timer = setTimeout(() => response.end(), SSE_CLOSE_AFTER_MS);
+      request.on('close', () => clearTimeout(timer));
+      return;
+    }
+
+    for (const entry of SCRIPTED_EVENTS) {
+      if (entry.seq <= lastSeq) continue;
+      response.write(
+        `event: ${entry.type}\nid: ${entry.seq}\ndata: ${JSON.stringify(entry.payload)}\n\n`,
+      );
+    }
+    const timer = setTimeout(() => response.end(), 300);
     request.on('close', () => clearTimeout(timer));
     return;
   }

@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@examgraph/schema': `${repoRoot}packages/schema/src/index.ts`,
+        '@examgraph/engine': `${repoRoot}packages/engine/src/index.ts`,
       },
     },
     server: {
