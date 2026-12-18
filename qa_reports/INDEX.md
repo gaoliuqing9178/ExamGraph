@@ -74,6 +74,9 @@
 | API-01 | 1 | 2026-12-15 / T6 | PASS | — | — | [独立报告](API-01-round1.md)：AC1–AC6 全 PASS；SSE 断线游标仅补发后续事件且与 job_events 一致、真实 15 秒注释心跳不占序号、400/415/422/429 统一错误体与降级 202、8MB/200MB 精确边界、双账号 404 + 21 表 RLS + 限流配额 + 日志脱敏、quiz 投影/容差判分/状态恢复；同基线 `EXAMGRAPH_PG_TEST=1 pnpm verify` 退出 0、32 schema 一致 |
 | API-03 | 1 | 2026-12-15 / T8 | PASS | — | — | [独立报告](API-03-round1.md)：AC1–AC4 全 PASS；dry-run 改边/显式状态+反馈/成环 400 均返回 dryRun 标记且 10 类存储快照哈希不变、同输入含新实例 4 次请求 Plan SHA-256 与落库 payload 一致、diagramQueue 为学习顺序去重子序列（跨日拆分 n2 仅入队一次）、每用户每课程保留最近 20 份且另一课程历史完整；同基线 `EXAMGRAPH_PG_TEST=1 pnpm verify` 退出 0（apps/api 94 测试）、32 schema 一致、31 变异全拦截 |
 
+| WEB-02 | 1 | 2026-12-18 / T7 | PASS | — | — | [独立报告](WEB-02-round1.md)：AC1–AC4 全 PASS；真实 Chromium→Vite→Fastify→Postgres 2 PPTX+1 PDF 合并为 1 课程 3 文档、拒绝隐私告知零请求零入库/确认写 settings 且 `licenseAck:true`、`.ppt` toast 与错误区含「请另存为 .pptx」、200 MB 恰好受理/+1 字节拒绝（前端与 API 413 落盘 209715200 B 佐证）；同基线 `EXAMGRAPH_TEST_DATABASE_URL=... EXAMGRAPH_PG_TEST=1 pnpm verify` 退出 0（apps/api 99 测试）、32 schema 一致、14 变异全拦截 |
+| WEB-04 | 1 | 2026-12-18 / T7 | PASS | — | — | [独立报告](WEB-04-round1.md)：AC1–AC3 全 PASS；预算 20/29 分钟提示且保存禁用、30 分钟通过；60/80/90 显示 `(0.70,5)`/`(0.85,0)`/`(0.92,0)`；保存 `{target:90,dailyBudget:[{date:'2026-12-22',minutes:45}],examDate:'2026-12-23',scopeText}` 落库真实 `api.user_study_state`，刷新后全部保持；同基线全量 verify 退出 0、32 schema 一致 |
+
 ## 说明
 
 - DB-01 是第一个走完「子代理独立验收」流程的 feature（`AGENTS.md` §3.5）。
