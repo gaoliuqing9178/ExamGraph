@@ -8,10 +8,10 @@
     "updatedAt": "2026-12-18",
     "purpose": "开发 Agent 的执行清单。每个 feature 是一个可独立验收的交付单元；全部 acceptance 项 PASS 才算该 feature 完成。",
     "progress": {
-      "done": 42,
+      "done": 44,
       "review": 0,
-      "todo": 27,
-      "note": "截至 2026-12-18：共 42 项已归档，解析线 PARSE-01..11 全部收口；本轮新增 WEB-02、WEB-04 独立验收全 PASS。WEB-02 完成课程列表进度环、拖拽多文件上传/进度/重试、隐私告知与许可确认、200 MB 边界与 .ppt 可读错误；WEB-04 完成三档目标分联动、每日预算下限校验、D4 裁决的 examDate/scopeText 可选字段与 state 读写持久化。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
+      "todo": 25,
+      "note": "截至 2026-12-18：共 44 项已归档，解析线 PARSE-01..11 全部收口；本轮新增 WEB-03、WEB-05。WEB-03 完成 S1–S12 阶段时间轴、node_added 预览去重与最终图谱对齐、Token/字符预算条、资产点亮、失败重试及断线/刷新重放（独立验收 round 1 AC1–AC3 全 PASS）；WEB-05 完成按章一次一屏微测、进度/剩余/计时、服务端 /grade 判分与 ENGINE-08 初始化、source='manual' 跳过路径及答前投影验证（AC2/AC3 独立验收 PASS；AC1 人工计时记录经负责人 2026-12-18 人工核验特批 PASS 归档）。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
     },
     "schedule": {
       "totalDays": 12,
@@ -1113,7 +1113,7 @@
       "owner": "apps/web",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["WEB-02", "API-01"],
       "specRefs": ["§6.1", "§5.4", "§5.6", "§7.2"],
       "summary": "导入进度页：S1–S12 阶段进度、节点实时生长预览、Token/字符用量、失败重试与断线续跑。",
@@ -1164,7 +1164,7 @@
       "owner": "apps/web",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["WEB-04", "ENGINE-09", "API-01", "ENGINE-08", "TRACK-02"],
       "specRefs": ["§6.1", "§4.8", "§7.1", "§5.11"],
       "summary": "微测页：每章 2–3 题，3–5 分钟完成，进度条，可跳过并手动初始化。",

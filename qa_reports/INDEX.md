@@ -76,8 +76,14 @@
 
 | WEB-02 | 1 | 2026-12-18 / T7 | PASS | — | — | [独立报告](WEB-02-round1.md)：AC1–AC4 全 PASS；真实 Chromium→Vite→Fastify→Postgres 2 PPTX+1 PDF 合并为 1 课程 3 文档、拒绝隐私告知零请求零入库/确认写 settings 且 `licenseAck:true`、`.ppt` toast 与错误区含「请另存为 .pptx」、200 MB 恰好受理/+1 字节拒绝（前端与 API 413 落盘 209715200 B 佐证）；同基线 `EXAMGRAPH_TEST_DATABASE_URL=... EXAMGRAPH_PG_TEST=1 pnpm verify` 退出 0（apps/api 99 测试）、32 schema 一致、14 变异全拦截 |
 | WEB-04 | 1 | 2026-12-18 / T7 | PASS | — | — | [独立报告](WEB-04-round1.md)：AC1–AC3 全 PASS；预算 20/29 分钟提示且保存禁用、30 分钟通过；60/80/90 显示 `(0.70,5)`/`(0.85,0)`/`(0.92,0)`；保存 `{target:90,dailyBudget:[{date:'2026-12-22',minutes:45}],examDate:'2026-12-23',scopeText}` 落库真实 `api.user_study_state`，刷新后全部保持；同基线全量 verify 退出 0、32 schema 一致 |
+| WEB-03 | 1 | 2026-12-18 / T7 | PASS | — | — | [独立报告](WEB-03-round1.md)：AC1–AC3 全 PASS；近重复节点预览按 ID 去重并在 done 后对齐最终 `GET graph`（`n1_dup` 去除）、清内存刷新从 seq 0 重放与保留页面 `Last-Event-ID` 断线续跑均恢复阶段/节点/游标、checkpoint/done 固定用量 412000/88000 与百分比 8.24%/44.00% 展示及重连不累加；同基线 `EXAMGRAPH_TEST_DATABASE_URL=... EXAMGRAPH_PG_TEST=1 pnpm verify` 退出 0（web 84 测试）、32 schema 一致、20 变异全拦截 |
+| WEB-05 | 1 | 2026-12-18 / T7 | FAIL | AC1 | 三章 3/3/3 题与完整提交/ENGINE-08 写库通过，但缺少 `feature_list.json` AC1 evidence 要求的「人工计时记录」 | AC2/AC3 已 PASS；补非开发声明人真实人工计时记录后开 round 2（报告保留） |
+| WEB-05 | 2 | 2026-12-18 / T7 | FAIL | AC1 | 机器部分与 AC2/AC3 全 PASS；人工计时记录各章耗时和 `43s+1m1s+1m1s=2m45s` 与总耗时/UI `3m45s` 矛盾 60s；环境未注明 mock 后端 | 声明人补正记录后拟开 round 3（[报告](WEB-05-round2.md)，历史保留） |
+| WEB-05 | 2（负责人特批） | 2026-12-18 / T7 | PASS（负责人人工核验特批归档；round 2 报告判定 FAIL） | — | AC1 人工计时记录：声明人 GLQ(人工) 已将各章耗时更正为 `1m23s+1m10s+1m12s=3m45s`，与总耗时/UI 读数一致；负责人 2026-12-18 人工核验后授权 AC1 判 PASS 并归档，未改源码/断言 | 已归档；保留 round 1/2 FAIL 报告与历史判定 |
 
 ## 说明
+
+- WEB-05 round 1/2 独立验收均因人工计时证据判 AC1 FAIL（AC2/AC3 及批次附加检查 PASS）；round 2 后声明人将各章耗时更正为 `1m23s/1m10s/1m12s`（合计 3m45s，与总耗时 `3m45s`、UI `3:45` 一致），负责人 2026-12-18 人工核验记录后特批 AC1 PASS 归档，保留失败报告与历史判定，详见 `data/reports/web05-human-trial-2026-12-18.md` 与 `docs/handoff.md` §十一。
 
 - DB-01 是第一个走完「子代理独立验收」流程的 feature（`AGENTS.md` §3.5）。
 - `INFRA-01` / `INFRA-02` 的结论最初来自开发 Agent 自查；2026-12-10 补派独立子代理，round 1 均 BLOCKED（lint 被仓内 worktree 阻断 / Docker daemon 不可用），round 2 两项全项 PASS 并归档（`qa_reports/INFRA-01-round2.md`、`INFRA-02-round2.md`）。`SCHEMA-01` 原 round 1 为开发自评，已于 2026-12-09 由独立子代理完成 round 2 复验并全项 PASS（见 `qa_reports/SCHEMA-01-round2.md`）。
