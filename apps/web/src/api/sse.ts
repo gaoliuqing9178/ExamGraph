@@ -24,6 +24,8 @@ export interface SseSubscribeOptions {
   retryDelayMs?: number;
   /** 连续失败上限，超过后进入 closed */
   maxRetries?: number;
+  /** 额外请求头（如 Bearer 鉴权） */
+  headers?: Record<string, string>;
   onStatusChange?: (status: SseStatus, info: SseStatusInfo) => void;
   fetchImpl?: typeof fetch;
 }
@@ -121,7 +123,10 @@ export function subscribeSse(url: string, options: SseSubscribeOptions): SseSubs
     if (attempts === 0) options.onStatusChange?.('connecting', info());
 
     try {
-      const headers: Record<string, string> = { Accept: 'text/event-stream' };
+      const headers: Record<string, string> = {
+        ...options.headers,
+        Accept: 'text/event-stream',
+      };
       if (lastEventId !== null) headers['Last-Event-ID'] = lastEventId;
 
       const response = await fetchImpl(url, {

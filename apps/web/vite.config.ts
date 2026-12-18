@@ -1,25 +1,29 @@
 import { fileURLToPath } from 'node:url';
 
 import vue from '@vitejs/plugin-vue';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 
-export default defineConfig({
-  plugins: [vue()],
-  resolve: {
-    alias: {
-      '@examgraph/schema': `${repoRoot}packages/schema/src/index.ts`,
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, repoRoot, '');
+  const apiProxy = env['VITE_API_PROXY'] || 'http://127.0.0.1:4274';
+  return {
+    plugins: [vue()],
+    resolve: {
+      alias: {
+        '@examgraph/schema': `${repoRoot}packages/schema/src/index.ts`,
+      },
     },
-  },
-  server: {
-    proxy: {
-      '/api': 'http://127.0.0.1:5174',
-      '/health': 'http://127.0.0.1:5174',
+    server: {
+      proxy: {
+        '/api': apiProxy,
+        '/health': apiProxy,
+      },
     },
-  },
-  build: {
-    outDir: 'dist',
-    emptyOutDir: true,
-  },
+    build: {
+      outDir: 'dist',
+      emptyOutDir: true,
+    },
+  };
 });

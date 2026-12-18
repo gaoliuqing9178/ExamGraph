@@ -1,5 +1,62 @@
+import type { UserStudyState } from '@examgraph/schema';
+
+import { getOrCreateSubject } from '../settings.js';
+import type { UploadFileKind } from '../lib/uploads.js';
 import { ApiError, isAbortError } from './errors.js';
 import { subscribeSse, type SseSubscribeOptions, type SseSubscription } from './sse.js';
+
+export interface CourseSummary {
+  id: string;
+  name: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface CourseListResponse {
+  courses: CourseSummary[];
+}
+
+export interface CreateCourseRequest {
+  name: string;
+  licenseAck: true;
+}
+
+export interface CreateCourseResponse {
+  courseId: string;
+}
+
+export interface IngestRequest {
+  examsText?: string;
+  scopeText?: string;
+  homeworkText?: string;
+}
+
+export interface IngestResponse {
+  jobId: string;
+}
+
+export interface UploadDocumentResponse {
+  docId: string;
+  uploadUrl?: string;
+}
+
+export interface UploadOptions {
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/** `POST /courses/:id/state` 增量补丁（D4 裁决：examDate/scopeText 传 null 清除） */
+export interface StatePatch {
+  target?: 60 | 80 | 90;
+  dailyBudget?: { date: string; minutes: number }[];
+  examDate?: string | null;
+  scopeText?: string | null;
+  nodeStates?: UserStudyState['nodeStates'];
+  done?: string[];
+  edits?: Partial<UserStudyState['edits']>;
+  params?: UserStudyState['params'];
+  progress?: UserStudyState['progress'];
+}
 
 export interface ApiClientOptions {
   /** 默认 '/api/v1'；可传绝对地址 */
@@ -7,6 +64,10 @@ export interface ApiClientOptions {
   fetchImpl?: typeof fetch;
   /** 统一错误出口（页面层接 UI toast） */
   onError?: (error: ApiError) => void;
+  /** Bearer subject 提供方；默认读取本地 settings */
+  getAuthToken?: () => string | null;
+  /** 测试可注入 XHR 实现，默认使用浏览器 XMLHttpRequest（需真实上传进度） */
+  createXhr?: () => XMLHttpRequest;
 }
 
 export interface HealthResponse {
@@ -17,7 +78,19 @@ export interface HealthResponse {
 export interface ApiClient {
   readonly baseUrl: string;
   get: <T>(path: string, init?: RequestInit) => Promise<T>;
+  post: <T>(path: string, body: unknown, init?: RequestInit) => Promise<T>;
   health: () => Promise<HealthResponse>;
+  listCourses: () => Promise<CourseListResponse>;
+  createCourse: (body: CreateCourseRequest) => Promise<CreateCourseResponse>;
+  ingestCourse: (courseId: string, payload: IngestRequest) => Promise<IngestResponse>;
+  uploadDocument: (
+    courseId: string,
+    file: File,
+    kind: UploadFileKind,
+    options?: UploadOptions,
+  ) => Promise<UploadDocumentResponse>;
+  getState: (courseId: string) => Promise<UserStudyState>;
+  saveState: (courseId: string, patch: StatePatch) => Promise<UserStudyState>;
   subscribeJobEvents: (jobId: string, options: SseSubscribeOptions) => SseSubscription;
 }
 
@@ -28,15 +101,90 @@ function joinUrl(baseUrl: string, path: string): string {
   return `${base}${suffix}`;
 }
 
+interface ParsedErrorBody {
+  message?: string;
+  code?: string;
+  details?: unknown;
+}
+
+function parseErrorBody(body: string | null): ParsedErrorBody {
+  if (body === null || body.trim() === '') return {};
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (parsed === null || typeof parsed !== 'object') return {};
+    const error = (parsed as Record<string, unknown>)['error'];
+    if (error === null || typeof error !== 'object') return {};
+    const record = error as Record<string, unknown>;
+    const result: ParsedErrorBody = {};
+    if (typeof record['message'] === 'string') result.message = record['message'];
+    if (typeof record['code'] === 'string') result.code = record['code'];
+    if ('details' in record) result.details = record['details'];
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function buildApiError(
+  status: number,
+  url: string,
+  bodyText: string | null,
+  onError?: (error: ApiError) => void,
+): ApiError {
+  const parsed = parseErrorBody(bodyText);
+  const message =
+    parsed.message === undefined
+      ? `请求失败（${status}）：${url}`
+      : `请求失败（${status}）：${parsed.message}`;
+  const apiError = new ApiError(message, {
+    status,
+    url,
+    ...(bodyText === null ? {} : { body: bodyText }),
+    ...(parsed.code === undefined ? {} : { code: parsed.code }),
+    ...(parsed.details === undefined ? {} : { details: parsed.details }),
+  });
+  onError?.(apiError);
+  return apiError;
+}
+
 export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   const baseUrl = options.baseUrl ?? '/api/v1';
   const fetchImpl = options.fetchImpl ?? fetch;
   const onError = options.onError;
+  const getAuthToken = options.getAuthToken ?? (() => getOrCreateSubject());
+  const createXhr = options.createXhr ?? (() => new XMLHttpRequest());
 
-  const requestUrl = async <T>(url: string, init?: RequestInit): Promise<T> => {
+  const authToken = (): string | null => {
+    try {
+      return getAuthToken();
+    } catch {
+      return null;
+    }
+  };
+
+  const authHeaders = (extra: Record<string, string> = {}): Record<string, string> => {
+    const token = authToken();
+    return token === null ? extra : { ...extra, Authorization: `Bearer ${token}` };
+  };
+
+  const requestUrl = async <T>(
+    url: string,
+    init: RequestInit = {},
+    withAuth = true,
+  ): Promise<T> => {
+    const headers: Record<string, string> = {};
+    if (init.headers !== undefined) {
+      new Headers(init.headers).forEach((value, key) => {
+        headers[key] = value;
+      });
+    }
+    if (withAuth) {
+      const token = authToken();
+      if (token !== null) headers['Authorization'] = `Bearer ${token}`;
+    }
     let response: Response;
     try {
-      response = await fetchImpl(url, init);
+      response = await fetchImpl(url, { ...init, headers });
     } catch (error) {
       if (isAbortError(error)) throw error;
       const apiError = new ApiError(`请求失败：${url}`, { status: 0, url, cause: error });
@@ -45,41 +193,144 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     }
 
     if (!response.ok) {
-      let body: string | undefined;
+      let body: string | null;
       try {
         body = await response.text();
       } catch {
-        body = undefined;
+        body = null;
       }
-      const apiError = new ApiError(`请求失败（${response.status}）：${url}`, {
-        status: response.status,
-        url,
-        ...(body === undefined ? {} : { body }),
-      });
-      onError?.(apiError);
-      throw apiError;
+      throw buildApiError(response.status, url, body, onError);
     }
 
+    if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   };
 
   const request = <T>(path: string, init?: RequestInit): Promise<T> =>
     requestUrl<T>(joinUrl(baseUrl, path), init);
 
+  const post = <T>(path: string, body: unknown, init?: RequestInit): Promise<T> =>
+    request<T>(path, {
+      ...init,
+      method: 'POST',
+      headers: {
+        ...(init?.headers === undefined ? {} : Object.fromEntries(new Headers(init.headers))),
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+
   const health = async (): Promise<HealthResponse> => {
     const origin = baseUrl.replace(/\/api\/v1\/?$/u, '');
-    return requestUrl<HealthResponse>(`${origin}/health`);
+    return requestUrl<HealthResponse>(`${origin}/health`, {}, false);
   };
+
+  const listCourses = (): Promise<CourseListResponse> => request<CourseListResponse>('/courses');
+
+  const createCourse = (body: CreateCourseRequest): Promise<CreateCourseResponse> =>
+    post<CreateCourseResponse>('/courses', body);
+
+  const ingestCourse = (courseId: string, payload: IngestRequest): Promise<IngestResponse> =>
+    post<IngestResponse>(`/courses/${encodeURIComponent(courseId)}/ingest`, payload);
+
+  const getState = (courseId: string): Promise<UserStudyState> =>
+    request<UserStudyState>(`/courses/${encodeURIComponent(courseId)}/state`);
+
+  const saveState = (courseId: string, patch: StatePatch): Promise<UserStudyState> =>
+    post<UserStudyState>(`/courses/${encodeURIComponent(courseId)}/state`, patch);
+
+  const uploadDocument = (
+    courseId: string,
+    file: File,
+    kind: UploadFileKind,
+    uploadOptions: UploadOptions = {},
+  ): Promise<UploadDocumentResponse> =>
+    new Promise<UploadDocumentResponse>((resolve, reject) => {
+      const url = joinUrl(baseUrl, `/courses/${encodeURIComponent(courseId)}/documents`);
+      const xhr = createXhr();
+      xhr.open('POST', url);
+      const token = authToken();
+      if (token !== null) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+      const cleanup = (): void => {
+        uploadOptions.signal?.removeEventListener('abort', onAbort);
+      };
+      const onAbort = (): void => {
+        xhr.abort();
+        cleanup();
+        reject(new DOMException('Aborted', 'AbortError'));
+      };
+
+      if (uploadOptions.signal !== undefined) {
+        if (uploadOptions.signal.aborted) {
+          onAbort();
+          return;
+        }
+        uploadOptions.signal.addEventListener('abort', onAbort);
+      }
+
+      if (xhr.upload !== null && xhr.upload !== undefined) {
+        xhr.upload.onprogress = (event: ProgressEvent) => {
+          if (event.lengthComputable && event.total > 0) {
+            uploadOptions.onProgress?.(event.loaded / event.total);
+          }
+        };
+      }
+      xhr.onload = () => {
+        cleanup();
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            resolve(JSON.parse(xhr.responseText) as UploadDocumentResponse);
+          } catch (error) {
+            reject(new ApiError(`上传响应解析失败：${url}`, { status: xhr.status, url, cause: error }));
+          }
+          return;
+        }
+        const apiError = buildApiError(xhr.status, url, xhr.responseText, onError);
+        reject(apiError);
+      };
+      xhr.onerror = () => {
+        cleanup();
+        const apiError = new ApiError(`请求失败：${url}`, { status: 0, url });
+        onError?.(apiError);
+        reject(apiError);
+      };
+      xhr.onabort = () => {
+        cleanup();
+        reject(new DOMException('Aborted', 'AbortError'));
+      };
+
+      const form = new FormData();
+      form.append('kind', kind);
+      form.append('file', file, file.name);
+      xhr.send(form);
+    });
 
   const subscribeJobEvents = (
     jobId: string,
     sseOptions: SseSubscribeOptions,
   ): SseSubscription => {
     const url = joinUrl(baseUrl, `/jobs/${encodeURIComponent(jobId)}/events`);
-    return subscribeSse(url, { ...sseOptions, fetchImpl });
+    return subscribeSse(url, {
+      ...sseOptions,
+      fetchImpl,
+      headers: authHeaders(sseOptions.headers),
+    });
   };
 
-  return { baseUrl, get: request, health, subscribeJobEvents };
+  return {
+    baseUrl,
+    get: request,
+    post,
+    health,
+    listCourses,
+    createCourse,
+    ingestCourse,
+    uploadDocument,
+    getState,
+    saveState,
+    subscribeJobEvents,
+  };
 }
 
 let activeClient: ApiClient | null = null;

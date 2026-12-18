@@ -1,0 +1,58 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import {
+  PRIVACY_NOTICE_TEXT,
+  PRIVACY_NOTICE_VERSION,
+  SETTINGS_STORAGE_KEY,
+  acknowledgePrivacy,
+  getOrCreateSubject,
+  hasPrivacyAck,
+  readSettings,
+  setSubject,
+} from './settings.js';
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
+
+describe('客户端 settings（隐私告知授权与账号 subject）', () => {
+  it('首次读取生成稳定 subject 并写入 localStorage', () => {
+    const first = getOrCreateSubject();
+    expect(first).toMatch(/^[A-Za-z0-9._:-]{1,128}$/u);
+    expect(getOrCreateSubject()).toBe(first);
+    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+    expect(raw).not.toBeNull();
+    expect(JSON.parse(raw ?? '{}')).toMatchObject({ subject: first });
+  });
+
+  it('可切换账号 subject；隐私授权按账号隔离', () => {
+    setSubject('qa_user_a');
+    expect(hasPrivacyAck()).toBe(false);
+    acknowledgePrivacy(new Date('2026-12-18T10:00:00.000Z'));
+    expect(hasPrivacyAck()).toBe(true);
+    expect(readSettings()).toMatchObject({
+      subject: 'qa_user_a',
+      privacyAck: true,
+      privacyAckSubject: 'qa_user_a',
+      privacyAckAt: '2026-12-18T10:00:00.000Z',
+      privacyAckVersion: PRIVACY_NOTICE_VERSION,
+    });
+
+    // 新账号（新 subject）首次上传前仍须重新告知
+    setSubject('qa_user_b');
+    expect(hasPrivacyAck()).toBe(false);
+  });
+
+  it('告知文本包含文字/部分图片外发、私有与可删除说明', () => {
+    expect(PRIVACY_NOTICE_TEXT).toContain('文字与部分图片');
+    expect(PRIVACY_NOTICE_TEXT).toContain('不用于训练');
+    expect(PRIVACY_NOTICE_TEXT).toContain('仅你可见');
+    expect(PRIVACY_NOTICE_TEXT).toContain('可随时删除');
+  });
+
+  it('损坏的 localStorage JSON 不导致崩溃', () => {
+    window.localStorage.setItem(SETTINGS_STORAGE_KEY, '{bad json');
+    expect(() => readSettings()).not.toThrow();
+    expect(getOrCreateSubject()).toMatch(/^[A-Za-z0-9._:-]{1,128}$/u);
+  });
+});

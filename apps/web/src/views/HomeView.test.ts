@@ -1,13 +1,69 @@
-import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
+import { createMemoryHistory, createRouter } from 'vue-router';
 
+import { setApiClient } from '../api/client.js';
+import type { CourseSummary } from '../api/client.js';
+import { createFakeApi } from '../testing/fake-api.js';
 import HomeView from './HomeView.vue';
 
+async function mountHome(): Promise<ReturnType<typeof mount>> {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', name: 'home', component: HomeView },
+      { path: '/new', name: 'new-course', component: { template: '<div />' } },
+      { path: '/c/:id/plan', name: 'plan', component: { template: '<div />' } },
+    ],
+  });
+  await router.push('/');
+  await router.isReady();
+  return mount(HomeView, { global: { plugins: [router] } });
+}
+
 describe('HomeView', () => {
-  it('渲染产品名与一句话定位', () => {
-    const wrapper = mount(HomeView);
+  it('渲染产品名与一句话定位', async () => {
+    const wrapper = await mountHome();
 
     expect(wrapper.find('h1').text()).toBe('考图急救站');
     expect(wrapper.text()).toContain('先学什么');
+  });
+
+  it('渲染课程卡片：状态标签与进度环，提供新建课程入口', async () => {
+    const courses: CourseSummary[] = [
+      { id: 'c_1', name: '计算机网络', status: 'parsing', createdAt: '2026-12-18T08:00:00.000Z' },
+      { id: 'c_2', name: '高等数学', status: 'ready', createdAt: '2026-12-17T08:00:00.000Z' },
+      { id: 'c_3', name: '离散数学', status: 'failed', createdAt: '2026-12-16T08:00:00.000Z' },
+    ];
+    const listCourses = vi.fn(async () => ({ courses }));
+    setApiClient(createFakeApi({ listCourses }));
+    const wrapper = await mountHome();
+    await flushPromises();
+
+    const cards = wrapper.findAll('[data-testid="course-card"]');
+    expect(cards).toHaveLength(3);
+    expect(cards[0]?.text()).toContain('计算机网络');
+    expect(cards[0]?.get('[data-testid="course-status"]').text()).toBe('解析中');
+    expect(cards[1]?.get('[data-testid="course-status"]').text()).toBe('已就绪');
+    expect(cards[2]?.get('[data-testid="course-status"]').text()).toBe('失败');
+
+    const rings = wrapper.findAll('[data-testid="course-progress-ring"]');
+    expect(rings[0]?.attributes('data-progress')).toBe('50');
+    expect(rings[0]?.attributes('aria-valuenow')).toBe('50');
+    expect(rings[1]?.attributes('data-progress')).toBe('100');
+    expect(rings[2]?.attributes('data-progress')).toBe('0');
+
+    const link = wrapper.get('[data-testid="new-course-link"]');
+    expect(link.attributes('href')).toBe('/new');
+  });
+
+  it('无课程时展示空态与新建课程入口', async () => {
+    setApiClient(createFakeApi());
+    const wrapper = await mountHome();
+    await flushPromises();
+
+    expect(wrapper.findAll('[data-testid="course-card"]')).toHaveLength(0);
+    expect(wrapper.get('[data-testid="course-empty"]').text()).toContain('还没有课程');
+    expect(wrapper.get('[data-testid="new-course-link"]').attributes('href')).toBe('/new');
   });
 });

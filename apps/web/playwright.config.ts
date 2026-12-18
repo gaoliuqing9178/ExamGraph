@@ -8,19 +8,19 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   use: {
-    baseURL: 'http://127.0.0.1:5173',
+    baseURL: 'http://127.0.0.1:4273',
     trace: 'retain-on-failure',
   },
   webServer: [
     {
-      command: 'pnpm dev --host 127.0.0.1 --port 5173 --strictPort',
-      url: 'http://127.0.0.1:5173',
+      command: 'pnpm dev --host 127.0.0.1 --port 4273 --strictPort',
+      url: 'http://127.0.0.1:4273',
       reuseExistingServer: true,
       timeout: 120_000,
     },
     {
       command: 'node e2e/mock-api-server.mjs',
-      url: 'http://127.0.0.1:5174/health',
+      url: 'http://127.0.0.1:4274/health',
       reuseExistingServer: true,
       timeout: 30_000,
     },

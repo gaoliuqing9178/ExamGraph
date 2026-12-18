@@ -12,7 +12,7 @@ import HomeView from '../views/HomeView.vue';
 import ImportView from '../views/ImportView.vue';
 import LearnView from '../views/LearnView.vue';
 import ListView from '../views/ListView.vue';
-import NewCourseView from '../views/NewCourseView.vue';
+import CourseNew from '../views/CourseNew.vue';
 import PlanView from '../views/PlanView.vue';
 import QuizView from '../views/QuizView.vue';
 import SettingsView from '../views/SettingsView.vue';
@@ -21,7 +21,7 @@ import SetupView from '../views/SetupView.vue';
 /** §6.1 的 11 条路由 */
 export const routes: RouteRecordRaw[] = [
   { path: '/', name: 'home', component: HomeView },
-  { path: '/new', name: 'new-course', component: NewCourseView },
+  { path: '/new', name: 'new-course', component: CourseNew },
   { path: '/c/:id/import/:jobId', name: 'import', component: ImportView },
   { path: '/c/:id/setup', name: 'setup', component: SetupView },
   { path: '/c/:id/quiz', name: 'quiz', component: QuizView },

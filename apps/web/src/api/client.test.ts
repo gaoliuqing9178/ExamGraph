@@ -99,3 +99,271 @@ describe('API 客户端统一错误处理', () => {
     subscription.close();
   });
 });
+
+describe('WEB-02/WEB-04 API 客户端契约', () => {
+  it('业务请求自动携带 Bearer subject，/health 不携带', async () => {
+    const seen: { url: string; headers: Record<string, string> }[] = [];
+    const client = createApiClient({
+      getAuthToken: () => 'qa_user_a',
+      fetchImpl: async (input, init) => {
+        seen.push({
+          url: String(input),
+          headers: (init?.headers ?? {}) as Record<string, string>,
+        });
+        return jsonResponse({ status: 'ok', version: '0.1.0' });
+      },
+    });
+
+    await client.health();
+    await client.get('/courses');
+    expect(seen[0]?.url).toBe('/health');
+    expect(seen[0]?.headers['Authorization']).toBeUndefined();
+    expect(seen[1]?.url).toBe('/api/v1/courses');
+    expect(seen[1]?.headers['Authorization']).toBe('Bearer qa_user_a');
+  });
+
+  it('listCourses / createCourse / ingestCourse 走对应路径与载荷', async () => {
+    const requests: { url: string; method: string; body: unknown; auth?: string }[] = [];
+    const client = createApiClient({
+      getAuthToken: () => 'qa_user_a',
+      fetchImpl: async (input, init) => {
+        const headers = (init?.headers ?? {}) as Record<string, string>;
+        const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+        requests.push({
+          url: String(input),
+          method: init?.method ?? 'GET',
+          body,
+          ...(headers['Authorization'] === undefined ? {} : { auth: headers['Authorization'] }),
+        });
+        if (String(input).endsWith('/courses') && init?.method === 'POST') {
+          return jsonResponse({ courseId: 'c_1' }, 201);
+        }
+        if (String(input).endsWith('/ingest')) return jsonResponse({ jobId: 'j_1' }, 202);
+        return jsonResponse({ courses: [{ id: 'c_1', name: '课', status: 'parsing', createdAt: 't' }] });
+      },
+    });
+
+    await expect(client.listCourses()).resolves.toMatchObject({
+      courses: [{ id: 'c_1', name: '课', status: 'parsing' }],
+    });
+    await expect(client.createCourse({ name: '计算机网络', licenseAck: true })).resolves.toEqual({
+      courseId: 'c_1',
+    });
+    await expect(
+      client.ingestCourse('c_1', { examsText: '真题', scopeText: '范围', homeworkText: '作业' }),
+    ).resolves.toEqual({ jobId: 'j_1' });
+
+    expect(requests).toEqual([
+      { url: '/api/v1/courses', method: 'GET', auth: 'Bearer qa_user_a' },
+      {
+        url: '/api/v1/courses',
+        method: 'POST',
+        body: { name: '计算机网络', licenseAck: true },
+        auth: 'Bearer qa_user_a',
+      },
+      {
+        url: '/api/v1/courses/c_1/ingest',
+        method: 'POST',
+        body: { examsText: '真题', scopeText: '范围', homeworkText: '作业' },
+        auth: 'Bearer qa_user_a',
+      },
+    ]);
+  });
+
+  it('getState / saveState 走 API-01 state 路径并返回完整状态', async () => {
+    const requests: { url: string; method: string; body: unknown }[] = [];
+    const state = {
+      schemaVersion: 2,
+      courseId: 'c_1',
+      target: 90,
+      dailyBudget: [{ date: '2026-12-20', minutes: 60 }],
+      examDate: '2026-12-21',
+      scopeText: '重点',
+      nodeStates: {},
+      done: [],
+      edits: { edges: {}, addedEdges: [], nodes: {}, forcedInclude: [], diagramOverride: {} },
+      params: {},
+      progress: {},
+    };
+    const client = createApiClient({
+      getAuthToken: () => 'qa_user_a',
+      fetchImpl: async (input, init) => {
+        requests.push({
+          url: String(input),
+          method: init?.method ?? 'GET',
+          body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+        });
+        return jsonResponse(state);
+      },
+    });
+
+    await expect(client.getState('c_1')).resolves.toEqual(state);
+    await expect(
+      client.saveState('c_1', {
+        target: 90,
+        dailyBudget: [{ date: '2026-12-20', minutes: 60 }],
+        examDate: '2026-12-21',
+        scopeText: '重点',
+      }),
+    ).resolves.toEqual(state);
+    expect(requests).toEqual([
+      { url: '/api/v1/courses/c_1/state', method: 'GET', body: undefined },
+      {
+        url: '/api/v1/courses/c_1/state',
+        method: 'POST',
+        body: {
+          target: 90,
+          dailyBudget: [{ date: '2026-12-20', minutes: 60 }],
+          examDate: '2026-12-21',
+          scopeText: '重点',
+        },
+      },
+    ]);
+  });
+
+  it('非 2xx 统一错误体提取服务端 message 与 code', async () => {
+    const onError = vi.fn();
+    const client = createApiClient({
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            error: { code: 'UNSUPPORTED_FORMAT', message: '请另存为 .pptx', retryable: false },
+          }),
+          { status: 415, headers: { 'content-type': 'application/json' } },
+        ),
+      onError,
+    });
+
+    await expect(client.post('/courses/c_1/documents', {})).rejects.toMatchObject({
+      status: 415,
+      code: 'UNSUPPORTED_FORMAT',
+    });
+    const error = onError.mock.calls[0]?.[0] as ApiError;
+    expect(error.message).toContain('请另存为 .pptx');
+    expect(error.message).toContain('415');
+  });
+
+  it('uploadDocument 使用 XHR 上报进度、携带 Bearer 与 multipart kind/file', async () => {
+    interface FakeXhr {
+      method: string;
+      url: string;
+      headers: Record<string, string>;
+      body: unknown;
+      upload: { onprogress: ((event: ProgressEvent) => void) | null };
+      onload: (() => void) | null;
+      onerror: (() => void) | null;
+      onabort: (() => void) | null;
+      status: number;
+      responseText: string;
+      open: (method: string, url: string) => void;
+      setRequestHeader: (key: string, value: string) => void;
+      send: (body: unknown) => void;
+      abort: () => void;
+    }
+    const created: FakeXhr[] = [];
+    const client = createApiClient({
+      getAuthToken: () => 'qa_user_a',
+      createXhr: () => {
+        const xhr: FakeXhr = {
+          method: '',
+          url: '',
+          headers: {},
+          body: undefined,
+          upload: { onprogress: null },
+          onload: null,
+          onerror: null,
+          onabort: null,
+          status: 0,
+          responseText: '',
+          open(method, url) {
+            this.method = method;
+            this.url = url;
+          },
+          setRequestHeader(key, value) {
+            this.headers[key] = value;
+          },
+          send(body) {
+            this.body = body;
+            this.upload.onprogress?.({
+              lengthComputable: true,
+              loaded: 50,
+              total: 100,
+            } as ProgressEvent);
+            queueMicrotask(() => {
+              this.status = 202;
+              this.responseText = JSON.stringify({ docId: 'd_1' });
+              this.onload?.();
+            });
+          },
+          abort() {
+            this.onabort?.();
+          },
+        };
+        created.push(xhr);
+        return xhr as unknown as XMLHttpRequest;
+      },
+    });
+
+    const progress: number[] = [];
+    await expect(
+      client.uploadDocument('c_1', new File(['hello'], 'a.pptx'), 'pptx', {
+        onProgress: (ratio) => progress.push(ratio),
+      }),
+    ).resolves.toEqual({ docId: 'd_1' });
+
+    expect(progress).toEqual([0.5]);
+    const xhr = created[0];
+    expect(xhr?.method).toBe('POST');
+    expect(xhr?.url).toBe('/api/v1/courses/c_1/documents');
+    expect(xhr?.headers['Authorization']).toBe('Bearer qa_user_a');
+    expect(xhr?.body).toBeInstanceOf(FormData);
+    const body = xhr?.body as FormData;
+    expect(body.get('kind')).toBe('pptx');
+    expect((body.get('file') as File).name).toBe('a.pptx');
+  });
+
+  it('uploadDocument 非 2xx 触发 onError 并携带服务端错误信息', async () => {
+    const onError = vi.fn();
+    const client = createApiClient({
+      onError,
+      createXhr: () => {
+        const xhr = {
+          method: '',
+          url: '',
+          headers: {} as Record<string, string>,
+          body: undefined as unknown,
+          upload: { onprogress: null as ((event: ProgressEvent) => void) | null },
+          onload: null as (() => void) | null,
+          onerror: null as (() => void) | null,
+          onabort: null as (() => void) | null,
+          status: 0,
+          responseText: '',
+          open(method: string, url: string) {
+            this.method = method;
+            this.url = url;
+          },
+          setRequestHeader(key: string, value: string) {
+            this.headers[key] = value;
+          },
+          send() {
+            queueMicrotask(() => {
+              this.status = 413;
+              this.responseText = JSON.stringify({
+                error: { code: 'PAYLOAD_TOO_LARGE', message: '单文件超过 200 MB 上限' },
+              });
+              this.onload?.();
+            });
+          },
+          abort() {},
+        };
+        return xhr as unknown as XMLHttpRequest;
+      },
+    });
+
+    await expect(
+      client.uploadDocument('c_1', new File(['x'], 'big.pdf'), 'pdf'),
+    ).rejects.toMatchObject({ status: 413, code: 'PAYLOAD_TOO_LARGE' });
+    const error = onError.mock.calls[0]?.[0] as ApiError;
+    expect(error.message).toContain('单文件超过 200 MB 上限');
+  });
+});
