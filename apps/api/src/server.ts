@@ -14,6 +14,7 @@ import Fastify from 'fastify';
 import type { FastifyServerOptions } from 'fastify';
 import { Pool } from 'pg';
 
+import type { StageClient } from '@examgraph/agent';
 import { SCHEMA_VERSION } from '@examgraph/schema';
 
 import { authenticateRequest, bindRequestUser } from './auth.js';
@@ -30,6 +31,8 @@ import { UserRateLimiter } from './rate-limit.js';
 import { registerCourseRoutes } from './routes/courses.js';
 import { registerJobRoutes } from './routes/jobs.js';
 import type { IngestJob } from './routes/jobs.js';
+import { registerLectureRoutes } from './routes/lectures.js';
+import type { LectureGenerator } from './routes/lectures.js';
 import { registerPlanRoutes } from './routes/plans.js';
 import { createObjectStoreFromEnv } from './storage.js';
 import type { ObjectStore } from './storage.js';
@@ -52,6 +55,8 @@ export interface ServerOptions {
   ssePollMs?: number;
   signedUrlSecret?: string;
   jobRunner?: (job: IngestJob) => void | Promise<void>;
+  lectureClient?: StageClient;
+  lectureGenerator?: LectureGenerator;
 }
 
 const DEFAULT_LOG_REDACT = {
@@ -65,6 +70,7 @@ const DEFAULT_LOG_REDACT = {
     'answer',
     'explanation',
     'rawText',
+    'reason',
     '*.examsText',
     '*.scopeText',
     '*.homeworkText',
@@ -72,6 +78,7 @@ const DEFAULT_LOG_REDACT = {
     '*.answer',
     '*.explanation',
     '*.rawText',
+    '*.reason',
     'body.examsText',
     'body.scopeText',
     'body.homeworkText',
@@ -79,6 +86,7 @@ const DEFAULT_LOG_REDACT = {
     'body.answer',
     'body.explanation',
     'body.rawText',
+    'body.reason',
   ],
   censor: '[REDACTED]',
 };
@@ -124,6 +132,7 @@ export function buildServer(options: ServerOptions = {}) {
   const sseHeartbeatMs = options.sseHeartbeatMs ?? SSE_HEARTBEAT_MS;
   const ssePollMs = options.ssePollMs ?? SSE_POLL_MS;
   const streamCleanups = new Set<() => void>();
+  const backgroundTasks = new Set<Promise<void>>();
 
   app.addHook('onClose', async () => {
     for (const cleanup of [...streamCleanups]) {
@@ -134,6 +143,9 @@ export function buildServer(options: ServerOptions = {}) {
       }
     }
     streamCleanups.clear();
+    if (backgroundTasks.size > 0) {
+      await Promise.allSettled([...backgroundTasks]);
+    }
     if (ownsPool) await activePool.end();
   });
 
@@ -182,6 +194,21 @@ export function buildServer(options: ServerOptions = {}) {
     registerPlanRoutes(api, {
       pool: activePool,
       now,
+    });
+    registerLectureRoutes(api, {
+      pool: activePool,
+      quota,
+      now,
+      ...(options.lectureClient === undefined ? {} : { lectureClient: options.lectureClient }),
+      ...(options.lectureGenerator === undefined
+        ? {}
+        : { lectureGenerator: options.lectureGenerator }),
+      trackTask: (task) => {
+        const tracked = task.finally(() => {
+          backgroundTasks.delete(tracked);
+        });
+        backgroundTasks.add(tracked);
+      },
     });
   });
 
