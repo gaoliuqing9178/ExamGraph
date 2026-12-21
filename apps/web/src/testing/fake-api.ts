@@ -86,6 +86,7 @@ export function createFakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
       applyStatePatch(emptyStudyState(courseId), patch),
     ),
     createPlan: vi.fn(async (_courseId: string, _request: PlanRequest) => emptyPlan()),
+    dryRunPlan: vi.fn(async (_courseId: string) => ({ ...emptyPlan(), dryRun: true as const })),
     subscribeJobEvents: vi.fn(),
     ...overrides,
   };

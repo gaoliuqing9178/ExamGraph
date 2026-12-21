@@ -11,12 +11,12 @@ import GraphView from '../views/GraphView.vue';
 import HomeView from '../views/HomeView.vue';
 import ImportProgress from '../views/ImportProgress.vue';
 import LearnView from '../views/LearnView.vue';
-import ListView from '../views/ListView.vue';
 import CourseNew from '../views/CourseNew.vue';
 import PlanView from '../views/Plan.vue';
 import Quiz from '../views/Quiz.vue';
 import SettingsView from '../views/SettingsView.vue';
 import Setup from '../views/Setup.vue';
+import TierList from '../views/TierList.vue';
 
 /** §6.1 的 11 条路由 */
 export const routes: RouteRecordRaw[] = [
@@ -28,7 +28,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/c/:id/plan', name: 'plan', component: PlanView },
   { path: '/c/:id/learn/:nodeId', name: 'learn', component: LearnView },
   { path: '/c/:id/graph', name: 'graph', component: GraphView },
-  { path: '/c/:id/list', name: 'list', component: ListView },
+  { path: '/c/:id/list', name: 'list', component: TierList },
   { path: '/c/:id/settings', name: 'settings', component: SettingsView },
   { path: '/eval', name: 'eval', component: EvalView },
 ];

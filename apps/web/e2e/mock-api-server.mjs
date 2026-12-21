@@ -96,7 +96,7 @@ function sendError(response, status, code, message) {
 }
 
 function mockGraph(courseId) {
-  const node = (id, chapterId, title) => ({
+  const node = (id, chapterId, title, weightValue = 25) => ({
     id,
     chapterId,
     title,
@@ -106,13 +106,87 @@ function mockGraph(courseId) {
     pageSpan: { docId: 'd_1', from: 1, to: 1 },
     minutes: 15,
     weight: {
-      value: 25,
+      value: weightValue,
       confidence: 0.8,
       shares: { scope: 0.25, exam: 0.25, homework: 0.25, outline: 0.25 },
     },
     evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
     terms: [],
   });
+  const edge = (id, source, target, type) => ({
+    id,
+    source,
+    target,
+    type,
+    confidence: 0.9,
+    why: '',
+    evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
+    origin: 'golden',
+  });
+  if (courseId === 'c_graph') {
+    return {
+      schemaVersion: 2,
+      courseId,
+      name: 'e2e 画布课程',
+      license: 'test',
+      docs: [],
+      chapters: [
+        { id: 'ch1', title: '第一章 基础', order: 0 },
+        { id: 'ch2', title: '第二章 进阶', order: 1 },
+      ],
+      nodes: [
+        node('a', 'ch1', '节点 A', 40),
+        node('b', 'ch1', '节点 B', 60),
+        node('c', 'ch2', '节点 C', 50),
+        node('d', 'ch2', '节点 D', 50),
+        node('e', 'ch2', '节点 E', 50),
+        node('f', 'ch2', '节点 F', 50),
+      ],
+      edges: [
+        edge('e1', 'b', 'a', 'hard'),
+        edge('e2', 'a', 'c', 'hard'),
+        edge('e3', 'b', 'c', 'soft'),
+        edge('e4', 'a', 'd', 'related'),
+        edge('e5', 'c', 'e', 'hard'),
+        edge('e6', 'e', 'f', 'hard'),
+      ],
+      exams: [],
+      scope: [],
+      homework: [],
+      signalSummary: { examCount: 0, hasScope: false, hasHomework: false, overallConfidence: 'low' },
+    };
+  }
+  if (courseId === 'c_big') {
+    const chapters = [1, 2, 3, 4].map((index) => ({
+      id: `ch${index}`,
+      title: `第 ${index} 章`,
+      order: index - 1,
+    }));
+    const nodes = [];
+    for (let index = 1; index <= 80; index += 1) {
+      const chapter = Math.min(4, Math.floor((index - 1) / 20) + 1);
+      nodes.push(node(`b${index}`, `ch${chapter}`, `知识点 ${index}`, 1.25));
+    }
+    const edges = [];
+    for (let index = 1; index < 80; index += 1) {
+      edges.push(edge(`e${index}`, `b${index}`, `b${index + 1}`, index % 2 === 0 ? 'hard' : 'soft'));
+    }
+    edges.push(edge('e-related', 'b1', 'b80', 'related'));
+    return {
+      schemaVersion: 2,
+      courseId,
+      name: 'e2e 80 节点课程',
+      license: 'test',
+      docs: [],
+      chapters,
+      nodes,
+      edges,
+      exams: [],
+      scope: [],
+      homework: [],
+      signalSummary: { examCount: 0, hasScope: false, hasHomework: false, overallConfidence: 'low' },
+    };
+  }
   return {
     schemaVersion: 2,
     courseId,
@@ -130,18 +204,7 @@ function mockGraph(courseId) {
       node('n3', 'ch3', '拥塞控制'),
       node('n_extra', 'ch3', '节点四（未被微测）'),
     ],
-    edges: [
-      {
-        id: 'e1',
-        source: 'n2',
-        target: 'n3',
-        type: 'hard',
-        confidence: 0.9,
-        why: '',
-        evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
-        origin: 'golden',
-      },
-    ],
+    edges: [edge('e1', 'n2', 'n3', 'hard')],
     exams: [],
     scope: [],
     homework: [],
@@ -205,15 +268,25 @@ const MOCK_PLAN_NODES = [
 
 function mockPlan(courseId, state, params) {
   const done = new Set(Array.isArray(state.done) ? state.done : []);
+  const forced = Array.isArray(state.edits?.forcedInclude) ? state.edits.forcedInclude : [];
+  const forcedSet = new Set(forced);
   const budgets = Array.isArray(state.dailyBudget)
     ? [...state.dailyBudget].sort((a, b) => String(a.date).localeCompare(String(b.date)))
     : [];
   const bufferRatio = typeof params.bufferRatio === 'number' ? params.bufferRatio : 0.1;
   const capacities = budgets.map((entry) => Math.max(0, Math.floor(entry.minutes * (1 - bufferRatio))));
   const remaining = [...capacities];
+  const profiles = MOCK_PLAN_NODES.filter((profile) => !done.has(profile.id));
+  const ordered = [
+    ...forced
+      .map((nodeId) => profiles.find((profile) => profile.id === nodeId))
+      .filter((profile) => profile !== undefined),
+    ...profiles.filter((profile) => !forcedSet.has(profile.id)),
+  ];
   const tasks = [];
-  for (const profile of MOCK_PLAN_NODES) {
-    if (done.has(profile.id)) continue;
+  const placedIds = new Set();
+  for (const profile of ordered) {
+    if (placedIds.has(profile.id)) continue;
     let placed = false;
     for (let day = 0; day < remaining.length; day += 1) {
       if ((remaining[day] ?? 0) >= profile.minutes) {
@@ -240,12 +313,33 @@ function mockPlan(courseId, state, params) {
           lectureStatus: profile.lectureStatus,
           audioStatus: profile.audioStatus,
         });
+        placedIds.add(profile.id);
         placed = true;
         break;
       }
     }
-    if (!placed) break;
+    if (!placed) {
+      // 保持既有模拟排期语义：首个放不下的节点及其后节点不再排入，进入冲刺/暂缓档位。
+      break;
+    }
   }
+  const unplaced = profiles.filter((profile) => !placedIds.has(profile.id));
+  const reasons = ['low_ratio', 'long_chain', 'low_signal'];
+  const sprint = unplaced.slice(0, 1).map((profile) => profile.id);
+  const defer = unplaced.slice(1).map((profile, index) => ({
+    nodeId: profile.id,
+    reason: reasons[index % reasons.length] ?? 'low_ratio',
+    explain: {
+      gain: profile.gain,
+      minutes: profile.minutes,
+      prereqs: index === 1 && tasks[0] !== undefined
+        ? [{ nodeId: tasks[0].nodeId, minutes: tasks[0].minutes }]
+        : [],
+      signals: { scope: 0.4, exam: 0.3, homework: 0.2, outline: 0.1 },
+      confidence: profile.id === 'n_extra' ? 0.4 : 0.7,
+      risk: '仅基于现有样本估算，如老师口头强调请一键纳入',
+    },
+  }));
   const doneCount = [...done].filter((id) => MOCK_PLAN_NODES.some((node) => node.id === id)).length;
   const before = 40 + doneCount * 15;
   const after = before + tasks.length * 15;
@@ -254,8 +348,8 @@ function mockPlan(courseId, state, params) {
   const threshold = target + margin;
   return {
     tasks,
-    sprint: [],
-    defer: [],
+    sprint,
+    defer,
     expected: { before, after, target, threshold, feasible: after >= threshold },
     warnings: budgets.length === 0 ? ['请先在考前设置中填写每日预算'] : [],
     design: {
@@ -370,6 +464,22 @@ const server = createServer(async (request, response) => {
       sendJson(response, 200, next);
       return;
     }
+  }
+
+  const dryRunMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/plan\/dry-run$/u);
+  if (dryRunMatch !== null && method === 'POST') {
+    const courseId = decodeURIComponent(dryRunMatch[1] ?? '');
+    const body = readJson(await readBody(request));
+    const base = body.state ?? states.get(courseId) ?? defaultState(courseId);
+    const merged = mergeState(base, { edits: body.edit ?? {} });
+    const params = body.params ?? {
+      target: merged.target ?? 80,
+      margin: 0,
+      bufferRatio: 0.1,
+      pPost: 0.85,
+    };
+    sendJson(response, 200, { ...mockPlan(courseId, merged, params), dryRun: true });
+    return;
   }
 
   const planMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/plan$/u);

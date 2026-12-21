@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createApiClient, type PlanRequest } from './client.js';
+import { createApiClient, type PlanDryRunRequest, type PlanRequest } from './client.js';
 import { ApiError } from './errors.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -478,6 +478,40 @@ describe('WEB-03/WEB-05 API 客户端契约', () => {
     await expect(client.createPlan('c_1', request)).resolves.toEqual(plan);
     expect(requests).toEqual([
       { url: '/api/v1/courses/c_1/plan', method: 'POST', body: request },
+    ]);
+  });
+
+  it('WEB-14 dryRunPlan 以 POST /courses/:id/plan/dry-run 提交 edit 并返回 dryRun 标记', async () => {
+    const requests: { url: string; method: string; body: unknown }[] = [];
+    const plan = {
+      tasks: [],
+      sprint: [],
+      defer: [],
+      expected: { before: 40, after: 40, target: 80, threshold: 80, feasible: false },
+      warnings: [],
+      design: {
+        judgments: [],
+        diagramQueue: [],
+        audioQueue: [],
+        summary: { totalNodes: 0, diagramRequired: 0, listenFirst: 0 },
+      },
+      dryRun: true,
+    };
+    const client = createApiClient({
+      getAuthToken: () => 'qa_user_a',
+      fetchImpl: async (input, init) => {
+        requests.push({
+          url: String(input),
+          method: init?.method ?? 'GET',
+          body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+        });
+        return jsonResponse(plan);
+      },
+    });
+    const request: PlanDryRunRequest = { edit: { forcedInclude: ['n3'] } };
+    await expect(client.dryRunPlan('c_1', request)).resolves.toEqual(plan);
+    expect(requests).toEqual([
+      { url: '/api/v1/courses/c_1/plan/dry-run', method: 'POST', body: request },
     ]);
   });
 });

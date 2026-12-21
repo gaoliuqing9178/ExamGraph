@@ -99,6 +99,17 @@ export interface PlanRequest {
   params: PlanParams;
 }
 
+/** WEB-14：`POST /courses/:id/plan/dry-run` 请求体（API-03 公开契约）。 */
+export interface PlanDryRunRequest {
+  edit: Partial<UserStudyState['edits']>;
+  state?: UserStudyState;
+  params?: PlanParams;
+}
+
+export interface PlanDryRunResponse extends Plan {
+  dryRun: true;
+}
+
 export interface ApiClientOptions {
   /** 默认 '/api/v1'；可传绝对地址 */
   baseUrl?: string;
@@ -136,6 +147,7 @@ export interface ApiClient {
   getState: (courseId: string) => Promise<UserStudyState>;
   saveState: (courseId: string, patch: StatePatch) => Promise<UserStudyState>;
   createPlan: (courseId: string, request: PlanRequest) => Promise<Plan>;
+  dryRunPlan: (courseId: string, request: PlanDryRunRequest) => Promise<PlanDryRunResponse>;
   subscribeJobEvents: (jobId: string, options: SseSubscribeOptions) => SseSubscription;
 }
 
@@ -287,6 +299,15 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   const createPlan = (courseId: string, request: PlanRequest): Promise<Plan> =>
     post<Plan>(`/courses/${encodeURIComponent(courseId)}/plan`, request);
 
+  const dryRunPlan = (
+    courseId: string,
+    requestBody: PlanDryRunRequest,
+  ): Promise<PlanDryRunResponse> =>
+    post<PlanDryRunResponse>(
+      `/courses/${encodeURIComponent(courseId)}/plan/dry-run`,
+      requestBody,
+    );
+
   const getGraph = (courseId: string): Promise<CourseGraph> =>
     request<CourseGraph>(`/courses/${encodeURIComponent(courseId)}/graph`);
 
@@ -401,6 +422,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     getState,
     saveState,
     createPlan,
+    dryRunPlan,
     subscribeJobEvents,
   };
 }
