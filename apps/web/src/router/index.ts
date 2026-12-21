@@ -13,7 +13,7 @@ import ImportProgress from '../views/ImportProgress.vue';
 import LearnView from '../views/LearnView.vue';
 import ListView from '../views/ListView.vue';
 import CourseNew from '../views/CourseNew.vue';
-import PlanView from '../views/PlanView.vue';
+import PlanView from '../views/Plan.vue';
 import Quiz from '../views/Quiz.vue';
 import SettingsView from '../views/SettingsView.vue';
 import Setup from '../views/Setup.vue';

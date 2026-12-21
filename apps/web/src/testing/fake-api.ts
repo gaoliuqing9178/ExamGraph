@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
-import type { CourseGraph, UserStudyState } from '@examgraph/schema';
+import type { CourseGraph, Plan, UserStudyState } from '@examgraph/schema';
 
-import type { ApiClient, StatePatch } from '../api/client.js';
+import type { ApiClient, PlanRequest, StatePatch } from '../api/client.js';
 
 export function emptyStudyState(courseId: string): UserStudyState {
   return {
@@ -52,6 +52,22 @@ export function emptyCourseGraph(courseId: string): CourseGraph {
   };
 }
 
+export function emptyPlan(): Plan {
+  return {
+    tasks: [],
+    sprint: [],
+    defer: [],
+    expected: { before: 0, after: 0, target: 80, threshold: 80, feasible: false },
+    warnings: [],
+    design: {
+      judgments: [],
+      diagramQueue: [],
+      audioQueue: [],
+      summary: { totalNodes: 0, diagramRequired: 0, listenFirst: 0 },
+    },
+  };
+}
+
 export function createFakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
   return {
     baseUrl: '/api/v1',
@@ -69,6 +85,7 @@ export function createFakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     saveState: vi.fn(async (courseId: string, patch: StatePatch) =>
       applyStatePatch(emptyStudyState(courseId), patch),
     ),
+    createPlan: vi.fn(async (_courseId: string, _request: PlanRequest) => emptyPlan()),
     subscribeJobEvents: vi.fn(),
     ...overrides,
   };

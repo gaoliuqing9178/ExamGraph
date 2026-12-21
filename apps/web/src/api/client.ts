@@ -1,6 +1,8 @@
 import type {
   CourseGraph,
   Evidence,
+  Plan,
+  PlanParams,
   QuizOption,
   QuizQType,
   QuizTrustTier,
@@ -91,6 +93,12 @@ export interface StatePatch {
   progress?: UserStudyState['progress'];
 }
 
+/** WEB-06：`POST /courses/:id/plan` 请求体（§7.1 / API-03）。 */
+export interface PlanRequest {
+  state: UserStudyState;
+  params: PlanParams;
+}
+
 export interface ApiClientOptions {
   /** 默认 '/api/v1'；可传绝对地址 */
   baseUrl?: string;
@@ -127,6 +135,7 @@ export interface ApiClient {
   grade: (itemId: string, answer: string) => Promise<GradeResponse>;
   getState: (courseId: string) => Promise<UserStudyState>;
   saveState: (courseId: string, patch: StatePatch) => Promise<UserStudyState>;
+  createPlan: (courseId: string, request: PlanRequest) => Promise<Plan>;
   subscribeJobEvents: (jobId: string, options: SseSubscribeOptions) => SseSubscription;
 }
 
@@ -275,6 +284,9 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   const saveState = (courseId: string, patch: StatePatch): Promise<UserStudyState> =>
     post<UserStudyState>(`/courses/${encodeURIComponent(courseId)}/state`, patch);
 
+  const createPlan = (courseId: string, request: PlanRequest): Promise<Plan> =>
+    post<Plan>(`/courses/${encodeURIComponent(courseId)}/plan`, request);
+
   const getGraph = (courseId: string): Promise<CourseGraph> =>
     request<CourseGraph>(`/courses/${encodeURIComponent(courseId)}/graph`);
 
@@ -388,6 +400,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     grade,
     getState,
     saveState,
+    createPlan,
     subscribeJobEvents,
   };
 }

@@ -57,6 +57,18 @@ function mergeState(prev, patch) {
   if (patch.done !== undefined) merged.done = [...new Set([...prev.done, ...patch.done])];
   if (patch.params !== undefined) merged.params = { ...prev.params, ...patch.params };
   if (patch.progress !== undefined) merged.progress = { ...prev.progress, ...patch.progress };
+  if (patch.edits !== undefined) {
+    const edits = prev.edits ?? {};
+    merged.edits = {
+      edges: { ...(edits.edges ?? {}), ...(patch.edits.edges ?? {}) },
+      addedEdges: [...(edits.addedEdges ?? []), ...(patch.edits.addedEdges ?? [])],
+      nodes: { ...(edits.nodes ?? {}), ...(patch.edits.nodes ?? {}) },
+      forcedInclude: [
+        ...new Set([...(edits.forcedInclude ?? []), ...(patch.edits.forcedInclude ?? [])]),
+      ],
+      diagramOverride: { ...(edits.diagramOverride ?? {}), ...(patch.edits.diagramOverride ?? {}) },
+    };
+  }
   return merged;
 }
 
@@ -134,6 +146,143 @@ function mockGraph(courseId) {
     scope: [],
     homework: [],
     signalSummary: { examCount: 0, hasScope: false, hasHomework: false, overallConfidence: 'low' },
+  };
+}
+
+const MOCK_PLAN_NODES = [
+  {
+    id: 'n1',
+    kind: 'core',
+    minutes: 15,
+    modes: ['listen', 'read'],
+    confusion: 0.4,
+    diagram: 'none',
+    lectureStatus: 'pending',
+    audioStatus: 'pending',
+    stability: 'robust',
+    floor: false,
+    gain: 4.2,
+  },
+  {
+    id: 'n2',
+    kind: 'core',
+    minutes: 20,
+    modes: ['practice', 'visual', 'read'],
+    confusion: 0.5,
+    diagram: 'optional',
+    lectureStatus: 'pending',
+    audioStatus: 'none',
+    stability: 'borderline',
+    floor: false,
+    gain: 5,
+  },
+  {
+    id: 'n3',
+    kind: 'core',
+    minutes: 25,
+    modes: ['visual', 'practice', 'read'],
+    confusion: 0.7,
+    diagram: 'required',
+    lectureStatus: 'degraded',
+    audioStatus: 'none',
+    stability: 'robust',
+    floor: false,
+    gain: 6,
+  },
+  {
+    id: 'n_extra',
+    kind: 'core',
+    minutes: 15,
+    modes: ['read', 'practice'],
+    confusion: 0.3,
+    diagram: 'none',
+    lectureStatus: 'ready',
+    audioStatus: 'ready',
+    floor: true,
+    gain: 2.5,
+  },
+];
+
+function mockPlan(courseId, state, params) {
+  const done = new Set(Array.isArray(state.done) ? state.done : []);
+  const budgets = Array.isArray(state.dailyBudget)
+    ? [...state.dailyBudget].sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    : [];
+  const bufferRatio = typeof params.bufferRatio === 'number' ? params.bufferRatio : 0.1;
+  const capacities = budgets.map((entry) => Math.max(0, Math.floor(entry.minutes * (1 - bufferRatio))));
+  const remaining = [...capacities];
+  const tasks = [];
+  for (const profile of MOCK_PLAN_NODES) {
+    if (done.has(profile.id)) continue;
+    let placed = false;
+    for (let day = 0; day < remaining.length; day += 1) {
+      if ((remaining[day] ?? 0) >= profile.minutes) {
+        remaining[day] -= profile.minutes;
+        tasks.push({
+          id: `${profile.id}:${profile.kind}`,
+          nodeId: profile.id,
+          day: day + 1,
+          minutes: profile.minutes,
+          kind: profile.kind,
+          gain: profile.gain,
+          floor: profile.floor,
+          ...(profile.stability === undefined ? {} : { stability: profile.stability }),
+          explain: {
+            gain: profile.gain,
+            minutes: profile.minutes,
+            prereqs: [],
+            signals: { scope: 0.25, exam: 0.25, homework: 0.25, outline: 0.25 },
+            confidence: 0.8,
+          },
+          modes: profile.modes,
+          confusion: profile.confusion,
+          diagram: profile.diagram,
+          lectureStatus: profile.lectureStatus,
+          audioStatus: profile.audioStatus,
+        });
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) break;
+  }
+  const doneCount = [...done].filter((id) => MOCK_PLAN_NODES.some((node) => node.id === id)).length;
+  const before = 40 + doneCount * 15;
+  const after = before + tasks.length * 15;
+  const target = params.target;
+  const margin = typeof params.margin === 'number' ? params.margin : 0;
+  const threshold = target + margin;
+  return {
+    tasks,
+    sprint: [],
+    defer: [],
+    expected: { before, after, target, threshold, feasible: after >= threshold },
+    warnings: budgets.length === 0 ? ['请先在考前设置中填写每日预算'] : [],
+    design: {
+      judgments: tasks.map((task) => {
+        return {
+          nodeId: task.nodeId,
+          confusion: task.confusion,
+          factors: {
+            difficulty: 0.5,
+            chainDepth: 0.25,
+            timeCost: 0.4,
+            unmastered: 0.65,
+            relationLoad: 0.3,
+            penalty: 0,
+          },
+          diagram: task.diagram,
+          modes: task.modes,
+        };
+      }),
+      diagramQueue: tasks.filter((task) => task.diagram === 'required').map((task) => task.nodeId),
+      audioQueue: tasks.filter((task) => task.modes.includes('listen')).map((task) => task.nodeId),
+      summary: {
+        totalNodes: tasks.length,
+        diagramRequired: tasks.filter((task) => task.diagram === 'required').length,
+        listenFirst: tasks.filter((task) => task.modes[0] === 'listen').length,
+      },
+    },
   };
 }
 
@@ -221,6 +370,23 @@ const server = createServer(async (request, response) => {
       sendJson(response, 200, next);
       return;
     }
+  }
+
+  const planMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/plan$/u);
+  if (planMatch !== null && method === 'POST') {
+    const courseId = decodeURIComponent(planMatch[1] ?? '');
+    const body = readJson(await readBody(request));
+    if (body.state === undefined || body.params === undefined) {
+      sendError(response, 400, 'INVALID_PAYLOAD', '缺少 state 或 params');
+      return;
+    }
+    if (body.state.courseId !== courseId) {
+      sendError(response, 400, 'INVALID_PAYLOAD', 'state.courseId 与路径不一致');
+      return;
+    }
+    states.set(courseId, body.state);
+    sendJson(response, 200, mockPlan(courseId, body.state, body.params));
+    return;
   }
 
   const graphMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/graph$/u);

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createApiClient } from './client.js';
+import { createApiClient, type PlanRequest } from './client.js';
 import { ApiError } from './errors.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -430,6 +430,54 @@ describe('WEB-03/WEB-05 API 客户端契约', () => {
     });
     expect(requests).toEqual([
       { url: '/api/v1/grade', method: 'POST', body: { itemId: 'q_1', answer: 'A' } },
+    ]);
+  });
+
+  it('WEB-06 createPlan 以 POST /courses/:id/plan 提交 { state, params } 并返回 Plan', async () => {
+    const requests: { url: string; method: string; body: unknown }[] = [];
+    const plan = { tasks: [], sprint: [], defer: [], expected: { before: 40, after: 40, target: 80, threshold: 80, feasible: false }, warnings: [], design: { judgments: [], diagramQueue: [], audioQueue: [], summary: { totalNodes: 0, diagramRequired: 0, listenFirst: 0 } } };
+    const client = createApiClient({
+      getAuthToken: () => 'qa_user_a',
+      fetchImpl: async (input, init) => {
+        requests.push({
+          url: String(input),
+          method: init?.method ?? 'GET',
+          body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+        });
+        return jsonResponse(plan);
+      },
+    });
+    const request: PlanRequest = {
+      state: {
+        schemaVersion: 2,
+        courseId: 'c_1',
+        target: 80,
+        dailyBudget: [],
+        nodeStates: {},
+        done: [],
+        edits: { edges: {}, addedEdges: [], nodes: {}, forcedInclude: [], diagramOverride: {} },
+        params: {},
+        progress: {},
+      },
+      params: {
+        target: 80,
+        pPost: 0.85,
+        pFloor: 0.15,
+        margin: 0,
+        softMode: 'discount',
+        softDiscount: 0.15,
+        bufferRatio: 0.1,
+        minChunk: 15,
+        splitThreshold: 60,
+        stabilityBoost: 1.15,
+        swapRounds: 50,
+        confusionThreshold: 0.62,
+        diagramBudget: 24,
+      },
+    };
+    await expect(client.createPlan('c_1', request)).resolves.toEqual(plan);
+    expect(requests).toEqual([
+      { url: '/api/v1/courses/c_1/plan', method: 'POST', body: request },
     ]);
   });
 });
