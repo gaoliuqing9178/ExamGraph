@@ -7,7 +7,7 @@ import {
 } from 'vue-router';
 
 import EvalView from '../views/EvalView.vue';
-import GraphView from '../views/GraphView.vue';
+import Graph from '../views/Graph.vue';
 import HomeView from '../views/HomeView.vue';
 import ImportProgress from '../views/ImportProgress.vue';
 import LearnView from '../views/LearnView.vue';
@@ -27,7 +27,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/c/:id/quiz', name: 'quiz', component: Quiz },
   { path: '/c/:id/plan', name: 'plan', component: PlanView },
   { path: '/c/:id/learn/:nodeId', name: 'learn', component: LearnView },
-  { path: '/c/:id/graph', name: 'graph', component: GraphView },
+  { path: '/c/:id/graph', name: 'graph', component: Graph },
   { path: '/c/:id/list', name: 'list', component: TierList },
   { path: '/c/:id/settings', name: 'settings', component: SettingsView },
   { path: '/eval', name: 'eval', component: EvalView },

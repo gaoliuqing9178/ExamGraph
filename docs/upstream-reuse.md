@@ -32,6 +32,12 @@
 - **@playwright/test@1.66.0**（Apache-2.0，`node>=20`）：`apps/web` 开发依赖，仅用于 WEB-01 的浏览器证据（11 路由、断网 5 秒 SSE 重连、mock 500 toast）。本机下载 Playwright Chromium 1259 headless shell 到用户缓存目录，不入库、不进生产构建。
 - 两项均在规格锁定的技术栈内；版本固定由 `pnpm-lock.yaml` 保证，升级须重新核对 Node 下限与 Vue peer 范围。
 
+## WEB-10 依赖（2026-12-21 负责人批准）
+
+- **@vue-flow/core@1.48.2**（MIT，peer `vue ^3.3.0`，Node 要求来自 d3 系 `>=12`）：`apps/web` 运行时依赖，用于 §6.6 依赖画布渲染。仅消费发布包与公开组件 API，未复制上游源码。发布包已标记 deprecated（上游迁移至 `@xyflow/vue`），本项目固定 1.48.2，未来升级另行核对 API/许可。锁文件解析的传递依赖：`@vueuse/core@10.11.1`、`@vueuse/shared@10.11.1`、`@vueuse/metadata@10.11.1`、`vue-demi@0.14.10`、`@types/web-bluetooth@0.0.20`（MIT），`d3-drag@3.0.1`、`d3-zoom@3.0.1`、`d3-selection@3.0.1`、`d3-interpolate@3.0.2`、`d3-color@3.1.1`、`d3-dispatch@3.0.2`、`d3-ease@3.0.2`、`d3-timer@3.0.2`、`d3-transition@3.0.2`（ISC）。`pnpm-workspace.yaml` 的 `allowBuilds` 允许 `vue-demi` 的既有 postinstall（仅切换 Vue 2/3 入口，Vue 3 默认入口生效）。
+- **elkjs@0.12.2**（`EPL-2.0 OR GPL-3.0-or-later`，双许可双选一，无运行时传递依赖）：`apps/web` 运行时依赖，按 §6.6/§5.10 以 layered/RIGHT 布局计算坐标；仅按发布包未修改使用，保留上游 LICENSE 与版权声明，不复制或改写其源码。若后续分发方式变化或需改包，重新评估许可义务。
+- 两项均在规格锁定的技术栈内；版本固定由 `pnpm-lock.yaml` 保证，升级须重新核对 Node 下限、Vue peer 范围、传递依赖与许可。
+
 ## 许可与发布
 
 采用发布包时核对实际安装版本、传递依赖及其许可。移植具体源码或提示词时固定源文件与提交，保留适用的版权、许可证、NOTICE 和改动说明。只借鉴公开行为的项目在记录中标为“参考”。OCR 的代码、模型权重和商业服务分别核对；课件本身的再分发权仍按 §8.1 判断。
