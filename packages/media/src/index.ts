@@ -6,6 +6,22 @@
  */
 export const MEDIA_PACKAGE = '@examgraph/media' as const;
 
+// ---- MEDIA-02 口播稿生成 ----
+export {
+  SCRIPT_PAUSE_MS,
+  buildNarrationScript,
+  estimateTtsBudget,
+  hasScriptMarkdown,
+  latexToSpeech,
+} from './script.js';
+export type {
+  NarrationScript,
+  NarrationScriptOptions,
+  ScriptSegment,
+  ScriptSegmentKind,
+  TtsBudgetEstimate,
+} from './script.js';
+
 export {
   ANCHOR_RATE_MIN,
   EXCEPTION_LABELS,
