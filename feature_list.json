@@ -8,10 +8,10 @@
     "updatedAt": "2026-12-21",
     "purpose": "开发 Agent 的执行清单。每个 feature 是一个可独立验收的交付单元；全部 acceptance 项 PASS 才算该 feature 完成。",
     "progress": {
-      "done": 46,
+      "done": 49,
       "review": 0,
-      "todo": 23,
-      "note": "截至 2026-12-21：共 46 项已归档，解析线 PARSE-01..11 全部收口；本轮新增 WEB-06、AGENT-08。WEB-06 完成今日任务页（按天任务流、预计分差距条、不可达快捷入口、变动横幅、modes[0] 徽章与资产就绪指示、开始学习入口、学习会话及自检提示，独立验收 round 1 AC1–AC4 全 PASS）；AGENT-08 完成 S8 讲义生成与代码覆盖度/合法证据/Markdown 清洗/定向重写/原文大纲降级及 S9 人工/模板/AI 双通道准入、默认数值容差与 L0 开放自检（round 1 AC6 因模板裸正则误匹配日期/分数 FAIL，修复语境与 nodeType 守卫后 round 2 AC1–AC6 全 PASS 归档）。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
+      "todo": 20,
+      "note": "截至 2026-12-21：共 49 项已归档，解析线 PARSE-01..11 全部收口；本轮新增 MEDIA-02、WEB-14、WEB-10。MEDIA-02 完成确定性口播稿生成与 Markdown 清洗、公式口语规则（round 1/2 因真实例题公式误读 FAIL，逐轮修复后 round 3 AC1–AC5 全 PASS）；WEB-14 完成三档清单、dry-run 纳入预览与被挤出任务/分差一致、取消零副作用与暂缓原因展示（round 1 AC1–AC3 全 PASS）；WEB-10 完成依赖画布 Vue Flow + elkjs、章级聚合、上下游高亮与选中态保持（round 1 因金标异步布局后未重算视口 FAIL，修复 fitView 与 min-zoom 后 round 2 AC1–AC3 全 PASS）。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
     },
     "schedule": {
       "totalDays": 12,
@@ -1410,7 +1410,7 @@
       "owner": "apps/web",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["WEB-06", "ENGINE-01"],
       "specRefs": ["§6.6"],
       "summary": "依赖画布：Vue Flow + elkjs，章级聚合、点击节点高亮上下游、权重/掌握度视觉通道。",
@@ -1513,7 +1513,7 @@
       "owner": "packages/media",
       "priority": "P0",
       "level": "L1",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["AGENT-08"],
       "specRefs": ["§5.8"],
       "summary": "口播稿生成：从 Lecture 派生可朗读文本，去 Markdown、公式转口语、插引导语与停顿。",
@@ -1682,7 +1682,7 @@
       "owner": "apps/web",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["WEB-06", "API-03"],
       "specRefs": ["§6.8"],
       "summary": "三档清单与一键纳入：主线（含保底）/最后冲刺/建议暂缓，纳入前 dry-run 预览被挤出的任务与分差。",
