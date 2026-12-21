@@ -110,6 +110,11 @@ export interface PlanDryRunResponse extends Plan {
   dryRun: true;
 }
 
+export interface ApiRequestOptions {
+  /** 跳过全局 onError toast（由调用方自行展示更具体的错误提示） */
+  silentError?: boolean;
+}
+
 export interface ApiClientOptions {
   /** 默认 '/api/v1'；可传绝对地址 */
   baseUrl?: string;
@@ -147,7 +152,11 @@ export interface ApiClient {
   getState: (courseId: string) => Promise<UserStudyState>;
   saveState: (courseId: string, patch: StatePatch) => Promise<UserStudyState>;
   createPlan: (courseId: string, request: PlanRequest) => Promise<Plan>;
-  dryRunPlan: (courseId: string, request: PlanDryRunRequest) => Promise<PlanDryRunResponse>;
+  dryRunPlan: (
+    courseId: string,
+    request: PlanDryRunRequest,
+    options?: ApiRequestOptions,
+  ) => Promise<PlanDryRunResponse>;
   subscribeJobEvents: (jobId: string, options: SseSubscribeOptions) => SseSubscription;
 }
 
@@ -228,6 +237,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     url: string,
     init: RequestInit = {},
     withAuth = true,
+    silentError = false,
   ): Promise<T> => {
     const headers: Record<string, string> = {};
     if (init.headers !== undefined) {
@@ -245,7 +255,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     } catch (error) {
       if (isAbortError(error)) throw error;
       const apiError = new ApiError(`请求失败：${url}`, { status: 0, url, cause: error });
-      onError?.(apiError);
+      if (!silentError) onError?.(apiError);
       throw apiError;
     }
 
@@ -256,26 +266,35 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       } catch {
         body = null;
       }
-      throw buildApiError(response.status, url, body, onError);
+      throw buildApiError(response.status, url, body, silentError ? undefined : onError);
     }
 
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   };
 
-  const request = <T>(path: string, init?: RequestInit): Promise<T> =>
-    requestUrl<T>(joinUrl(baseUrl, path), init);
+  const request = <T>(path: string, init?: RequestInit, silentError = false): Promise<T> =>
+    requestUrl<T>(joinUrl(baseUrl, path), init, true, silentError);
 
-  const post = <T>(path: string, body: unknown, init?: RequestInit): Promise<T> =>
-    request<T>(path, {
-      ...init,
-      method: 'POST',
-      headers: {
-        ...(init?.headers === undefined ? {} : Object.fromEntries(new Headers(init.headers))),
-        'content-type': 'application/json',
+  const post = <T>(
+    path: string,
+    body: unknown,
+    init?: RequestInit,
+    silentError = false,
+  ): Promise<T> =>
+    request<T>(
+      path,
+      {
+        ...init,
+        method: 'POST',
+        headers: {
+          ...(init?.headers === undefined ? {} : Object.fromEntries(new Headers(init.headers))),
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify(body),
       },
-      body: JSON.stringify(body),
-    });
+      silentError,
+    );
 
   const health = async (): Promise<HealthResponse> => {
     const origin = baseUrl.replace(/\/api\/v1\/?$/u, '');
@@ -302,10 +321,13 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   const dryRunPlan = (
     courseId: string,
     requestBody: PlanDryRunRequest,
+    requestOptions?: ApiRequestOptions,
   ): Promise<PlanDryRunResponse> =>
     post<PlanDryRunResponse>(
       `/courses/${encodeURIComponent(courseId)}/plan/dry-run`,
       requestBody,
+      undefined,
+      requestOptions?.silentError === true,
     );
 
   const getGraph = (courseId: string): Promise<CourseGraph> =>

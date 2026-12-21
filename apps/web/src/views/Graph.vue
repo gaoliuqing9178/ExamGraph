@@ -1,11 +1,28 @@
 <script setup lang="ts">
-import type { CourseGraph, KnowledgeNode, UserStudyState } from '@examgraph/schema';
-import { Handle, Position, VueFlow, useVueFlow, type Edge, type Node } from '@vue-flow/core';
+import { buildEffectiveGraph, type EffectiveEdge } from '@examgraph/engine';
+import type {
+  CourseGraph,
+  EdgeEdit,
+  KnowledgeNode,
+  Plan,
+  UserEdits,
+  UserStudyState,
+} from '@examgraph/schema';
+import {
+  Handle,
+  Position,
+  VueFlow,
+  useVueFlow,
+  type Edge,
+  type EdgeMouseEvent,
+  type Node,
+} from '@vue-flow/core';
 import '@vue-flow/core/dist/style.css';
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { getApiClient } from '../api/client.js';
+import EdgeEditor, { type EdgeDraftSummary } from '../components/graph/EdgeEditor.vue';
 import {
   buildChapterAggregates,
   computeHighlight,
@@ -20,6 +37,16 @@ import {
   type LayoutNode,
   type LayoutPosition,
 } from '../components/graph/Aggregate.js';
+import {
+  buildAddEdgeDraft,
+  buildEdgeEditDraft,
+  cloneStudyState,
+  extractCycleFromError,
+  formatCycleToast,
+  stableEditsHash,
+} from '../lib/edge-edits.js';
+import { paramsFromState } from '../lib/plan.js';
+import { useUiStore } from '../stores/ui.js';
 
 type GraphLevel = 'chapter' | 'node';
 
@@ -46,6 +73,7 @@ interface GraphNodeData {
 type FlowNode = Node<GraphNodeData>;
 
 const route = useRoute();
+const ui = useUiStore();
 const { fitView } = useVueFlow();
 const startedAt = globalThis.performance?.now?.() ?? Date.now();
 const courseId = computed(() => String(route.params.id ?? ''));
@@ -72,18 +100,78 @@ const userAdjustedViewport = ref(false);
 let applyingFit = false;
 const renderMs = ref<number | null>(null);
 
+interface ActiveDraft {
+  summary: string;
+  nextEdits: UserEdits;
+  baselineEditsHash: string;
+  expectedBefore: number;
+  expectedAfter: number;
+  taskDelta: number | null;
+}
+
+const editorMode = ref<'idle' | 'edge' | 'add'>('idle');
+const selectedEdgeId = ref<string | null>(null);
+const draft = ref<ActiveDraft | null>(null);
+const editorBusy = ref(false);
+const cycleError = ref('');
+const conflictMessage = ref('');
+const currentPlan = ref<Plan | null>(null);
+const replanBanner = ref<{ ms: number; text: string } | null>(null);
+
+const EMPTY_EDITS: UserEdits = {
+  edges: {},
+  addedEdges: [],
+  nodes: {},
+  forcedInclude: [],
+  diagramOverride: {},
+};
+
+const activeSoftMode = computed<'discount' | 'promote'>(() =>
+  state.value === null ? 'discount' : paramsFromState(state.value).softMode,
+);
+
+const effectiveEdges = computed<EffectiveEdge[]>(() => {
+  if (graph.value === null) return [];
+  const edits = state.value?.edits ?? EMPTY_EDITS;
+  return [...buildEffectiveGraph(graph.value, edits, { softMode: activeSoftMode.value }).edges];
+});
+
+const effectiveGraph = computed<CourseGraph | null>(() => {
+  if (graph.value === null) return null;
+  return { ...graph.value, edges: effectiveEdges.value };
+});
+
+const selectedEdge = computed<EffectiveEdge | null>(() =>
+  selectedEdgeId.value === null
+    ? null
+    : (effectiveEdges.value.find((edge) => edge.id === selectedEdgeId.value) ?? null),
+);
+
+const draftSummary = computed<EdgeDraftSummary | null>(() =>
+  draft.value === null
+    ? null
+    : {
+        summary: draft.value.summary,
+        expectedBefore: draft.value.expectedBefore,
+        expectedAfter: draft.value.expectedAfter,
+        taskDelta: draft.value.taskDelta,
+      },
+);
+
 const nodeStates = computed(() => state.value?.nodeStates ?? {});
 const chapterModel = computed(() =>
-  graph.value === null
+  effectiveGraph.value === null
     ? { chapters: [], edges: [] }
-    : buildChapterAggregates(graph.value, nodeStates.value),
+    : buildChapterAggregates(effectiveGraph.value, nodeStates.value),
 );
 const orderList = computed(() =>
-  graph.value === null ? [] : topologicalOrder(graph.value),
+  effectiveGraph.value === null ? [] : topologicalOrder(effectiveGraph.value),
 );
 const orderIndex = computed(() => new Map(orderList.value.map((id, index) => [id, index + 1])));
 const highlight = computed(() =>
-  graph.value === null ? { selected: null, upstream: [], downstream: [], highlighted: [], edges: [] } : computeHighlight(graph.value, selectedNodeId.value),
+  effectiveGraph.value === null
+    ? { selected: null, upstream: [], downstream: [], highlighted: [], edges: [] }
+    : computeHighlight(effectiveGraph.value, selectedNodeId.value),
 );
 const highlightSet = computed(() => new Set(highlight.value.highlighted));
 const highlightEdgeSet = computed(() => new Set(highlight.value.edges));
@@ -130,9 +218,9 @@ function layoutEdgesForCurrentView(): LayoutEdge[] {
       target: `chapter:${edge.targetChapterId}`,
     }));
   }
-  if (graph.value === null) return [];
+  if (effectiveGraph.value === null) return [];
   const visibleIds = new Set(visibleNodes.value.map((node) => node.id));
-  return graph.value.edges
+  return effectiveGraph.value.edges
     .filter((edge) => visibleIds.has(edge.source) && visibleIds.has(edge.target))
     .map((edge) => ({ id: edge.id, source: edge.source, target: edge.target }));
 }
@@ -146,16 +234,18 @@ function applyElk(token: number, nodes: readonly LayoutNode[], edges: readonly L
     .then(async (elkPositions) => {
       if (token !== layoutToken.value || elkPositions.size === 0) return;
       positions.value = { ...positions.value, ...Object.fromEntries(elkPositions) };
-      layoutMode.value = 'elk';
       await nextTick();
-      if (token !== layoutToken.value || userAdjustedViewport.value) return;
-      applyingFit = true;
-      try {
-        await fitView({ padding: 0.1, duration: 0 });
-        await nextTick();
-      } finally {
-        applyingFit = false;
+      if (token !== layoutToken.value) return;
+      if (!userAdjustedViewport.value) {
+        applyingFit = true;
+        try {
+          await fitView({ padding: 0.1, duration: 0 });
+          await nextTick();
+        } finally {
+          applyingFit = false;
+        }
       }
+      if (token === layoutToken.value) layoutMode.value = 'elk';
     })
     .catch(() => {
       // 保留首屏兜底布局
@@ -255,7 +345,7 @@ const flowNodes = computed<FlowNode[]>(() => {
 });
 
 const flowEdges = computed<Edge[]>(() => {
-  if (graph.value === null) return [];
+  if (effectiveGraph.value === null) return [];
   if (level.value === 'chapter') {
     return chapterModel.value.edges.map((edge) => ({
       id: edge.id,
@@ -269,25 +359,38 @@ const flowEdges = computed<Edge[]>(() => {
     }));
   }
   const visibleIds = new Set(visibleNodes.value.map((node) => node.id));
-  return graph.value.edges
+  return effectiveEdges.value
     .filter((edge) => visibleIds.has(edge.source) && visibleIds.has(edge.target))
     .map((edge) => {
-      const active = highlightEdgeSet.value.has(edge.id);
+      const isSelected = selectedEdgeId.value === edge.id;
+      const active = isSelected || highlightEdgeSet.value.has(edge.id);
       const dim = selectedNodeId.value !== null && !active;
-      const stroke = edge.type === 'hard' ? '#344054' : edge.type === 'soft' ? '#667085' : '#98a2b3';
+      const stroke = isSelected
+        ? '#2563eb'
+        : edge.type === 'hard'
+          ? '#344054'
+          : edge.type === 'soft'
+            ? '#667085'
+            : '#98a2b3';
       return {
         id: edge.id,
         source: edge.source,
         target: edge.target,
         type: 'smoothstep',
         animated: false,
+        interactionWidth: 24,
+        class: `editable-edge edge-${edge.type}${isSelected ? ' edge-selected' : ''}`,
+        ariaLabel: `${nodeTitle(edge.source)} 到 ${nodeTitle(edge.target)}（${edge.type}）`,
         style: {
           stroke,
-          strokeWidth: active ? 2.5 : 1.5,
+          strokeWidth: isSelected ? 3 : active ? 2.5 : 1.5,
           opacity: dim ? 0.08 : active ? 1 : 0.35,
-          strokeDasharray: edge.type === 'related' ? '4 4' : undefined,
+          strokeDasharray:
+            edge.type === 'related' || (edge.confidence < 0.5 && !edge.confirmed)
+              ? '4 4'
+              : undefined,
         },
-        data: { edgeId: edge.id, type: edge.type, highlighted: active },
+        data: { edgeId: edge.id, type: edge.type, highlighted: active, confirmed: edge.confirmed },
       } as Edge;
     });
 });
@@ -330,6 +433,179 @@ function clearFocus(): void {
 
 function clearSelection(): void {
   selectedNodeId.value = null;
+}
+
+function resetEditorAlerts(): void {
+  cycleError.value = '';
+  conflictMessage.value = '';
+}
+
+function openEdgeEditor(edgeId: string): void {
+  if (level.value !== 'node' || editorBusy.value) return;
+  if (!effectiveEdges.value.some((edge) => edge.id === edgeId)) return;
+  selectedEdgeId.value = edgeId;
+  editorMode.value = 'edge';
+  draft.value = null;
+  resetEditorAlerts();
+}
+
+function handleEdgeClick(event: EdgeMouseEvent): void {
+  openEdgeEditor(event.edge.id);
+}
+
+function openAddEdge(): void {
+  if (editorBusy.value) return;
+  selectedEdgeId.value = null;
+  editorMode.value = 'add';
+  draft.value = null;
+  resetEditorAlerts();
+}
+
+function closeEditor(): void {
+  if (editorBusy.value) return;
+  selectedEdgeId.value = null;
+  editorMode.value = 'idle';
+  draft.value = null;
+  resetEditorAlerts();
+}
+
+function cancelDraft(): void {
+  if (editorBusy.value) return;
+  draft.value = null;
+  resetEditorAlerts();
+}
+
+async function runDraftPreview(payload: {
+  summary: string;
+  nextEdits: UserEdits;
+  dryRunEdit: Partial<UserEdits>;
+  useFullStateForDryRun: boolean;
+}): Promise<void> {
+  if (state.value === null || editorBusy.value) return;
+  editorBusy.value = true;
+  resetEditorAlerts();
+  try {
+    const client = getApiClient();
+    const baseline = cloneStudyState(state.value);
+    const baselineEditsHash = stableEditsHash(baseline.edits);
+    const params = paramsFromState(baseline);
+    const previewState = payload.useFullStateForDryRun
+      ? { ...baseline, edits: payload.nextEdits }
+      : baseline;
+    const response = await client.dryRunPlan(
+      courseId.value,
+      {
+        edit: payload.useFullStateForDryRun ? {} : payload.dryRunEdit,
+        state: previewState,
+        params,
+      },
+      { silentError: true },
+    );
+    const taskDelta =
+      currentPlan.value === null ? null : response.tasks.length - currentPlan.value.tasks.length;
+    draft.value = {
+      summary: payload.summary,
+      nextEdits: payload.nextEdits,
+      baselineEditsHash,
+      expectedBefore: Math.round(response.expected.before * 100) / 100,
+      expectedAfter: Math.round(response.expected.after * 100) / 100,
+      taskDelta,
+    };
+  } catch (error) {
+    draft.value = null;
+    const cycle = extractCycleFromError(error);
+    if (cycle !== null) {
+      const msg = formatCycleToast(cycle, nodeTitle);
+      cycleError.value = msg;
+      ui.pushToast(msg, 'error');
+      return;
+    }
+    const msg = errorMessage(error);
+    cycleError.value = msg;
+    ui.pushToast(msg, 'error');
+  } finally {
+    editorBusy.value = false;
+  }
+}
+
+async function handleEdgeAction(action: EdgeEdit): Promise<void> {
+  if (state.value === null || selectedEdge.value === null) return;
+  const built = buildEdgeEditDraft(state.value.edits, selectedEdge.value, action);
+  await runDraftPreview(built);
+}
+
+async function handlePreviewAdd(input: {
+  source: string;
+  target: string;
+  type: 'hard' | 'soft';
+  why: string;
+}): Promise<void> {
+  if (state.value === null) return;
+  const built = buildAddEdgeDraft(state.value.edits, input);
+  await runDraftPreview(built);
+}
+
+async function confirmDraft(): Promise<void> {
+  const activeDraft = draft.value;
+  if (activeDraft === null || state.value === null || editorBusy.value) return;
+  editorBusy.value = true;
+  resetEditorAlerts();
+  try {
+    const client = getApiClient();
+    const latestState = await client.getState(courseId.value);
+    if (stableEditsHash(latestState.edits) !== activeDraft.baselineEditsHash) {
+      state.value = latestState;
+      draft.value = null;
+      const msg = '检测到图谱编辑基线已更新，已为你刷新最新状态，请重新预览';
+      conflictMessage.value = msg;
+      ui.pushToast(msg, 'error');
+      recomputeLayout();
+      return;
+    }
+    const commitState: UserStudyState = {
+      ...latestState,
+      edits: activeDraft.nextEdits,
+    };
+    const commitStart = globalThis.performance?.now?.() ?? Date.now();
+    const nextPlan = await client.createPlan(courseId.value, {
+      state: commitState,
+      params: paramsFromState(commitState),
+    });
+    const elapsedMs = Math.max(
+      0,
+      Math.round((globalThis.performance?.now?.() ?? Date.now()) - commitStart),
+    );
+    const appliedSummary = activeDraft.summary;
+    state.value = commitState;
+    currentPlan.value = nextPlan;
+    draft.value = null;
+    if (selectedEdgeId.value !== null && !effectiveEdges.value.some((edge) => edge.id === selectedEdgeId.value)) {
+      selectedEdgeId.value = null;
+      editorMode.value = 'idle';
+    } else if (editorMode.value === 'add') {
+      editorMode.value = 'idle';
+    }
+    replanBanner.value = {
+      ms: elapsedMs,
+      text: `计划已重排（${elapsedMs} ms）：${appliedSummary}，预计分 ${Math.round(nextPlan.expected.after * 100) / 100}`,
+    };
+    ui.pushToast(`已保存并重排（${elapsedMs} ms）`, 'success');
+    recomputeLayout();
+  } catch (error) {
+    const cycle = extractCycleFromError(error);
+    if (cycle !== null) {
+      const msg = formatCycleToast(cycle, nodeTitle);
+      cycleError.value = msg;
+      ui.pushToast(msg, 'error');
+      draft.value = null;
+      return;
+    }
+    const msg = errorMessage(error);
+    cycleError.value = msg;
+    ui.pushToast(msg, 'error');
+  } finally {
+    editorBusy.value = false;
+  }
 }
 
 const selectedNode = computed(() =>
@@ -389,6 +665,15 @@ onMounted(() => {
       </div>
       <div class="level-switch" role="group" aria-label="画布层级">
         <button
+          v-if="level === 'node' && graph !== null"
+          type="button"
+          class="add-edge-trigger"
+          data-testid="open-add-edge"
+          @click="openAddEdge"
+        >
+          新增先修边
+        </button>
+        <button
           type="button"
           data-testid="view-chapter"
           :class="{ active: level === 'chapter' }"
@@ -408,6 +693,16 @@ onMounted(() => {
         </button>
       </div>
     </header>
+
+    <div
+      v-if="replanBanner !== null"
+      class="replan-banner"
+      role="status"
+      data-testid="replan-banner"
+      :data-replan-ms="replanBanner.ms"
+    >
+      {{ replanBanner.text }}
+    </div>
 
     <p v-if="loading" data-testid="graph-loading">正在加载依赖画布…</p>
     <p v-if="loadError !== ''" class="error" role="alert" data-testid="graph-error">
@@ -431,9 +726,11 @@ onMounted(() => {
           :nodes-draggable="false"
           :nodes-connectable="false"
           :elements-selectable="false"
+          :edges-updatable="false"
           :zoom-on-double-click="false"
           class="graph-flow"
           @move-start="handleMoveStart"
+          @edge-click="handleEdgeClick"
         >
           <template #node-course="nodeProps">
             <div
@@ -493,6 +790,22 @@ onMounted(() => {
           </template>
         </VueFlow>
       </div>
+
+      <EdgeEditor
+        v-if="level === 'node'"
+        :mode="editorMode"
+        :edge="selectedEdge"
+        :nodes="graph.nodes"
+        :draft="draftSummary"
+        :busy="editorBusy"
+        :cycle-error="cycleError"
+        :conflict-message="conflictMessage"
+        @action="handleEdgeAction"
+        @preview-add="handlePreviewAdd"
+        @confirm-draft="confirmDraft"
+        @cancel-draft="cancelDraft"
+        @close="closeEditor"
+      />
 
       <section v-if="level === 'chapter' && visibleChapters.length === 0" class="empty" data-testid="graph-empty">
         暂无章节数据。
@@ -583,6 +896,23 @@ onMounted(() => {
   border: 1px solid #fecdca;
   border-radius: 8px;
   padding: 8px 12px;
+}
+.replan-banner {
+  margin-bottom: 10px;
+  border: 1px solid #abefc6;
+  background: #ecfdf3;
+  color: #067647;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.level-switch button.add-edge-trigger {
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+.graph-flow :deep(.vue-flow__edge-interaction) {
+  cursor: pointer;
+  pointer-events: stroke;
 }
 .graph-canvas-wrapper {
   width: 100%;

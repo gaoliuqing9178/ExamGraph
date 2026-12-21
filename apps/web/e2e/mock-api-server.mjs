@@ -91,8 +91,72 @@ function sendJson(response, status, payload) {
   response.end(JSON.stringify(payload));
 }
 
-function sendError(response, status, code, message) {
-  sendJson(response, status, { error: { code, message, retryable: false } });
+function sendError(response, status, code, message, details) {
+  const error = { code, message, retryable: false };
+  if (details !== undefined) error.details = details;
+  sendJson(response, status, { error });
+}
+
+function applyMockEdits(graphEdges, edits) {
+  const edgeEdits = edits?.edges ?? {};
+  const added = Array.isArray(edits?.addedEdges) ? edits.addedEdges : [];
+  const out = [];
+  for (const edge of graphEdges) {
+    const action = edgeEdits[edge.id];
+    if (action?.action === 'delete') continue;
+    if (action?.action === 'reverse') {
+      out.push({ ...edge, source: edge.target, target: edge.source });
+      continue;
+    }
+    if (action?.action === 'setType') {
+      out.push({ ...edge, type: action.type });
+      continue;
+    }
+    out.push({ ...edge });
+  }
+  for (const extra of added) {
+    const idx = out.findIndex((item) => item.id === extra.id);
+    if (idx === -1) out.push({ ...extra });
+    else out[idx] = { ...extra };
+  }
+  return out;
+}
+
+function detectMockCycle(edges, softMode) {
+  const active = edges.filter((edge) => edge.type === 'hard' || (softMode === 'promote' && edge.type === 'soft'));
+  const adj = new Map();
+  for (const edge of active) {
+    const list = adj.get(edge.source) ?? [];
+    list.push(edge.target);
+    adj.set(edge.source, list);
+  }
+  const color = new Map();
+  const stack = [];
+  const dfs = (node) => {
+    color.set(node, 1);
+    stack.push(node);
+    for (const next of adj.get(node) ?? []) {
+      const state = color.get(next) ?? 0;
+      if (state === 1) {
+        const start = stack.indexOf(next);
+        return [...stack.slice(start), next];
+      }
+      if (state === 0) {
+        const found = dfs(next);
+        if (found !== null) return found;
+      }
+    }
+    stack.pop();
+    color.set(node, 2);
+    return null;
+  };
+  for (const node of adj.keys()) {
+    if ((color.get(node) ?? 0) === 0) {
+      const found = dfs(node);
+      if (found !== null) return found;
+    }
+  }
+  return null;
 }
 
 function mockGraph(courseId) {
@@ -477,7 +541,15 @@ const server = createServer(async (request, response) => {
       margin: 0,
       bufferRatio: 0.1,
       pPost: 0.85,
+      softMode: 'discount',
     };
+    const graph = mockGraph(courseId);
+    const effective = applyMockEdits(graph.edges, merged.edits);
+    const cycle = detectMockCycle(effective, params.softMode ?? 'discount');
+    if (cycle !== null) {
+      sendError(response, 400, 'INVALID_PAYLOAD', '编辑存在循环依赖', { reason: 'cycle', cycle });
+      return;
+    }
     sendJson(response, 200, { ...mockPlan(courseId, merged, params), dryRun: true });
     return;
   }

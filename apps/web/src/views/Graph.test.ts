@@ -1,11 +1,14 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import type { CourseGraph, DependencyType, KnowledgeEdge, UserStudyState } from '@examgraph/schema';
+import type { CourseGraph, DependencyType, KnowledgeEdge, Plan, UserStudyState } from '@examgraph/schema';
+import { VueFlow } from '@vue-flow/core';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import type { ApiClient } from '../api/client.js';
 import { setApiClient } from '../api/client.js';
+import { ApiError } from '../api/errors.js';
+import { useUiStore } from '../stores/ui.js';
 import { createFakeApi, emptyCourseGraph, emptyStudyState } from '../testing/fake-api.js';
 import Graph from './Graph.vue';
 
@@ -104,13 +107,33 @@ function makeState(): UserStudyState {
   };
 }
 
+function makePlan(expectedAfter = 78): Plan {
+  return {
+    tasks: [],
+    sprint: [],
+    defer: [],
+    expected: { before: 20, after: expectedAfter, target: 80, threshold: 80, feasible: false },
+    warnings: [],
+    design: {
+      judgments: [],
+      diagramQueue: [],
+      audioQueue: [],
+      summary: { totalNodes: 6, diagramRequired: 0, listenFirst: 0 },
+    },
+  };
+}
+
 async function mountGraph(
   graph: CourseGraph = makeGraph(),
   state: UserStudyState = makeState(),
+  overrides: Partial<ApiClient> = {},
 ): Promise<VueWrapper> {
   const api = createFakeApi({
     getGraph: vi.fn(async () => graph) as unknown as ApiClient['getGraph'],
     getState: vi.fn(async () => state) as unknown as ApiClient['getState'],
+    dryRunPlan: vi.fn(async () => ({ ...makePlan(82), dryRun: true as const })) as unknown as ApiClient['dryRunPlan'],
+    createPlan: vi.fn(async () => makePlan(82)) as unknown as ApiClient['createPlan'],
+    ...overrides,
   });
   setApiClient(api);
   const pinia = createPinia();
@@ -208,5 +231,92 @@ describe('Graph（WEB-10）', () => {
     await wrapper.get('[data-testid="clear-focus"]').trigger('click');
     await flushPromises();
     expect(highlightedIds(wrapper)).toEqual(['a', 'b', 'c', 'e']);
+  });
+});
+
+describe('Graph 边编辑（WEB-11）', () => {
+  it('AC1：制造环时 dry-run 返回 400 拒绝写入，并弹出含完整环路径的红色 Toast', async () => {
+    const createPlan = vi.fn(async () => makePlan(82));
+    const dryRunPlan = vi.fn(async () => {
+      throw new ApiError('编辑存在循环依赖', {
+        status: 400,
+        url: '/api/v1/courses/c_1/plan/dry-run',
+        details: { reason: 'cycle', cycle: ['a', 'c', 'e', 'a'] },
+      });
+    });
+    const wrapper = await mountGraph(makeGraph(), makeState(), {
+      dryRunPlan: dryRunPlan as unknown as ApiClient['dryRunPlan'],
+      createPlan: createPlan as unknown as ApiClient['createPlan'],
+    });
+    await wrapper.get('[data-testid="open-add-edge"]').trigger('click');
+    await wrapper.get('[data-testid="add-edge-source"]').setValue('e');
+    await wrapper.get('[data-testid="add-edge-target"]').setValue('a');
+    await wrapper.get('[data-testid="add-edge-preview"]').trigger('submit');
+    await flushPromises();
+
+    const ui = useUiStore();
+    expect(ui.toasts.some((t) => t.type === 'error' && t.message.includes('a→c→e→a'))).toBe(true);
+    expect(wrapper.get('[data-testid="edge-cycle-error"]').text()).toContain('a→c→e→a');
+    expect(wrapper.find('[data-testid="edge-draft-preview"]').exists()).toBe(false);
+    expect(createPlan).not.toHaveBeenCalled();
+  });
+
+  it('AC2/AC3：点击边显示信息，确认/切型/反向/删除经 dry-run 确认后落库并显示重排横幅', async () => {
+    let persisted = makeState();
+    const createPlan = vi.fn(async (_courseId: string, req: { state: UserStudyState }) => {
+      persisted = req.state;
+      return makePlan(84);
+    });
+    const getState = vi.fn(async () => persisted);
+    const wrapper = await mountGraph(makeGraph(), persisted, {
+      getState: getState as unknown as ApiClient['getState'],
+      createPlan: createPlan as unknown as ApiClient['createPlan'],
+    });
+
+    wrapper.findComponent(VueFlow).vm.$emit('edge-click', { edge: { id: 'e2' } });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="edge-editor"]').exists()).toBe(true);
+    expect(wrapper.get('[data-testid="edge-confidence"]').text()).toContain('80%');
+    expect(wrapper.get('[data-testid="edge-evidence-pages"]').text()).toContain('第 1 页');
+
+    await wrapper.get('[data-testid="edge-action-toggle-type"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="edge-draft-preview"]').exists()).toBe(true);
+    await wrapper.get('[data-testid="edge-draft-confirm"]').trigger('click');
+    await flushPromises();
+
+    expect(persisted.edits.edges['e2']).toEqual({ action: 'setType', type: 'soft' });
+    const banner = wrapper.get('[data-testid="replan-banner"]');
+    expect(Number(banner.attributes('data-replan-ms'))).toBeLessThan(1000);
+  });
+
+  it('基线版本冲突检查：提交前服务端 edits 已变化时拒绝覆盖并刷新基线', async () => {
+    const initial = makeState();
+    const remoteChanged: UserStudyState = {
+      ...makeState(),
+      edits: {
+        ...makeState().edits,
+        edges: { e1: { action: 'delete' } },
+      },
+    };
+    const createPlan = vi.fn(async () => makePlan(85));
+    const getState = vi
+      .fn()
+      .mockResolvedValueOnce(initial)
+      .mockResolvedValueOnce(remoteChanged);
+    const wrapper = await mountGraph(makeGraph(), initial, {
+      getState: getState as unknown as ApiClient['getState'],
+      createPlan: createPlan as unknown as ApiClient['createPlan'],
+    });
+
+    wrapper.findComponent(VueFlow).vm.$emit('edge-click', { edge: { id: 'e2' } });
+    await flushPromises();
+    await wrapper.get('[data-testid="edge-action-confirm"]').trigger('click');
+    await flushPromises();
+    await wrapper.get('[data-testid="edge-draft-confirm"]').trigger('click');
+    await flushPromises();
+
+    expect(createPlan).not.toHaveBeenCalled();
+    expect(wrapper.get('[data-testid="edge-conflict"]').text()).toContain('基线已更新');
   });
 });
