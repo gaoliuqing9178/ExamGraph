@@ -80,6 +80,9 @@
 | WEB-05 | 1 | 2026-12-18 / T7 | FAIL | AC1 | 三章 3/3/3 题与完整提交/ENGINE-08 写库通过，但缺少 `feature_list.json` AC1 evidence 要求的「人工计时记录」 | AC2/AC3 已 PASS；补非开发声明人真实人工计时记录后开 round 2（报告保留） |
 | WEB-05 | 2 | 2026-12-18 / T7 | FAIL | AC1 | 机器部分与 AC2/AC3 全 PASS；人工计时记录各章耗时和 `43s+1m1s+1m1s=2m45s` 与总耗时/UI `3m45s` 矛盾 60s；环境未注明 mock 后端 | 声明人补正记录后拟开 round 3（[报告](WEB-05-round2.md)，历史保留） |
 | WEB-05 | 2（负责人特批） | 2026-12-18 / T7 | PASS（负责人人工核验特批归档；round 2 报告判定 FAIL） | — | AC1 人工计时记录：声明人 GLQ(人工) 已将各章耗时更正为 `1m23s+1m10s+1m12s=3m45s`，与总耗时/UI 读数一致；负责人 2026-12-18 人工核验后授权 AC1 判 PASS 并归档，未改源码/断言 | 已归档；保留 round 1/2 FAIL 报告与历史判定 |
+| WEB-06 | 1 | 2026-12-21 / T8 | PASS | — | — | [独立报告](WEB-06-round1.md)：AC1–AC4 全 PASS；不可达告警与「增加每日时长 60→90」「降低目标分 80→60」真实写入并重算、4 卡徽章与 `modes[0]` 不一致数 0、真实 Fastify+Postgres 下完成写入与重算 128 ms（横幅 125 ms）且锁定项/新旧任务/横幅数值一致、音频 pending/none 灰点提示与 `/c/:id/learn/:nodeId` 路由正确；同基线 `EXAMGRAPH_TEST_DATABASE_URL=... EXAMGRAPH_PG_TEST=1 pnpm verify` 退出 0、32 schema 一致、公开契约/密钥/边界全 PASS |
+| AGENT-08 | 1 | 2026-12-21 / T8 | FAIL | AC6 | 普通上传课程 `concept` 节点文本含 `2026/12/21`、`1/2` 时被裸正则 `/\/(\d{1,2})\b/u` 误判为 IPv4 前缀，生成非来源语义的 `/12` `template_generated` 题并短路 AI/L0 | AC1–AC5 已 PASS；AC6 按报告方案 A 加 CIDR 语境模式与 `nodeType` 守卫并补回归用例后开 round 2（[报告](AGENT-08-round1.md)，历史保留） |
+| AGENT-08 | 2 | 2026-12-21 / T8 | PASS | — | — | [独立报告](AGENT-08-round2.md)：AC1–AC6 全 PASS；主金标 50 节点真实模型独立重算 `meanSourceCoverage=0.8357≥0.75`（分布 7/7/7/29）、251 段缺失合法 evidence 0、Markdown 清洗与数学术语保留、模型不可用/超预算降级原文大纲可回查、定向重写达标段零 diff、S9 四例/verify 不泄露/批量每节点 ≥1 题/L0 开放自检单列/日期分数误触发回归 `templateFalsePositiveFree=true`；同基线 `EXAMGRAPH_TEST_DATABASE_URL=... EXAMGRAPH_PG_TEST=1 pnpm verify` 退出 0（agent 129 测试）、32 schema 一致、公开契约/密钥/边界全 PASS |
 
 ## 说明
 

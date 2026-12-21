@@ -5,13 +5,13 @@
     "specDoc": "examgraph.md",
     "specVersion": "v2.0",
     "generatedAt": "2026-12-07",
-    "updatedAt": "2026-12-18",
+    "updatedAt": "2026-12-21",
     "purpose": "开发 Agent 的执行清单。每个 feature 是一个可独立验收的交付单元；全部 acceptance 项 PASS 才算该 feature 完成。",
     "progress": {
-      "done": 44,
+      "done": 46,
       "review": 0,
-      "todo": 25,
-      "note": "截至 2026-12-18：共 44 项已归档，解析线 PARSE-01..11 全部收口；本轮新增 WEB-03、WEB-05。WEB-03 完成 S1–S12 阶段时间轴、node_added 预览去重与最终图谱对齐、Token/字符预算条、资产点亮、失败重试及断线/刷新重放（独立验收 round 1 AC1–AC3 全 PASS）；WEB-05 完成按章一次一屏微测、进度/剩余/计时、服务端 /grade 判分与 ENGINE-08 初始化、source='manual' 跳过路径及答前投影验证（AC2/AC3 独立验收 PASS；AC1 人工计时记录经负责人 2026-12-18 人工核验特批 PASS 归档）。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
+      "todo": 23,
+      "note": "截至 2026-12-21：共 46 项已归档，解析线 PARSE-01..11 全部收口；本轮新增 WEB-06、AGENT-08。WEB-06 完成今日任务页（按天任务流、预计分差距条、不可达快捷入口、变动横幅、modes[0] 徽章与资产就绪指示、开始学习入口、学习会话及自检提示，独立验收 round 1 AC1–AC4 全 PASS）；AGENT-08 完成 S8 讲义生成与代码覆盖度/合法证据/Markdown 清洗/定向重写/原文大纲降级及 S9 人工/模板/AI 双通道准入、默认数值容差与 L0 开放自检（round 1 AC6 因模板裸正则误匹配日期/分数 FAIL，修复语境与 nodeType 守卫后 round 2 AC1–AC6 全 PASS 归档）。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
     },
     "schedule": {
       "totalDays": 12,
@@ -1216,7 +1216,7 @@
       "owner": "packages/agent",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["AGENT-07"],
       "specRefs": ["§5.7", "§3.4", "§5.4", "§5.11", "§4.7", "§3.2"],
       "summary": "S8 生成与校验讲义；同一内容生成批次承接 §5.11 的 S9 客观题生成与校验。",
@@ -1300,7 +1300,7 @@
       "owner": "apps/web",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["API-03", "WEB-05"],
       "specRefs": ["§6.2", "§4.5", "§4.6"],
       "summary": "今日任务页：按天任务流、预计分差距条、变动横幅、学习方式徽章、资产就绪指示、开始学习入口。",
