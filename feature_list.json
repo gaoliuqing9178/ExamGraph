@@ -8,10 +8,10 @@
     "updatedAt": "2026-12-22",
     "purpose": "开发 Agent 的执行清单。每个 feature 是一个可独立验收的交付单元；全部 acceptance 项 PASS 才算该 feature 完成。",
     "progress": {
-      "done": 52,
+      "done": 54,
       "review": 0,
-      "todo": 17,
-      "note": "截至 2026-12-22：共 52 项已归档，解析线 PARSE-01..11 全部收口；本轮新增 WEB-07（并随 API-03 增补可选 addMisunderstood 增量反馈契约）。WEB-07 完成学习页三栏五视图框架、modes[0] 默认视图映射、NodeProgress.view 可选持久化、AI 讲解开关与进度恢复（round 1 因快速导航 scrollSaveTimer 串写、跨会话 misunderstood 替换删旧行及限流 429 FAIL；修复后 round 2 AC1–AC4 全 PASS，真实 Fastify+PG+Chromium 与 28 条 mock e2e 全过，非阻塞 P2 观察见 qa_reports/WEB-07-round2.md）。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
+      "todo": 15,
+      "note": "截至 2026-12-22：共 54 项已归档，解析线 PARSE-01..11 与学习页核心视图 WEB-07/08/09 全部收口；本轮新增 WEB-08、WEB-09（并随 API-02 增补 Last-Modified 与竞态修复、API-03 增补 addSelfcheckFailed、WEB-07 P2 去重闭环）。round 1 均因同批 api02 异步拒绝竞态 FAIL，修复并收口低覆盖 tab 角标与 !isDone 汇总文案后，round 2 独立验收全 PASS（50 份主金标 120/120 公式零报错、三题型 6 次判分与 0.62/0.95 掌握度更新保留 done、P2 去重回归 55/60 零 429、31 条 e2e 与全量 verify exit 0）。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
     },
     "schedule": {
       "totalDays": 12,
@@ -1356,7 +1356,7 @@
       "owner": "apps/web",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["WEB-07", "API-02"],
       "specRefs": ["§6.3", "§3.4", "§8.3", "§4.11"],
       "summary": "讲义视图：左栏大纲、正文分段、公式渲染、术语表、'我哪里没懂'反馈。",
@@ -1384,7 +1384,7 @@
       "owner": "apps/web",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["WEB-07", "ENGINE-09", "AGENT-08", "API-01", "ENGINE-08"],
       "specRefs": ["§5.11", "§6.3", "§4.8", "§7.1", "§11.2"],
       "summary": "练习视图：随堂题作答、即时判分、解析展示、结果回写掌握度。",
