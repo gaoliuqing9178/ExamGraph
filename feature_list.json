@@ -5,13 +5,13 @@
     "specDoc": "examgraph.md",
     "specVersion": "v2.0",
     "generatedAt": "2026-12-07",
-    "updatedAt": "2026-12-21",
+    "updatedAt": "2026-12-22",
     "purpose": "开发 Agent 的执行清单。每个 feature 是一个可独立验收的交付单元；全部 acceptance 项 PASS 才算该 feature 完成。",
     "progress": {
-      "done": 51,
+      "done": 52,
       "review": 0,
-      "todo": 18,
-      "note": "截至 2026-12-21：共 51 项已归档，解析线 PARSE-01..11 全部收口；本轮新增 API-02、WEB-11。API-02 完成讲义读取（未就绪 202 非阻塞 / 就绪 200 Lecture）、重写接口原子在途去重及主线/权重优先批次队列（round 1 AC1–AC3 全 PASS，真实 qwen3.8-flash 三次实跑均达成首屏 ≤15s 与首批 ≤60s，注开发方单次实测首屏曾达 21.99s、QA 第 3 次干净实测余量 735 ms）；WEB-11 完成依赖画布边编辑（确认/切硬软/反向/删除 + 新增先修边、dry-run 成环拒绝与完整环路径红色 Toast、基线版本冲突检查与 1s 内重排，round 1 AC1–AC3 全 PASS，真实 Fastify+PG 与 mock 全量 24 条 e2e 全过）。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
+      "todo": 17,
+      "note": "截至 2026-12-22：共 52 项已归档，解析线 PARSE-01..11 全部收口；本轮新增 WEB-07（并随 API-03 增补可选 addMisunderstood 增量反馈契约）。WEB-07 完成学习页三栏五视图框架、modes[0] 默认视图映射、NodeProgress.view 可选持久化、AI 讲解开关与进度恢复（round 1 因快速导航 scrollSaveTimer 串写、跨会话 misunderstood 替换删旧行及限流 429 FAIL；修复后 round 2 AC1–AC4 全 PASS，真实 Fastify+PG+Chromium 与 28 条 mock e2e 全过，非阻塞 P2 观察见 qa_reports/WEB-07-round2.md）。详见 docs/handoff.md 与 qa_reports/INDEX.md。"
     },
     "schedule": {
       "totalDays": 12,
@@ -1329,7 +1329,7 @@
       "owner": "apps/web",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["WEB-06", "API-02"],
       "specRefs": ["§6.3", "§3.7", "§8.3", "§11.2"],
       "summary": "学习页框架：左中右三栏、五视图切换、按 modes[0] 决定默认视图、进度位置恢复。",
