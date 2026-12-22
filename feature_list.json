@@ -1707,7 +1707,7 @@
       "owner": "apps/web",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["PARSE-08", "WEB-07", "API-03"],
       "specRefs": ["§6.7", "§5.3", "§7.1"],
       "summary": "证据抽屉：PDF 与 PPTX 统一用渲染 PDF + 归一化 bbox 高亮，长宽比失配时退化为整页 + 块文本列表。",
