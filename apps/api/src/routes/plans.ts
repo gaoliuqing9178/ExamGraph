@@ -458,6 +458,23 @@ async function deriveImplicitLockedTasks(
   });
 }
 
+function applyNodeEdits(effective: EffectiveGraph, nodeEdits: UserEdits['nodes']): EffectiveGraph {
+  if (Object.keys(nodeEdits).length === 0) return effective;
+  return {
+    ...effective,
+    nodes: effective.nodes.map((node) => {
+      const edit = nodeEdits[node.id];
+      if (edit === undefined) return node;
+      if (edit.minutes === undefined && edit.weight === undefined) return node;
+      return {
+        ...node,
+        ...(edit.minutes === undefined ? {} : { minutes: edit.minutes }),
+        ...(edit.weight === undefined ? {} : { weight: { ...node.weight, value: edit.weight } }),
+      };
+    }),
+  };
+}
+
 async function buildPlanWithReads(args: {
   client: PoolClient;
   userId: string;
@@ -471,7 +488,7 @@ async function buildPlanWithReads(args: {
 }): Promise<Plan> {
   const { client, userId, courseId, graph, state, params, feedback, explicitLockedTasks, today } =
     args;
-  const effective = resolveEffectiveGraph(graph, state.edits, params);
+  const effective = applyNodeEdits(resolveEffectiveGraph(graph, state.edits, params), state.edits.nodes);
   const assets = await loadAssetSnapshot(
     client,
     courseId,

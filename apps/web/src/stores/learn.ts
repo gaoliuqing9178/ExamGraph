@@ -3,7 +3,7 @@ import type { DocPage, LearnView } from '@examgraph/schema';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
-import type { QuizQuestionProjection } from '../api/client.js';
+import type { QuizQuestionProjection, DocumentPdfInfo } from '../api/client.js';
 import { DEFAULT_LEFT_WIDTH, DEFAULT_RIGHT_WIDTH, clampPaneWidth } from '../lib/learn.js';
 
 function sessionKey(courseId: string, nodeId: string): string {
@@ -22,6 +22,7 @@ export const useLearnStore = defineStore('learn', () => {
   // 课程级会话缓存，避免快速切换节点时重复触发 404/限流（60 req/min）
   const planCourseId = ref<string | null>(null);
   const docPages = ref<Record<string, DocPage>>({});
+  const pdfInfoCache = ref<Record<string, { data: DocumentPdfInfo; expiresAt: number }>>({});
   const quizByNode = ref<Record<string, QuizQuestionProjection[]>>({});
   const audioMissingCourses = ref<Record<string, true>>({});
   const diagramMissingCourses = ref<Record<string, true>>({});
@@ -57,6 +58,20 @@ export const useLearnStore = defineStore('learn', () => {
     return docPages.value[pageKey(courseId, docId, page)] ?? null;
   }
 
+  function cachePdfInfo(courseId: string, docId: string, data: DocumentPdfInfo, ttlMs = 240_000): void {
+    pdfInfoCache.value = {
+      ...pdfInfoCache.value,
+      [sessionKey(courseId, docId)]: { data, expiresAt: Date.now() + ttlMs },
+    };
+  }
+
+  function getCachedPdfInfo(courseId: string, docId: string): DocumentPdfInfo | null {
+    const entry = pdfInfoCache.value[sessionKey(courseId, docId)];
+    if (entry === undefined) return null;
+    if (entry.expiresAt <= Date.now()) return null;
+    return entry.data;
+  }
+
   function cacheQuiz(courseId: string, nodeId: string, items: QuizQuestionProjection[]): void {
     quizByNode.value = { ...quizByNode.value, [sessionKey(courseId, nodeId)]: items };
   }
@@ -89,6 +104,8 @@ export const useLearnStore = defineStore('learn', () => {
     setPlanCourseId,
     cacheDocPage,
     getCachedDocPage,
+    cachePdfInfo,
+    getCachedPdfInfo,
     cacheQuiz,
     getCachedQuiz,
     markAudioMissing,

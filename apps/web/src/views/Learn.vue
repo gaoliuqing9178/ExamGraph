@@ -18,6 +18,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 import { getApiClient, type QuizQuestionProjection } from '../api/client.js';
 import LearnAuxPanel from '../components/learn/LearnAuxPanel.vue';
+import EvidenceDrawer from '../components/EvidenceDrawer.vue';
 import LearnBottomBar from '../components/learn/LearnBottomBar.vue';
 import LearnOutline from '../components/learn/LearnOutline.vue';
 import LearnTabs from '../components/learn/LearnTabs.vue';
@@ -76,6 +77,8 @@ const diagramStatus = ref<'loading' | 'ready' | 'pending' | 'missing'>('loading'
 const docPage = ref<DocPage | null>(null);
 const docPageStatus = ref<'loading' | 'ready' | 'missing'>('loading');
 const highlightedBlocks = ref<string[]>([]);
+const drawerOpen = ref(false);
+const drawerEvidence = ref<Evidence | null>(null);
 const quizItems = ref<QuizQuestionProjection[]>([]);
 const inlineSummary = ref<InlineSummaryInfo | null>(null);
 const selfcheckSummary = ref<SelfcheckSummaryInfo | null>(null);
@@ -533,6 +536,25 @@ function handleUpdateAudioMs(ms: number): void {
 function handleLocateEvidence(ev: Evidence): void {
   handleSelectView('source');
   void loadDocPageFor(ev.docId, ev.page, ev.blocks);
+  drawerEvidence.value = ev;
+  drawerOpen.value = true;
+}
+
+function handleOpenEvidenceDrawer(): void {
+  const ev = drawerEvidence.value ?? evidenceList.value[0] ?? null;
+  if (ev === null) return;
+  drawerEvidence.value = ev;
+  drawerOpen.value = true;
+}
+
+function handleDrawerStateUpdated(nextState: UserStudyState): void {
+  state.value = nextState;
+}
+
+function handleDrawerPlanUpdated(nextPlan: ReturnType<typeof usePlanStore>['plan']): void {
+  if (nextPlan === null) return;
+  planStore.setPlan(nextPlan);
+  learnStore.setPlanCourseId(courseId.value);
 }
 
 async function handleSubmitMisunderstood(): Promise<void> {
@@ -827,6 +849,7 @@ onBeforeUnmount(() => {
               :is-done="isDone"
               :busy="busy"
               @locate-evidence="handleLocateEvidence"
+              @open-evidence-drawer="handleOpenEvidenceDrawer"
               @update-audio-ms="handleUpdateAudioMs"
               @switch-view="handleSelectView"
               @inline-completed="handleInlineCompleted"
@@ -855,6 +878,7 @@ onBeforeUnmount(() => {
             :submitting="misunderstoodBusy"
             :feedback-message="feedbackMessage"
             @locate-evidence="handleLocateEvidence"
+            @open-evidence-drawer="handleOpenEvidenceDrawer"
             @submit-misunderstood="handleSubmitMisunderstood"
           />
         </div>
@@ -870,6 +894,19 @@ onBeforeUnmount(() => {
         @next="navigateNode(nextNodeId)"
         @practice="handleSelectView('practice')"
         @complete="handleMarkComplete"
+      />
+      <EvidenceDrawer
+        :open="drawerOpen"
+        :course-id="courseId"
+        :node="currentNode"
+        :graph="graph"
+        :state="state"
+        :plan="planStore.plan"
+        :evidence="drawerEvidence"
+        @close="drawerOpen = false"
+        @select-evidence="drawerEvidence = $event"
+        @state-updated="handleDrawerStateUpdated"
+        @plan-updated="handleDrawerPlanUpdated"
       />
     </template>
   </section>

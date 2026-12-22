@@ -1,18 +1,25 @@
 /** D2-4 私有 PDF 5 分钟签名 URL：HMAC-SHA256，凭据只留服务端。 */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
+export type SignedFileVariant = 'source' | 'render';
+
 export interface SignedFilePayload {
   courseId: string;
   docId: string;
   /** Unix 秒 */
   exp: number;
+  /** 缺省或 source 读取原文件；render 读取 PARSE-08 渲染 PDF */
+  variant?: SignedFileVariant;
 }
 
 function encodePayload(payload: SignedFilePayload): string {
-  return Buffer.from(
-    JSON.stringify({ courseId: payload.courseId, docId: payload.docId, exp: payload.exp }),
-    'utf8',
-  ).toString('base64url');
+  const body: Record<string, string | number> = {
+    courseId: payload.courseId,
+    docId: payload.docId,
+    exp: payload.exp,
+  };
+  if (payload.variant === 'render') body['variant'] = 'render';
+  return Buffer.from(JSON.stringify(body), 'utf8').toString('base64url');
 }
 
 function sign(body: string, secret: string): string {
@@ -48,7 +55,7 @@ export function verifyFileToken(
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
   const record = parsed as Record<string, unknown>;
-  const { courseId, docId, exp } = record;
+  const { courseId, docId, exp, variant } = record;
   if (
     typeof courseId !== 'string' ||
     courseId === '' ||
@@ -60,5 +67,8 @@ export function verifyFileToken(
   ) {
     return null;
   }
-  return { courseId, docId, exp };
+  if (variant !== undefined && variant !== 'source' && variant !== 'render') {
+    return null;
+  }
+  return variant === undefined ? { courseId, docId, exp } : { courseId, docId, exp, variant };
 }

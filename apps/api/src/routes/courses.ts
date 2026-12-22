@@ -16,6 +16,7 @@ import type { Pool } from 'pg';
 import { z } from 'zod';
 import {
   CourseGraphSchema,
+  DocDiagnosticSchema,
   DocPageSchema,
   LearningEventSchema,
   QuizItemSchema,
@@ -23,9 +24,11 @@ import {
   QuizUsageSchema,
   UserStudyStateSchema,
 } from '@examgraph/schema';
-import type { CourseGraph, DocKind, LearningEvent, QuizItem } from '@examgraph/schema';
+import type { CourseGraph, DocDiagnostic, DocKind, LearningEvent, QuizItem } from '@examgraph/schema';
 import { grade, withDefaultNumericTolerance } from '@examgraph/engine';
-import { pageBitmapKey } from '@examgraph/docparse';
+import { pageBitmapKey, renderPdfKey, resolveRenderPageMap } from '@examgraph/docparse';
+import type { RenderPageMap } from '@examgraph/docparse';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 import { requestUser } from '../auth.js';
 import {
@@ -144,6 +147,54 @@ function parseBooleanField(raw: string | undefined, field: string): boolean {
   if (value === 'true' || value === '1') return true;
   if (value === 'false' || value === '0') return false;
   throw new ApiError(400, 'INVALID_PAYLOAD', `${field} 必须是布尔值`, false);
+}
+
+const PDF_PAGE_COUNT_CACHE_LIMIT = 128;
+const pdfPageCountCache = new Map<string, number>();
+
+async function countPdfPages(bytes: Uint8Array): Promise<number | null> {
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  const cached = pdfPageCountCache.get(hash);
+  if (cached !== undefined) return cached;
+
+  let loadingTask: ReturnType<typeof getDocument> | null = null;
+  let pdf: { numPages: number; destroy: () => Promise<void> } | null = null;
+  try {
+    // pdfjs-dist rejects Node Buffer instances even after .slice(), so copy into a plain Uint8Array.
+    const data = new Uint8Array(bytes.byteLength);
+    data.set(bytes);
+    loadingTask = getDocument({ data, verbosity: 0 });
+    pdf = (await loadingTask.promise) as unknown as {
+      numPages: number;
+      destroy: () => Promise<void>;
+    };
+    const count = pdf.numPages;
+    if (!Number.isInteger(count) || count < 1) return null;
+    if (pdfPageCountCache.size >= PDF_PAGE_COUNT_CACHE_LIMIT) {
+      const oldest = pdfPageCountCache.keys().next();
+      if (oldest.done !== true) pdfPageCountCache.delete(oldest.value);
+    }
+    pdfPageCountCache.set(hash, count);
+    return count;
+  } catch {
+    return null;
+  } finally {
+    try {
+      await pdf?.destroy();
+    } catch {
+      // 忽略关闭异常
+    }
+    try {
+      await loadingTask?.destroy();
+    } catch {
+      // 忽略销毁异常
+    }
+  }
+}
+
+function parseDiagnostics(raw: unknown): DocDiagnostic[] {
+  const parsed = z.array(DocDiagnosticSchema).safeParse(raw);
+  return parsed.success ? parsed.data : [];
 }
 
 export function registerCourseRoutes(app: FastifyInstance, deps: CourseRouteDeps): void {
@@ -318,6 +369,116 @@ export function registerCourseRoutes(app: FastifyInstance, deps: CourseRouteDeps
       return DocPageSchema.parse(res.rows[0]?.layout);
     });
     return reply.send(layout);
+  });
+
+  app.get('/api/v1/courses/:id/documents/:docId/pdf-info', async (request, reply) => {
+    const userId = requestUser(request);
+    const params = parseInput(
+      z.object({ id: z.string().min(1), docId: z.string().min(1) }),
+      request.params,
+    );
+    const info = await withUserContext(pool, userId, async (client) => {
+      const res = await client.query<{
+        id: string;
+        kind: DocKind;
+        pages: number;
+        scanned: boolean | null;
+        diagnostics: unknown;
+        visible_count: string;
+      }>(
+        `select d.id, d.kind, d.pages, m.scanned, m.diagnostics,
+                (select count(*) from public.doc_pages p where p.doc_id = d.id) as visible_count
+         from public.documents d
+         join public.courses c on c.id = d.course_id
+         left join api.document_meta m on m.doc_id = d.id
+         where d.id = $1 and d.course_id = $2 and c.user_id = $3`,
+        [params.docId, params.id, userId],
+      );
+      const row = res.rows[0];
+      if (row === undefined) throw ERROR_NOT_FOUND();
+      const graphRes = await client.query<{ graph: unknown }>(
+        'select graph from api.course_graphs where course_id = $1',
+        [params.id],
+      );
+      let graphMismatch = false;
+      const graphRow = graphRes.rows[0];
+      if (graphRow !== undefined) {
+        const parsedGraph = CourseGraphSchema.safeParse(graphRow.graph);
+        if (parsedGraph.success) {
+          graphMismatch =
+            parsedGraph.data.docs.find((doc) => doc.docId === params.docId)?.layoutMismatch === true;
+        }
+      }
+      return { row, graphMismatch };
+    });
+
+    const { row, graphMismatch } = info;
+    const diagnostics = parseDiagnostics(row.diagnostics);
+    const layoutMismatch =
+      graphMismatch || diagnostics.some((diag) => diag.code === 'ratio_mismatch');
+    const scanned = row.scanned === true;
+    const visibleCount = Number(row.visible_count);
+    const visiblePages = Number.isInteger(visibleCount) && visibleCount > 0 ? visibleCount : row.pages;
+    const bitmaps = await objectStore.list(`${params.id}/page/${params.docId}/`);
+    const hasBitmaps = bitmaps.length > 0;
+    const exp = Math.floor(now().getTime() / 1000) + SIGNED_URL_TTL_SECONDS;
+
+    let pdfUrl: string | null = null;
+    let pageMap: RenderPageMap;
+    if (row.kind === 'pdf') {
+      pdfUrl = `/api/v1/files/${signFileToken({ courseId: params.id, docId: params.docId, exp }, signedUrlSecret)}`;
+      pageMap = { kind: 'identity', visiblePages, pdfPages: row.pages };
+    } else if (row.kind === 'pptx') {
+      const rendered = await objectStore.get(renderPdfKey(params.id, params.docId));
+      if (rendered === null) {
+        pageMap = {
+          kind: 'unknown',
+          visiblePages,
+          pdfPages: 0,
+          reason: '渲染 PDF 不存在',
+        };
+      } else {
+        const pdfPages = await countPdfPages(rendered.body);
+        if (pdfPages === null) {
+          pageMap = {
+            kind: 'unknown',
+            visiblePages,
+            pdfPages: 0,
+            reason: '渲染 PDF 页数读取失败',
+          };
+        } else {
+          pageMap = resolveRenderPageMap(
+            { slides: Array.from({ length: visiblePages }, (_, index) => ({ position: index + 1 })) },
+            pdfPages,
+          );
+          if (pageMap.kind === 'identity') {
+            pdfUrl = `/api/v1/files/${signFileToken(
+              { courseId: params.id, docId: params.docId, exp, variant: 'render' },
+              signedUrlSecret,
+            )}`;
+          }
+        }
+      }
+    } else {
+      pageMap = {
+        kind: 'unknown',
+        visiblePages,
+        pdfPages: 0,
+        reason: '独立图片文档无 PDF 渲染件',
+      };
+    }
+
+    return reply.send({
+      docId: row.id,
+      kind: row.kind,
+      pages: visiblePages,
+      pdfUrl,
+      hasBitmaps,
+      layoutMismatch,
+      scanned,
+      diagnostics,
+      pageMap,
+    });
   });
 
   app.get('/api/v1/courses/:id/pages/:docId/:pageName', async (request, reply) => {
@@ -534,10 +695,12 @@ export function registerCourseRoutes(app: FastifyInstance, deps: CourseRouteDeps
     );
     const row = res.rows[0];
     if (row === undefined) throw ERROR_NOT_FOUND();
-    const stored = await objectStore.get(row.storage_key);
+    const isRender = payload.variant === 'render';
+    const key = isRender ? renderPdfKey(payload.courseId, payload.docId) : row.storage_key;
+    const stored = await objectStore.get(key);
     if (stored === null) throw ERROR_NOT_FOUND();
     return reply
-      .header('content-type', contentTypeForKind(row.kind))
+      .header('content-type', isRender ? 'application/pdf' : contentTypeForKind(row.kind))
       .header('cache-control', 'private, max-age=300')
       .send(Buffer.from(stored.body));
   });

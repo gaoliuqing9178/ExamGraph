@@ -42,6 +42,10 @@
 
 - **katex@0.19.1**（MIT，锁文件已有，仅依赖 `commander@^15.0.0`，无 Node 下限抬高，自带 `types/katex.d.ts` 与 `dist/katex.min.css`）：`apps/web` 运行时依赖，用于 §6.3/§3.4 学习页讲义视图的 `section.formula` 与 `workedExample.steps[].formula` 渲染。调用参数固定 `{ throwOnError: true, strict: 'ignore', trust: false }`，禁用 HTML/URL 信任扩展；渲染异常时安全降级显示原始公式文本。已核对 `.tmp/workflow/agent08/lectures.json` 全部 120 条实跑公式（18 段公式 + 102 例题步骤公式）零报错。
 
+## WEB-15 依赖（2026-12-22 负责人批准 · 方案 B）
+
+- **pdfjs-dist@5.4.624**（Apache-2.0，复用锁文件与 `apps/api` 已使用的同版本，兼容项目 `node >=22.12.0 <23.0.0` 下限，**未**引入 `@tato30/vue-pdf@2.3.1` / `pdfjs-dist@6.5.438`，无需调高 Node 下限）：`apps/web` 运行时依赖，由 `apps/web/src/components/EvidenceDrawer.vue` 按需动态加载主模块及同版本 worker（`pdfjs-dist/build/pdf.worker.min.mjs?url`），使用 `<canvas>` + 归一化 bbox 透明 `<svg>` 覆盖层实现 §6.7 证据抽屉。仅消费发布包公开 API，未复制上游源码，保留 LICENSE 与版权声明。
+
 ## 许可与发布
 
 采用发布包时核对实际安装版本、传递依赖及其许可。移植具体源码或提示词时固定源文件与提交，保留适用的版权、许可证、NOTICE 和改动说明。只借鉴公开行为的项目在记录中标为“参考”。OCR 的代码、模型权重和商业服务分别核对；课件本身的再分发权仍按 §8.1 判断。

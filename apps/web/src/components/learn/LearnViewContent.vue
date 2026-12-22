@@ -41,6 +41,7 @@ defineProps<{
 
 const emit = defineEmits<{
   locateEvidence: [ev: Evidence];
+  openEvidenceDrawer: [];
   updateAudioMs: [ms: number];
   switchView: [view: LearnView];
   inlineCompleted: [payload: { correctCount: number; totalCount: number }];
@@ -140,7 +141,17 @@ function handleAudioInput(event: Event): void {
           <p v-if="node !== null">{{ node.summary }}</p>
         </div>
         <div v-else class="source-blocks">
-          <h3>课件原页 · 第 {{ docPage.page }} 页（{{ docPage.docId }}）</h3>
+          <div class="section-head">
+            <h3>课件原页 · 第 {{ docPage.page }} 页（{{ docPage.docId }}）</h3>
+            <button
+              type="button"
+              class="locate-btn"
+              data-testid="source-open-drawer"
+              @click="emit('openEvidenceDrawer')"
+            >
+              打开 PDF 证据抽屉
+            </button>
+          </div>
           <p v-if="!docPage.hasTextLayer" class="muted">该页无文本层，已定位到整页。</p>
           <div
             v-for="block in docPage.blocks"

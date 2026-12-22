@@ -16,6 +16,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   locateEvidence: [ev: Evidence];
+  openEvidenceDrawer: [];
   submitMisunderstood: [reason: string];
 }>();
 
@@ -42,6 +43,15 @@ function examScoreText(exam: ExamQuestion): string {
   <aside class="aux-panel" aria-label="辅助面板" data-testid="learn-aux-panel">
     <section class="aux-block">
       <h3>证据（页 / 块）</h3>
+      <button
+        v-if="evidence.length > 0"
+        type="button"
+        class="link-btn"
+        data-testid="open-evidence-drawer"
+        @click="emit('openEvidenceDrawer')"
+      >
+        打开原页证据抽屉 →
+      </button>
       <p v-if="evidence.length === 0" class="muted">暂无引用依据。</p>
       <ul v-else class="aux-list">
         <li v-for="(ev, idx) in evidence" :key="`${ev.docId}-${ev.page}-${idx}`">

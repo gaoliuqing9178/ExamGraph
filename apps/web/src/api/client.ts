@@ -2,6 +2,8 @@ import type {
   AudioAsset,
   CourseGraph,
   DiagramSpec,
+  DocDiagnostic,
+  DocKind,
   DocPage,
   Evidence,
   LearningEvent,
@@ -120,6 +122,24 @@ export type DiagramFetchResult =
   | { status: 'ready'; spec: DiagramSpec }
   | { status: 'pending' | 'missing' };
 
+/** D2-6：可见页 → 渲染 PDF 页号映射 */
+export type RenderPageMapDto =
+  | { kind: 'identity'; visiblePages: number; pdfPages: number }
+  | { kind: 'unknown'; visiblePages: number; pdfPages: number; reason: string };
+
+/** WEB-15：`GET /courses/:id/documents/:docId/pdf-info` 只读响应 */
+export interface DocumentPdfInfo {
+  docId: string;
+  kind: DocKind;
+  pages: number;
+  pdfUrl: string | null;
+  hasBitmaps: boolean;
+  layoutMismatch: boolean;
+  scanned: boolean;
+  diagnostics: DocDiagnostic[];
+  pageMap: RenderPageMapDto;
+}
+
 /** WEB-14：`POST /courses/:id/plan/dry-run` 请求体（API-03 公开契约）。 */
 export interface PlanDryRunRequest {
   edit: Partial<UserStudyState['edits']>;
@@ -172,6 +192,7 @@ export interface ApiClient {
   getGraph: (courseId: string) => Promise<CourseGraph>;
   getLecture: (courseId: string, nodeId: string) => Promise<LectureFetchResult>;
   getDocPage: (courseId: string, docId: string, page: number) => Promise<DocPage>;
+  getDocumentPdfInfo: (courseId: string, docId: string) => Promise<DocumentPdfInfo>;
   getAudio: (courseId: string, nodeId: string) => Promise<AudioFetchResult>;
   getDiagram: (courseId: string, nodeId: string) => Promise<DiagramFetchResult>;
   postEvents: (courseId: string, events: LearningEvent[]) => Promise<void>;
@@ -418,6 +439,13 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       true,
     );
 
+  const getDocumentPdfInfo = (courseId: string, docId: string): Promise<DocumentPdfInfo> =>
+    request<DocumentPdfInfo>(
+      `/courses/${encodeURIComponent(courseId)}/documents/${encodeURIComponent(docId)}/pdf-info`,
+      undefined,
+      true,
+    );
+
   const getAudio = async (courseId: string, nodeId: string): Promise<AudioFetchResult> => {
     try {
       const result = await fetchWithStatus(
@@ -557,6 +585,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     getGraph,
     getLecture,
     getDocPage,
+    getDocumentPdfInfo,
     getAudio,
     getDiagram,
     postEvents,

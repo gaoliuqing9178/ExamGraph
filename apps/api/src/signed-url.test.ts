@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto';
+
 import { describe, expect, it } from 'vitest';
 
 import { signFileToken, verifyFileToken } from './signed-url.js';
@@ -40,15 +42,35 @@ describe('私有文件签名 URL', () => {
     expect(verifyFileToken(`${tamperedBody}.${sig}`, secret, 1000)).toBeNull();
   });
 
+  it('支持可选 variant=render，未传或 source 时不改变既有载荷', () => {
+    const sourceToken = signFileToken(payload, secret);
+    const explicitSourceToken = signFileToken({ ...payload, variant: 'source' }, secret);
+    expect(explicitSourceToken).toBe(sourceToken);
+    expect(verifyFileToken(sourceToken, secret, 1000)).toEqual(payload);
+
+    const renderPayload = { ...payload, variant: 'render' as const };
+    const renderToken = signFileToken(renderPayload, secret);
+    expect(renderToken).not.toBe(sourceToken);
+    expect(verifyFileToken(renderToken, secret, 1000)).toEqual(renderPayload);
+
+    const [body, sig] = renderToken.split('.') as [string, string];
+    const tampered = Buffer.from(
+      JSON.stringify({ ...payload, variant: 'source' }),
+      'utf8',
+    ).toString('base64url');
+    expect(verifyFileToken(`${tampered}.${sig}`, secret, 1000)).toBeNull();
+    expect(verifyFileToken(`${body}.${sig}`, secret, 1000)).toEqual(renderPayload);
+  });
+
   it('拒绝字段缺失或类型错误的载荷', () => {
     for (const bad of [
       { courseId: '', docId: 'd', exp: 10 },
       { courseId: 'c', docId: 'd' },
       { courseId: 'c', docId: 'd', exp: '999' },
+      { courseId: 'c', docId: 'd', exp: 999, variant: 'evil' },
     ]) {
       const body = Buffer.from(JSON.stringify(bad), 'utf8').toString('base64url');
-      const token = signFileToken({ courseId: 'c', docId: 'd', exp: 999 }, secret);
-      const sig = token.split('.')[1] as string;
+      const sig = createHmac('sha256', secret).update(body).digest('base64url');
       expect(verifyFileToken(`${body}.${sig}`, secret, 1)).toBeNull();
     }
   });

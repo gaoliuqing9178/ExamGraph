@@ -8,6 +8,29 @@
  */
 import { createServer } from 'node:http';
 
+function makeMockPdf(pageCount = 4) {
+  const pageIds = [];
+  for (let i = 0; i < pageCount; i += 1) pageIds.push(3 + i);
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageCount} >>`,
+    ...pageIds.map(() => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 640 360] >>'),
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = objects.map((object, index) => {
+    const offset = pdf.length;
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    return offset;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(pdf, 'latin1');
+}
+
+const MOCK_PDF_BYTES = makeMockPdf(4);
+
 const SSE_CLOSE_AFTER_MS = 1500;
 
 let courseSeq = 0;
@@ -199,6 +222,43 @@ function mockGraph(courseId) {
     evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
     origin: 'golden',
   });
+  if (courseId === 'c_web15') {
+    return {
+      schemaVersion: 2,
+      courseId,
+      name: 'e2e WEB-15 证据抽屉课程',
+      license: 'test',
+      docs: [
+        { docId: 'd_1', name: 'normal.pptx', kind: 'pptx', pages: 4, sha256: 'a1', layoutMismatch: false },
+        { docId: 'd_mismatch', name: 'mismatch.pptx', kind: 'pptx', pages: 4, sha256: 'a2', layoutMismatch: true },
+        { docId: 'd_scanned', name: 'scanned.pdf', kind: 'pdf', pages: 4, sha256: 'a3', layoutMismatch: false },
+        { docId: 'd_nopdf', name: 'nopdf.pptx', kind: 'pptx', pages: 4, sha256: 'a4', layoutMismatch: false },
+      ],
+      chapters: [{ id: 'ch1', title: '第一章', order: 0 }],
+      nodes: [
+        { ...node('n_bbox', 'ch1', '正常框选', 25), evidence: [{ docId: 'd_1', page: 1, blocks: ['b1', 'b3', 'n_note'] }] },
+        { ...node('n_mismatch', 'ch1', '比例失配', 25), evidence: [{ docId: 'd_mismatch', page: 1, blocks: ['b1'] }] },
+        { ...node('n_scanned', 'ch1', '扫描无文本层', 25), evidence: [{ docId: 'd_scanned', page: 1, blocks: ['b1'] }] },
+        { ...node('n_nopdf', 'ch1', '无渲染件', 25), evidence: [{ docId: 'd_nopdf', page: 1, blocks: ['b1'] }] },
+      ],
+      edges: [],
+      exams: [
+        {
+          id: 'ex_w15',
+          examId: 'mock-2026',
+          year: 2025,
+          questionNo: 'Q2',
+          qtype: 'short_answer',
+          totalScore: 8,
+          text: '解释最长前缀匹配',
+          allocations: [{ nodeId: 'n_bbox', share: 0.75, confidence: 0.9 }],
+        },
+      ],
+      scope: [],
+      homework: [],
+      signalSummary: { examCount: 1, hasScope: false, hasHomework: false, overallConfidence: 'high' },
+    };
+  }
   if (courseId === 'c_learn') {
     return {
       schemaVersion: 2,
@@ -469,6 +529,47 @@ function mockLearnQuiz(nodeId) {
 }
 
 function mockPlan(courseId, state, params) {
+  if (courseId === 'c_web15') {
+    const ids = ['n_bbox', 'n_mismatch', 'n_scanned', 'n_nopdf'];
+    const nodeEdits = state?.edits?.nodes ?? {};
+    const tasks = ids.map((nodeId) => {
+      const minutes = typeof nodeEdits[nodeId]?.minutes === 'number' ? nodeEdits[nodeId].minutes : 15;
+      return {
+        id: `t_${nodeId}`,
+        nodeId,
+        day: 1,
+        minutes,
+        kind: 'core',
+        gain: 10,
+        floor: false,
+        explain: {
+          gain: 10,
+          minutes,
+          prereqs: [],
+          signals: { scope: 0.25, exam: 0.25, homework: 0.25, outline: 0.25 },
+          confidence: 0.85,
+        },
+        modes: ['read'],
+        confusion: 0.5,
+        diagram: 'none',
+        lectureStatus: 'pending',
+        audioStatus: 'none',
+      };
+    });
+    return {
+      tasks,
+      sprint: [],
+      defer: [],
+      expected: { before: 20, after: 60, target: 80, threshold: 80, feasible: false },
+      warnings: [],
+      design: {
+        judgments: [],
+        diagramQueue: [],
+        audioQueue: [],
+        summary: { totalNodes: tasks.length, diagramRequired: 0, listenFirst: 0 },
+      },
+    };
+  }
   if (courseId === 'c_learn') {
     const fb = getCourseFeedback(courseId);
     const modeMap = [
@@ -809,6 +910,74 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  if (url.pathname === '/api/v1/files/mock-pdf' && method === 'GET') {
+    response.writeHead(200, {
+      'content-type': 'application/pdf',
+      'cache-control': 'private, max-age=300',
+    });
+    response.end(MOCK_PDF_BYTES);
+    return;
+  }
+
+  const pdfInfoMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/documents\/([^/]+)\/pdf-info$/u);
+  if (pdfInfoMatch !== null && method === 'GET') {
+    const docId = decodeURIComponent(pdfInfoMatch[2] ?? 'd_1');
+    if (docId === 'd_mismatch') {
+      sendJson(response, 200, {
+        docId,
+        kind: 'pptx',
+        pages: 4,
+        pdfUrl: '/api/v1/files/mock-pdf',
+        hasBitmaps: false,
+        layoutMismatch: true,
+        scanned: false,
+        diagnostics: [{ code: 'ratio_mismatch', message: 'ratio > 1%' }],
+        pageMap: { kind: 'identity', visiblePages: 4, pdfPages: 4 },
+      });
+      return;
+    }
+    if (docId === 'd_scanned') {
+      sendJson(response, 200, {
+        docId,
+        kind: 'pdf',
+        pages: 4,
+        pdfUrl: '/api/v1/files/mock-pdf',
+        hasBitmaps: false,
+        layoutMismatch: false,
+        scanned: true,
+        diagnostics: [{ code: 'ocr_degraded', message: 'no text layer' }],
+        pageMap: { kind: 'identity', visiblePages: 4, pdfPages: 4 },
+      });
+      return;
+    }
+    if (docId === 'd_nopdf') {
+      sendJson(response, 200, {
+        docId,
+        kind: 'pptx',
+        pages: 4,
+        pdfUrl: null,
+        hasBitmaps: false,
+        layoutMismatch: false,
+        scanned: false,
+        diagnostics: [{ code: 'render_failed', message: 'timeout' }],
+        pageMap: { kind: 'unknown', visiblePages: 4, pdfPages: 0, reason: '渲染超时' },
+      });
+      return;
+    }
+    sendJson(response, 200, {
+      docId,
+      kind: 'pptx',
+      pages: 4,
+      pdfUrl: '/api/v1/files/mock-pdf',
+      hasBitmaps: false,
+      layoutMismatch: false,
+      scanned: false,
+      diagnostics: [],
+      pageMap: { kind: 'identity', visiblePages: 4, pdfPages: 4 },
+    });
+    return;
+  }
+
   const docPageMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/doc-pages$/u);
   if (docPageMatch !== null && method === 'GET') {
     const docId = url.searchParams.get('docId') ?? 'd_1';
@@ -816,14 +985,15 @@ const server = createServer(async (request, response) => {
     sendJson(response, 200, {
       docId,
       page,
-      kind: 'pptx',
-      width: 1280,
-      height: 720,
-      hasTextLayer: true,
+      kind: docId === 'd_scanned' ? 'pdf' : 'pptx',
+      width: 640,
+      height: 360,
+      hasTextLayer: docId !== 'd_scanned',
       blocks: [
         { id: 'b1', kind: 'text', role: 'body', text: `第 ${page} 页：CIDR 使用前缀长度表示网络号。`, bbox: { x0: 0.1, y0: 0.1, x1: 0.9, y1: 0.25 }, order: 1 },
         { id: 'b2', kind: 'text', role: 'body', text: `第 ${page} 页：最长前缀匹配决定转发下一跳。`, bbox: { x0: 0.1, y0: 0.3, x1: 0.9, y1: 0.45 }, order: 2 },
         { id: 'b3', kind: 'text', role: 'body', text: `第 ${page} 页：主机数量计算需注意边界。`, bbox: { x0: 0.1, y0: 0.5, x1: 0.9, y1: 0.65 }, order: 3 },
+        { id: 'n_note', kind: 'note', role: 'note', text: `第 ${page} 页演讲者备注：重点考边界`, order: -1 },
       ],
     });
     return;
