@@ -20,7 +20,7 @@
 | **SunnyBoy-y/LearnGraph v0.7** · `99f8c66` · MIT（素材另计） | 确实有先修检查和按日预算排教学任务的实现；图谱编辑有草稿、来源核查和基线版本检查。 | 对 ENGINE-01/WEB-11 借鉴“改动预览→确认→基线冲突处理”。其 Python 路线图可以将未满足先修的任务标为阻塞，且能排超期任务。ExamGraph 仍以有效硬先修、净预算、可行闭包与暂缓解释计算最终任务；现有 `UserEdits` 组合语义见 D4。[图谱改动](https://github.com/SunnyBoy-y/LearnGraph/blob/99f8c66686652153497abbc11d9aac60ba56b3f9/backend/app/services/graph_changes.py#L811-L889) · [排期代码](https://github.com/SunnyBoy-y/LearnGraph/blob/99f8c66686652153497abbc11d9aac60ba56b3f9/backend/app/services/workflow.py#L1852-L2017) |
 | **HKUDS/DeepTutor** · `2f3eada` · Apache-2.0 | 中文 prompt 将章节覆盖、引用和概念图结合，再用代码去环、排序和补覆盖。 | 按指定范围仅作 AGENT-03/05/08 的架构与提示词思路参考。按 ExamGraph 自己的 `docId/page/blocks` 验证依据，保留 §5.6 的剪环与降置信度；不移入后端、PDF 工具链、素材或权重。[中文提示](https://github.com/HKUDS/DeepTutor/blob/2f3eada2f7e756d8ff1efa0045722357b6ecd3a6/deeptutor/book/prompts/zh/spine_synthesizer.yaml) · [生成代码](https://github.com/HKUDS/DeepTutor/blob/2f3eada2f7e756d8ff1efa0045722357b6ecd3a6/deeptutor/book/agents/spine_synthesizer.py#L119-L176) · [许可](https://github.com/HKUDS/DeepTutor/blob/2f3eada2f7e756d8ff1efa0045722357b6ecd3a6/LICENSE) |
 | **lfnovo/open-notebook** · `ef2ef53` · MIT | 模型工厂按任务选择 provider；播客任务分开保存大纲、逐字稿和音频，合成失败仍可取回文本。 | 按指定范围仅作 AGENT-02、MEDIA-02/03 的模型适配与分阶段失败处理参考。继续使用 pg-boss、现有私有对象存储、`Lecture` 的单讲义口播和句级时间轴。[模型工厂](https://github.com/lfnovo/open-notebook/blob/ef2ef536f0a22af363c03429333af699f0e643ca/open_notebook/ai/models.py#L201-L284) · [播客任务](https://github.com/lfnovo/open-notebook/blob/ef2ef536f0a22af363c03429333af699f0e643ca/commands/podcast_commands.py#L193-L459) |
-| **KaTeX 0.19.1** · MIT | `renderToString(tex, { throwOnError: true })` 把 LaTeX 解析成 HTML，解析失败抛错；包内自带 `types/katex.d.ts`。 | **PARSE-05 AC2 的渲染测试适配器**，仅作 `@examgraph/docparse` 的 **devDependency**（2026-12-10 负责人批准）。不进运行时、不进 `apps/*` 依赖；学习页最终用哪个数学渲染器由 WEB 侧另行选型，本轮只用它验证「成功转写的 LaTeX 可被数学渲染器解析」，并配非法 LaTeX 的负例对照证明检查有效。[发布包](https://registry.npmjs.org/katex/0.19.1) |
+| **KaTeX 0.19.1** · MIT | `renderToString(tex, { throwOnError: true })` 把 LaTeX 解析成 HTML，解析失败抛错；包内自带 `types/katex.d.ts`。 | PARSE-05 AC2 阶段获批为 `@examgraph/docparse` 的 **devDependency**（2026-12-10）；**2026-12-22 负责人批准**升为 `apps/web` 的运行时依赖（见下方 WEB-08 依赖小节），用于学习页 `LectureView.vue` 公式渲染。以 `trust: false, strict: 'ignore', throwOnError: true` 调用，非法 LaTeX 安全降级为原文。 [发布包](https://registry.npmjs.org/katex/0.19.1) |
 
 ## ENGINE-05 测试依赖（2026-12-11 负责人批准）
 
@@ -37,6 +37,10 @@
 - **@vue-flow/core@1.48.2**（MIT，peer `vue ^3.3.0`，Node 要求来自 d3 系 `>=12`）：`apps/web` 运行时依赖，用于 §6.6 依赖画布渲染。仅消费发布包与公开组件 API，未复制上游源码。发布包已标记 deprecated（上游迁移至 `@xyflow/vue`），本项目固定 1.48.2，未来升级另行核对 API/许可。锁文件解析的传递依赖：`@vueuse/core@10.11.1`、`@vueuse/shared@10.11.1`、`@vueuse/metadata@10.11.1`、`vue-demi@0.14.10`、`@types/web-bluetooth@0.0.20`（MIT），`d3-drag@3.0.1`、`d3-zoom@3.0.1`、`d3-selection@3.0.1`、`d3-interpolate@3.0.2`、`d3-color@3.1.1`、`d3-dispatch@3.0.2`、`d3-ease@3.0.2`、`d3-timer@3.0.2`、`d3-transition@3.0.2`（ISC）。`pnpm-workspace.yaml` 的 `allowBuilds` 允许 `vue-demi` 的既有 postinstall（仅切换 Vue 2/3 入口，Vue 3 默认入口生效）。
 - **elkjs@0.12.2**（`EPL-2.0 OR GPL-3.0-or-later`，双许可双选一，无运行时传递依赖）：`apps/web` 运行时依赖，按 §6.6/§5.10 以 layered/RIGHT 布局计算坐标；仅按发布包未修改使用，保留上游 LICENSE 与版权声明，不复制或改写其源码。若后续分发方式变化或需改包，重新评估许可义务。
 - 两项均在规格锁定的技术栈内；版本固定由 `pnpm-lock.yaml` 保证，升级须重新核对 Node 下限、Vue peer 范围、传递依赖与许可。
+
+## WEB-08 依赖（2026-12-22 负责人批准）
+
+- **katex@0.19.1**（MIT，锁文件已有，仅依赖 `commander@^15.0.0`，无 Node 下限抬高，自带 `types/katex.d.ts` 与 `dist/katex.min.css`）：`apps/web` 运行时依赖，用于 §6.3/§3.4 学习页讲义视图的 `section.formula` 与 `workedExample.steps[].formula` 渲染。调用参数固定 `{ throwOnError: true, strict: 'ignore', trust: false }`，禁用 HTML/URL 信任扩展；渲染异常时安全降级显示原始公式文本。已核对 `.tmp/workflow/agent08/lectures.json` 全部 120 条实跑公式（18 段公式 + 102 例题步骤公式）零报错。
 
 ## 许可与发布
 
