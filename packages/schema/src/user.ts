@@ -118,8 +118,14 @@ export const ExamDateSchema = z
 /** 范围原文（D4 裁决，2026-12-18）：可选的用户粘贴文本。 */
 export const ScopeTextSchema = z.string();
 
+/** 学习页五视图（D4 裁决 2026-12-21）：最小向后兼容扩展，不改 DB learn_mode 枚举 */
+export const LearnViewSchema = z.enum(['lecture', 'listen', 'diagram', 'source', 'practice']);
+export type LearnView = z.infer<typeof LearnViewSchema>;
+
 export const NodeProgressSchema = z.object({
   mode: LearnModeSchema,
+  /** 可选五视图标识（source 同步写 mode='read'；旧数据缺省按 mode 映射） */
+  view: LearnViewSchema.optional(),
   sectionId: z.string().optional(),
   scrollY: z.number().optional(),
   audioMs: z.number().nonnegative().optional(),

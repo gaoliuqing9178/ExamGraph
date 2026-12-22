@@ -389,6 +389,16 @@
           },
           "sectionId": {
             "type": "string"
+          },
+          "view": {
+            "enum": [
+              "lecture",
+              "listen",
+              "diagram",
+              "source",
+              "practice"
+            ],
+            "type": "string"
           }
         },
         "required": [

@@ -187,6 +187,38 @@ function mockGraph(courseId) {
     evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
     origin: 'golden',
   });
+  if (courseId === 'c_learn') {
+    return {
+      schemaVersion: 2,
+      courseId,
+      name: 'e2e 学习页课程',
+      license: 'test',
+      docs: [{ docId: 'd_1', name: 'slides.pptx', kind: 'pptx', pages: 4, sha256: 'abc', layoutMismatch: false }],
+      chapters: [{ id: 'ch1', title: '第一章 路由基础', order: 0 }],
+      nodes: [
+        { ...node('n_read', 'ch1', 'CIDR 阅读节点', 25), terms: [{ term: 'CIDR', def: '无类别域间路由' }] },
+        { ...node('n_listen', 'ch1', '路由表听讲节点', 25), terms: [{ term: 'LPM', def: '最长前缀匹配' }] },
+        { ...node('n_vis', 'ch1', '转发流程图表节点', 25), terms: [{ term: 'FIB', def: '转发信息库' }] },
+        { ...node('n_prac', 'ch1', '子网计算练习节点', 25), terms: [{ term: 'VLSM', def: '可变长子网掩码' }] },
+      ],
+      edges: [edge('e_rl', 'n_read', 'n_listen', 'hard')],
+      exams: [
+        {
+          id: 'ex_1',
+          examId: 'mock-2026',
+          year: 2026,
+          questionNo: 'Q1',
+          qtype: 'calculation',
+          totalScore: 10,
+          text: '计算可用主机数',
+          allocations: [{ nodeId: 'n_read', share: 1, confidence: 0.9 }],
+        },
+      ],
+      scope: [],
+      homework: [],
+      signalSummary: { examCount: 1, hasScope: false, hasHomework: false, overallConfidence: 'high' },
+    };
+  }
   if (courseId === 'c_graph') {
     return {
       schemaVersion: 2,
@@ -330,7 +362,79 @@ const MOCK_PLAN_NODES = [
   },
 ];
 
+function mockLearnLecture(nodeId) {
+  const longPara = (label) =>
+    `${label}：围绕 CIDR 前缀长度、网络号与广播地址的计算过程展开说明，并结合最长前缀匹配说明数据包如何从多个重叠表项中选定唯一出接口。`.repeat(3);
+  return {
+    nodeId,
+    contentHash: `hash_${nodeId}`,
+    tldr: `${nodeId} 一句话核心结论。`,
+    outline: [
+      { id: 's1', title: '核心定义', body: longPara('核心定义'), evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }] },
+      { id: 's2', title: '分步推导', body: longPara('分步推导'), evidence: [{ docId: 'd_1', page: 1, blocks: ['b2'] }] },
+      { id: 's3', title: '边界条件', body: longPara('边界条件'), evidence: [{ docId: 'd_1', page: 2, blocks: ['b3'] }] },
+      { id: 's4', title: '实战对比', body: longPara('实战对比'), evidence: [{ docId: 'd_1', page: 2, blocks: ['b3'] }] },
+    ],
+    workedExample: {
+      stem: '给定 192.168.10.0/26，求可用主机数。',
+      steps: [
+        { text: '主机位为 32 - 26 = 6 位。' },
+        { text: '总地址数为 2^6 = 64 个。' },
+        { text: '减去网络地址和广播地址得 62 个可用主机。' },
+      ],
+      answer: '62',
+      evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
+    },
+    pitfalls: ['混淆子网掩码与主机位数', '忽略 /31 和 /32 边界'],
+    memoryHook: '前缀越长，子网越小。',
+    selfCheck: ['前缀长度表示什么？', '为什么减 2？', 'LPM 如何处理重叠前缀？'],
+    sourceCoverage: 0.92,
+    status: 'verified',
+  };
+}
+
 function mockPlan(courseId, state, params) {
+  if (courseId === 'c_learn') {
+    const modeMap = [
+      { id: 't_read', nodeId: 'n_read', modes: ['read', 'practice'] },
+      { id: 't_listen', nodeId: 'n_listen', modes: ['listen', 'read'] },
+      { id: 't_vis', nodeId: 'n_vis', modes: ['visual', 'read'] },
+      { id: 't_prac', nodeId: 'n_prac', modes: ['practice', 'read'] },
+    ];
+    return {
+      tasks: modeMap.map((item, idx) => ({
+        id: item.id,
+        nodeId: item.nodeId,
+        day: 1,
+        minutes: 20,
+        kind: idx === 3 ? 'practice' : 'core',
+        gain: 10,
+        floor: false,
+        explain: { gain: 10, minutes: 20, prereqs: [], signals: { scope: 0.25, exam: 0.25, homework: 0.25, outline: 0.25 }, confidence: 0.85 },
+        modes: item.modes,
+        confusion: item.nodeId === 'n_vis' ? 0.8 : 0.4,
+        diagram: item.nodeId === 'n_vis' ? 'required' : 'none',
+        lectureStatus: 'ready',
+        audioStatus: 'pending',
+      })),
+      sprint: [],
+      defer: [],
+      expected: { before: 20, after: 80, target: params?.target ?? state?.target ?? 80, threshold: 80, feasible: true },
+      warnings: [],
+      design: {
+        judgments: modeMap.map((item) => ({
+          nodeId: item.nodeId,
+          confusion: item.nodeId === 'n_vis' ? 0.8 : 0.4,
+          factors: { difficulty: 0.5, chainDepth: 0.2, timeCost: 0.3, unmastered: 0.85, relationLoad: 0.4, penalty: 0 },
+          diagram: item.nodeId === 'n_vis' ? 'required' : 'none',
+          modes: item.modes,
+        })),
+        diagramQueue: ['n_vis'],
+        audioQueue: ['n_listen'],
+        summary: { totalNodes: 4, diagramRequired: 1, listenFirst: 1 },
+      },
+    };
+  }
   const done = new Set(Array.isArray(state.done) ? state.done : []);
   const forced = Array.isArray(state.edits?.forcedInclude) ? state.edits.forcedInclude : [];
   const forcedSet = new Set(forced);
@@ -568,6 +672,72 @@ const server = createServer(async (request, response) => {
     }
     states.set(courseId, body.state);
     sendJson(response, 200, mockPlan(courseId, body.state, body.params));
+    return;
+  }
+
+  const lectureMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/lectures\/([^/]+)$/u);
+  if (lectureMatch !== null && method === 'GET') {
+    const courseId = decodeURIComponent(lectureMatch[1] ?? '');
+    const nodeId = decodeURIComponent(lectureMatch[2] ?? '');
+    if (courseId === 'c_learn') {
+      sendJson(response, 200, mockLearnLecture(nodeId));
+      return;
+    }
+    sendJson(response, 202, { status: 'pending' });
+    return;
+  }
+
+  const audioMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/audio\/([^/]+)$/u);
+  if (audioMatch !== null && method === 'GET') {
+    sendJson(response, 202, { status: 'pending' });
+    return;
+  }
+
+  const diagramMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/diagrams\/([^/]+)$/u);
+  if (diagramMatch !== null && method === 'GET') {
+    const courseId = decodeURIComponent(diagramMatch[1] ?? '');
+    const nodeId = decodeURIComponent(diagramMatch[2] ?? '');
+    if (courseId === 'c_learn' && nodeId === 'n_vis') {
+      sendJson(response, 200, {
+        kind: 'flow',
+        nodes: [
+          { id: 'd1', label: '接收分组', shape: 'rect' },
+          { id: 'd2', label: '查表转发', shape: 'rect' },
+        ],
+        edges: [{ id: 'de1', source: 'd1', target: 'd2', label: '下一步' }],
+        status: 'degraded',
+      });
+      return;
+    }
+    sendJson(response, 202, { status: 'pending' });
+    return;
+  }
+
+  const docPageMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/doc-pages$/u);
+  if (docPageMatch !== null && method === 'GET') {
+    const docId = url.searchParams.get('docId') ?? 'd_1';
+    const page = Number(url.searchParams.get('page') ?? '1');
+    sendJson(response, 200, {
+      docId,
+      page,
+      kind: 'pptx',
+      width: 1280,
+      height: 720,
+      hasTextLayer: true,
+      blocks: [
+        { id: 'b1', kind: 'text', role: 'body', text: `第 ${page} 页：CIDR 使用前缀长度表示网络号。`, bbox: { x0: 0.1, y0: 0.1, x1: 0.9, y1: 0.25 }, order: 1 },
+        { id: 'b2', kind: 'text', role: 'body', text: `第 ${page} 页：最长前缀匹配决定转发下一跳。`, bbox: { x0: 0.1, y0: 0.3, x1: 0.9, y1: 0.45 }, order: 2 },
+        { id: 'b3', kind: 'text', role: 'body', text: `第 ${page} 页：主机数量计算需注意边界。`, bbox: { x0: 0.1, y0: 0.5, x1: 0.9, y1: 0.65 }, order: 3 },
+      ],
+    });
+    return;
+  }
+
+  const eventsMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/events$/u);
+  if (eventsMatch !== null && method === 'POST') {
+    await readBody(request);
+    response.writeHead(204);
+    response.end();
     return;
   }
 

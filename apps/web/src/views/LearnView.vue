@@ -1,11 +1,22 @@
 <script setup lang="ts">
-import RoutePanel from '../components/RoutePanel.vue';
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
+
+import Learn from './Learn.vue';
+
+const route = useRoute();
+const routeParamsText = computed(() =>
+  JSON.stringify({
+    id: route.params.id ?? null,
+    jobId: route.params.jobId ?? null,
+    nodeId: route.params.nodeId ?? null,
+  }),
+);
 </script>
 
 <template>
-  <RoutePanel
-    route-name="learn"
-    title="学习页"
-    description="五视图：讲义 / 听讲 / 图表 / 原页 / 练习。"
-  />
+  <div data-testid="route-view" data-route="learn">
+    <pre hidden data-testid="route-params">{{ routeParamsText }}</pre>
+    <Learn />
+  </div>
 </template>

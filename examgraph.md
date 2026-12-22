@@ -487,8 +487,8 @@ export interface UserStudyState {
   done: string[];
   edits: UserEdits;
   params: Partial<PlanParams>;
-  /** 学习进度：记住每个节点停在哪一段、哪个视图 */
-  progress: Record<string, { mode: LearnMode; sectionId?: string; scrollY?: number; audioMs?: number }>;
+  /** 学习进度：记住每个节点停在哪一段、哪个视图（D4 裁决 2026-12-21：可选 view 精确区分原页 source） */
+  progress: Record<string, { mode: LearnMode; view?: 'lecture' | 'listen' | 'diagram' | 'source' | 'practice'; sectionId?: string; scrollY?: number; audioMs?: number }>;
 }
 
 /** 学习事件：既是进度，也是 §9.4 的效果证据 */

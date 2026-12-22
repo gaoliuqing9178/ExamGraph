@@ -16,6 +16,8 @@ export interface AppSettings {
   privacyAckAt?: string;
   privacyAckSubject?: string;
   privacyAckVersion?: string;
+  /** §8.3 第 5 条：默认启用 AI 讲解；关闭后学习页仅保留原页与练习 */
+  aiExplainEnabled?: boolean;
 }
 
 const SUBJECT_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/u;
@@ -62,6 +64,9 @@ export function readSettings(): AppSettings | null {
     if (typeof record['privacyAckVersion'] === 'string') {
       settings.privacyAckVersion = record['privacyAckVersion'];
     }
+    if (typeof record['aiExplainEnabled'] === 'boolean') {
+      settings.aiExplainEnabled = record['aiExplainEnabled'];
+    }
     return settings;
   } catch {
     return null;
@@ -97,14 +102,30 @@ export function hasPrivacyAck(subject: string = getOrCreateSubject()): boolean {
 }
 
 export function acknowledgePrivacy(now: Date = new Date()): AppSettings {
-  const subject = getOrCreateSubject();
+  const prev = readSettings();
+  const subject = prev?.subject ?? getOrCreateSubject();
   const settings: AppSettings = {
     subject,
     privacyAck: true,
     privacyAckAt: now.toISOString(),
     privacyAckSubject: subject,
     privacyAckVersion: PRIVACY_NOTICE_VERSION,
+    ...(prev?.aiExplainEnabled === undefined ? {} : { aiExplainEnabled: prev.aiExplainEnabled }),
   };
   writeSettings(settings);
   return settings;
+}
+
+export function isAiExplainEnabled(): boolean {
+  return readSettings()?.aiExplainEnabled !== false;
+}
+
+export function setAiExplainEnabled(enabled: boolean): AppSettings {
+  const prev = readSettings();
+  const next: AppSettings = {
+    ...(prev ?? { subject: getOrCreateSubject(), privacyAck: false }),
+    aiExplainEnabled: enabled,
+  };
+  writeSettings(next);
+  return next;
 }

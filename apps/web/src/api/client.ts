@@ -1,6 +1,11 @@
 import type {
+  AudioAsset,
   CourseGraph,
+  DiagramSpec,
+  DocPage,
   Evidence,
+  LearningEvent,
+  Lecture,
   Plan,
   PlanParams,
   QuizOption,
@@ -93,11 +98,26 @@ export interface StatePatch {
   progress?: UserStudyState['progress'];
 }
 
-/** WEB-06：`POST /courses/:id/plan` 请求体（§7.1 / API-03）。 */
+/** WEB-06/WEB-07：`POST /courses/:id/plan` 请求体（§7.1 / API-03）。 */
 export interface PlanRequest {
   state: UserStudyState;
   params: PlanParams;
+  selfcheckFailed?: string[];
+  misunderstood?: string[];
+  addMisunderstood?: string[];
 }
+
+export type LectureFetchResult =
+  | { status: 'ready'; lecture: Lecture }
+  | { status: 'pending' | 'queued' | 'running'; jobId?: string };
+
+export type AudioFetchResult =
+  | { status: 'ready'; asset: AudioAsset }
+  | { status: 'pending' | 'missing' };
+
+export type DiagramFetchResult =
+  | { status: 'ready'; spec: DiagramSpec }
+  | { status: 'pending' | 'missing' };
 
 /** WEB-14：`POST /courses/:id/plan/dry-run` 请求体（API-03 公开契约）。 */
 export interface PlanDryRunRequest {
@@ -147,6 +167,11 @@ export interface ApiClient {
     options?: UploadOptions,
   ) => Promise<UploadDocumentResponse>;
   getGraph: (courseId: string) => Promise<CourseGraph>;
+  getLecture: (courseId: string, nodeId: string) => Promise<LectureFetchResult>;
+  getDocPage: (courseId: string, docId: string, page: number) => Promise<DocPage>;
+  getAudio: (courseId: string, nodeId: string) => Promise<AudioFetchResult>;
+  getDiagram: (courseId: string, nodeId: string) => Promise<DiagramFetchResult>;
+  postEvents: (courseId: string, events: LearningEvent[]) => Promise<void>;
   getQuiz: (courseId: string, query?: QuizQuery) => Promise<QuizQuestionProjection[]>;
   grade: (itemId: string, answer: string) => Promise<GradeResponse>;
   getState: (courseId: string) => Promise<UserStudyState>;
@@ -333,6 +358,83 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   const getGraph = (courseId: string): Promise<CourseGraph> =>
     request<CourseGraph>(`/courses/${encodeURIComponent(courseId)}/graph`);
 
+  const fetchWithStatus = async (
+    path: string,
+    silentError = true,
+  ): Promise<{ status: number; body: unknown }> => {
+    const url = joinUrl(baseUrl, path);
+    const headers = authHeaders();
+    const response = await fetchImpl(url, { headers });
+    if (response.status === 404) return { status: 404, body: null };
+    if (!response.ok) {
+      let text: string | null;
+      try {
+        text = await response.text();
+      } catch {
+        text = null;
+      }
+      throw buildApiError(response.status, url, text, silentError ? undefined : onError);
+    }
+    if (response.status === 204) return { status: 204, body: null };
+    return { status: response.status, body: (await response.json()) as unknown };
+  };
+
+  const getLecture = async (courseId: string, nodeId: string): Promise<LectureFetchResult> => {
+    const result = await fetchWithStatus(
+      `/courses/${encodeURIComponent(courseId)}/lectures/${encodeURIComponent(nodeId)}`,
+      true,
+    );
+    if (result.status === 202 || result.status === 404) {
+      const record = (result.body ?? {}) as Record<string, unknown>;
+      const rawStatus = record['status'];
+      const status =
+        rawStatus === 'running' || rawStatus === 'queued' ? rawStatus : 'pending';
+      return {
+        status,
+        ...(typeof record['jobId'] === 'string' ? { jobId: record['jobId'] } : {}),
+      };
+    }
+    return { status: 'ready', lecture: result.body as Lecture };
+  };
+
+  const getDocPage = (courseId: string, docId: string, page: number): Promise<DocPage> =>
+    request<DocPage>(
+      `/courses/${encodeURIComponent(courseId)}/doc-pages?docId=${encodeURIComponent(docId)}&page=${encodeURIComponent(String(page))}`,
+      undefined,
+      true,
+    );
+
+  const getAudio = async (courseId: string, nodeId: string): Promise<AudioFetchResult> => {
+    try {
+      const result = await fetchWithStatus(
+        `/courses/${encodeURIComponent(courseId)}/audio/${encodeURIComponent(nodeId)}`,
+        true,
+      );
+      if (result.status === 404) return { status: 'missing' };
+      if (result.status === 202) return { status: 'pending' };
+      return { status: 'ready', asset: result.body as AudioAsset };
+    } catch {
+      return { status: 'missing' };
+    }
+  };
+
+  const getDiagram = async (courseId: string, nodeId: string): Promise<DiagramFetchResult> => {
+    try {
+      const result = await fetchWithStatus(
+        `/courses/${encodeURIComponent(courseId)}/diagrams/${encodeURIComponent(nodeId)}`,
+        true,
+      );
+      if (result.status === 404) return { status: 'missing' };
+      if (result.status === 202) return { status: 'pending' };
+      return { status: 'ready', spec: result.body as DiagramSpec };
+    } catch {
+      return { status: 'missing' };
+    }
+  };
+
+  const postEvents = (courseId: string, events: LearningEvent[]): Promise<void> =>
+    post<void>(`/courses/${encodeURIComponent(courseId)}/events`, events, undefined, true);
+
   const getQuiz = (
     courseId: string,
     query: QuizQuery = {},
@@ -439,6 +541,11 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     ingestCourse,
     uploadDocument,
     getGraph,
+    getLecture,
+    getDocPage,
+    getAudio,
+    getDiagram,
+    postEvents,
     getQuiz,
     grade,
     getState,
