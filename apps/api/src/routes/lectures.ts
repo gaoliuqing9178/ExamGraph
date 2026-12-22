@@ -782,13 +782,17 @@ export function registerLectureRoutes(app: FastifyInstance, deps: LectureRouteDe
     const outcome = await withUserContext(pool, userId, async (client) => {
       await assertCourseAndNode(client, userId, params.id, params.nodeId);
 
-      const lectureRes = await client.query<{ payload: unknown }>(
-        'select payload from public.lectures where node_id = $1',
+      const lectureRes = await client.query<{ payload: unknown; updated_at: Date | string }>(
+        'select payload, updated_at from public.lectures where node_id = $1',
         [params.nodeId],
       );
-      const rawLecture = lectureRes.rows[0]?.payload;
-      if (rawLecture !== undefined) {
-        return { kind: 'ready' as const, lecture: LectureSchema.parse(rawLecture) };
+      const row = lectureRes.rows[0];
+      if (row !== undefined) {
+        return {
+          kind: 'ready' as const,
+          lecture: LectureSchema.parse(row.payload),
+          updatedAt: row.updated_at,
+        };
       }
 
       const activeRes = await client.query<{ id: string; status: string }>(
@@ -817,6 +821,10 @@ export function registerLectureRoutes(app: FastifyInstance, deps: LectureRouteDe
     });
 
     if (outcome.kind === 'ready') {
+      const updatedDate = new Date(outcome.updatedAt);
+      if (!Number.isNaN(updatedDate.getTime())) {
+        void reply.header('last-modified', updatedDate.toUTCString());
+      }
       return reply.code(200).send(outcome.lecture);
     }
     return reply.code(202).send({

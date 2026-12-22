@@ -486,6 +486,8 @@ describe.skipIf(!PG_TEST)('API-02 讲义接口与优先生成队列（真实 Pos
       if (readyRes.statusCode === 200) break;
     }
     expect(readyRes.statusCode).toBe(200);
+    expect(readyRes.headers['last-modified']).toBeTruthy();
+    expect(Number.isNaN(Date.parse(String(readyRes.headers['last-modified'])))).toBe(false);
     const lecture = LectureSchema.parse(readyRes.json());
     expect(lecture.nodeId).toBe(nodeA);
     expect(lecture.status).toBe('degraded');
@@ -497,6 +499,7 @@ describe.skipIf(!PG_TEST)('API-02 讲义接口与优先生成队列（真实 Pos
     const nodeId = course.nodeIds[0]!;
     let callCount = 0;
     let currentGate = deferred<Lecture>();
+    let genStarted = deferred<void>();
 
     const app = buildServer({
       pool,
@@ -504,6 +507,7 @@ describe.skipIf(!PG_TEST)('API-02 讲义接口与优先生成队列（真实 Pos
       logger: false,
       lectureGenerator: async (ctx) => {
         callCount += 1;
+        genStarted.resolve();
         return currentGate.promise.then((value) => ({ ...value, nodeId: ctx.node.id }));
       },
     });
@@ -549,6 +553,7 @@ describe.skipIf(!PG_TEST)('API-02 讲义接口与优先生成队列（真实 Pos
 
     // 完成后再提交合法重写 → 新 jobId，且重写期间 GET 不阻塞仍返回第一版
     currentGate = deferred<Lecture>();
+    genStarted = deferred<void>();
     const r3 = await app.inject({
       method: 'POST',
       url: `/api/v1/courses/${course.courseId}/lectures/${nodeId}/rewrite`,
@@ -567,7 +572,8 @@ describe.skipIf(!PG_TEST)('API-02 讲义接口与优先生成队列（真实 Pos
     expect(staleRead.statusCode).toBe(200);
     expect(staleRead.json<Lecture>().tldr).toContain('第一版');
 
-    // 注入失败 → job3 置 failed、发 asset_failed、保留第一版
+    // 注入失败 → 等待 generator 启动挂上 handler 后再 reject，避免高负载下 Unhandled Rejection
+    await genStarted.promise;
     currentGate.reject(new Error('LLM_TEMP_FAILURE'));
     for (let i = 0; i < 40; i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 25));
@@ -592,6 +598,7 @@ describe.skipIf(!PG_TEST)('API-02 讲义接口与优先生成队列（真实 Pos
 
     // 失败后可再次合法重写成功并覆盖为第二版
     currentGate = deferred<Lecture>();
+    genStarted = deferred<void>();
     const r4 = await app.inject({
       method: 'POST',
       url: `/api/v1/courses/${course.courseId}/lectures/${nodeId}/rewrite`,
@@ -601,6 +608,7 @@ describe.skipIf(!PG_TEST)('API-02 讲义接口与优先生成队列（真实 Pos
     expect(r4.statusCode).toBe(202);
     const job4 = r4.json<{ jobId: string }>().jobId;
     expect(job4).not.toBe(job3);
+    await genStarted.promise;
     currentGate.resolve(makeLecture(nodeId, '第二版'));
     for (let i = 0; i < 40; i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 25));
