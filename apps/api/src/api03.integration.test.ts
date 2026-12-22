@@ -1037,4 +1037,73 @@ describe.runIf(PG_TEST)('API-03 真实入口集成验收', () => {
     );
     expect(afterBad.rows.map((r) => r.node_id)).toEqual([course.ids.a, course.ids.b]);
   });
+
+  it('addSelfcheckFailed 跨会话增量追加去重，不删除历史反馈，且拒绝非法 nodeId 与 dry-run 零写入', async () => {
+    const app = makeApp();
+    const user = newUser('addsc');
+    const course = await setupCourse(app, user, { name: '自检增量反馈课程', tag: 's' });
+    const state = makeState(course.courseId);
+
+    const r1 = await postPlan(app, user, course.courseId, {
+      state,
+      params: BASE_PARAMS,
+      misunderstood: [course.ids.c],
+      addSelfcheckFailed: [course.ids.a],
+    });
+    expect(r1.statusCode, r1.body).toBe(200);
+    expect(
+      r1.json<Plan>().design.judgments.find((j) => j.nodeId === course.ids.a)?.factors.penalty,
+    ).toBe(0.25);
+
+    const app2 = makeApp();
+    const r2 = await postPlan(app2, user, course.courseId, {
+      state,
+      params: BASE_PARAMS,
+      addSelfcheckFailed: [course.ids.b],
+    });
+    expect(r2.statusCode, r2.body).toBe(200);
+    const r2dup = await postPlan(app2, user, course.courseId, {
+      state,
+      params: BASE_PARAMS,
+      addSelfcheckFailed: [course.ids.a],
+    });
+    expect(r2dup.statusCode, r2dup.body).toBe(200);
+
+    const rows = await pool.query<{ node_id: string; kind: string }>(
+      `select node_id, kind from api.plan_feedback
+       where user_id = $1 and course_id = $2
+       order by kind asc, node_id asc`,
+      [user, course.courseId],
+    );
+    expect(rows.rows).toEqual([
+      { node_id: course.ids.c, kind: 'misunderstood' },
+      { node_id: course.ids.a, kind: 'selfcheck_failed' },
+      { node_id: course.ids.b, kind: 'selfcheck_failed' },
+    ]);
+
+    const dryRes = await app2.inject({
+      method: 'POST',
+      url: `/api/v1/courses/${course.courseId}/plan/dry-run`,
+      headers: { authorization: `Bearer ${user}` },
+      payload: { edit: {}, addSelfcheckFailed: [course.ids.d] },
+    });
+    expect(dryRes.statusCode, dryRes.body).toBe(200);
+    expect(
+      dryRes.json<Plan>().design.judgments.find((j) => j.nodeId === course.ids.d)?.factors.penalty,
+    ).toBe(0.25);
+    const afterDry = await pool.query<{ node_id: string }>(
+      `select node_id from api.plan_feedback
+       where user_id = $1 and course_id = $2 and kind = 'selfcheck_failed'
+       order by node_id asc`,
+      [user, course.courseId],
+    );
+    expect(afterDry.rows.map((r) => r.node_id)).toEqual([course.ids.a, course.ids.b]);
+
+    const badRes = await postPlan(app2, user, course.courseId, {
+      state,
+      params: BASE_PARAMS,
+      addSelfcheckFailed: ['unknown_node_sc'],
+    });
+    expect(badRes.statusCode).toBe(400);
+  });
 });
