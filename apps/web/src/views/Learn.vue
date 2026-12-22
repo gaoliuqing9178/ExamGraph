@@ -22,6 +22,7 @@ import LearnBottomBar from '../components/learn/LearnBottomBar.vue';
 import LearnOutline from '../components/learn/LearnOutline.vue';
 import LearnTabs from '../components/learn/LearnTabs.vue';
 import LearnViewContent from '../components/learn/LearnViewContent.vue';
+import type { InlineSummaryInfo, SelfcheckSummaryInfo } from '../components/learn/PracticeView.vue';
 import {
   buildOutlineItems,
   collectEvidenceRefs,
@@ -31,6 +32,7 @@ import {
   visibleLearnViews,
 } from '../lib/learn.js';
 import { paramsFromState } from '../lib/plan.js';
+import { computeInlineMastery, computeSelfcheckMastery } from '../lib/practice.js';
 import { getOrCreateSubject, isAiExplainEnabled } from '../settings.js';
 import { useAudioStore } from '../stores/audio.js';
 import { useDiagramStore } from '../stores/diagram.js';
@@ -65,6 +67,7 @@ const misunderstoodBusy = ref(false);
 const feedbackMessage = ref('');
 
 const lecture = ref<Lecture | null>(null);
+const lectureGeneratedAt = ref<string | null>(null);
 const lectureStatus = ref<'loading' | 'ready' | 'pending'>('loading');
 const audioAsset = ref<AudioAsset | null>(null);
 const audioStatus = ref<'loading' | 'ready' | 'pending' | 'missing'>('loading');
@@ -74,6 +77,8 @@ const docPage = ref<DocPage | null>(null);
 const docPageStatus = ref<'loading' | 'ready' | 'missing'>('loading');
 const highlightedBlocks = ref<string[]>([]);
 const quizItems = ref<QuizQuestionProjection[]>([]);
+const inlineSummary = ref<InlineSummaryInfo | null>(null);
+const selfcheckSummary = ref<SelfcheckSummaryInfo | null>(null);
 
 const scrollContainer = ref<HTMLElement | null>(null);
 let scrollSaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -83,6 +88,8 @@ let pendingEvents: { courseId: string; event: LearningEvent }[] = [];
 let loadSeq = 0;
 let userInteractedOnNode = false;
 let restoredScrollTop = 0;
+/** P2 去重：记录 navigateNode 已在跳转前落盘的来源节点键，防止 watch([courseId, nodeId]) 重复 POST /state */
+let persistedBeforeRouteKey: string | null = null;
 /** 仅在当前 Learn 组件挂载期内跨节点复用 graph/state；重新进入 /learn 会拉新，避免看到 /setup 或 /graph 之前的陈旧数据 */
 let mountedCourseId: string | null = null;
 
@@ -118,7 +125,12 @@ const isDone = computed(() => state.value?.done.includes(nodeId.value) ?? false)
 
 const lectureBadge = computed(() => {
   if (lectureStatus.value === 'pending' || lectureStatus.value === 'loading') return '生成中';
-  if (lecture.value?.status === 'degraded') return '精简版';
+  if (
+    lecture.value !== null &&
+    (lecture.value.status === 'degraded' || lecture.value.sourceCoverage < 0.6)
+  ) {
+    return '精简版';
+  }
   return null;
 });
 
@@ -191,11 +203,18 @@ async function persistProgress(
   const progress = buildProgressSnapshot(override);
   try {
     const client = getApiClient();
-    const updated = await client.saveState(targetCourseId, {
+    await client.saveState(targetCourseId, {
       progress: { [targetNodeId]: progress },
     });
-    if (targetCourseId === courseId.value) {
-      state.value = updated;
+    // 仅合并目标节点进度，避免旧节点的迟到响应覆盖新节点快照
+    if (targetCourseId === courseId.value && state.value !== null) {
+      state.value = {
+        ...state.value,
+        progress: {
+          ...state.value.progress,
+          [targetNodeId]: progress,
+        },
+      };
     }
   } catch {
     // 非阻塞：离开或滚动写回失败不中断学习
@@ -203,7 +222,7 @@ async function persistProgress(
 }
 
 function queueLearningEvent(
-  action: 'open' | 'view' | 'complete',
+  action: 'open' | 'view' | 'practice' | 'complete',
   targetCourseId = courseId.value,
   targetNodeId = nodeId.value,
   view: LearnView = activeView.value,
@@ -222,7 +241,7 @@ function queueLearningEvent(
       at: new Date().toISOString(),
     },
   });
-  if (action === 'complete') {
+  if (action === 'complete' || action === 'practice') {
     void flushPendingEvents();
     return;
   }
@@ -266,6 +285,8 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
   loading.value = true;
   loadError.value = '';
   feedbackMessage.value = '';
+  inlineSummary.value = null;
+  selfcheckSummary.value = null;
   aiExplainEnabled.value = isAiExplainEnabled();
 
   try {
@@ -323,6 +344,7 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
 
     const cachedLecture = lectureStore.getLecture(targetNodeId);
     lecture.value = cachedLecture;
+    lectureGeneratedAt.value = cachedLecture !== null ? lectureStore.getGeneratedAt(targetNodeId) : null;
     lectureStatus.value = cachedLecture !== null ? 'ready' : 'loading';
     const cachedAudio = audioStore.getAsset(targetNodeId);
     audioAsset.value = cachedAudio;
@@ -361,7 +383,11 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
 
     const lecturePromise =
       cachedLecture !== null
-        ? Promise.resolve({ status: 'ready' as const, lecture: cachedLecture })
+        ? Promise.resolve({
+            status: 'ready' as const,
+            lecture: cachedLecture,
+            ...(lectureGeneratedAt.value === null ? {} : { generatedAt: lectureGeneratedAt.value }),
+          })
         : client
             .getLecture(targetCourseId, targetNodeId)
             .catch(() => ({ status: 'pending' as const }));
@@ -394,9 +420,11 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
 
     if (lectureRes.status === 'ready') {
       lecture.value = lectureRes.lecture;
+      lectureGeneratedAt.value = lectureRes.generatedAt ?? null;
       lectureStatus.value = 'ready';
-      lectureStore.setLecture(targetNodeId, lectureRes.lecture);
+      lectureStore.setLecture(targetNodeId, lectureRes.lecture, lectureRes.generatedAt);
     } else {
+      lectureGeneratedAt.value = null;
       lectureStatus.value = 'pending';
     }
 
@@ -460,12 +488,20 @@ function handleScroll(): void {
   if (scroller === null) return;
   const scrollTop = Math.round(scroller.scrollTop);
   if (scrollTop !== restoredScrollTop) userInteractedOnNode = true;
-  // 联动左侧大纲高亮当前最接近视口顶部的段落
-  for (const item of [...outlineItems.value].reverse()) {
-    const el = document.getElementById(item.id);
-    if (el !== null && el.offsetTop - 40 <= scrollTop) {
-      activeSectionId.value = item.id;
-      break;
+  // 联动左侧大纲高亮当前最接近视口顶部的段落；滚到底部时高亮末段
+  if (
+    outlineItems.value.length > 0 &&
+    scroller.scrollHeight > scroller.clientHeight &&
+    scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2
+  ) {
+    activeSectionId.value = outlineItems.value[outlineItems.value.length - 1]!.id;
+  } else {
+    for (const item of [...outlineItems.value].reverse()) {
+      const el = document.getElementById(item.id);
+      if (el !== null && el.offsetTop - 40 <= scrollTop) {
+        activeSectionId.value = item.id;
+        break;
+      }
     }
   }
   // 调度前快照目标节点与状态，避免切换节点后定时器惰性串写到新节点
@@ -556,11 +592,115 @@ async function persistCurrentIfDirty(targetCourseId: string, targetNodeId: strin
   await persistProgress(targetCourseId, targetNodeId);
 }
 
+async function handleInlineCompleted(payload: {
+  correctCount: number;
+  totalCount: number;
+}): Promise<void> {
+  if (state.value === null || busy.value) return;
+  busy.value = true;
+  try {
+    const params = paramsFromState(state.value);
+    const outcome = computeInlineMastery(
+      state.value,
+      nodeId.value,
+      payload.correctCount,
+      payload.totalCount,
+      params,
+      new Date().toISOString(),
+    );
+    const nextNodeState = outcome.updatedState.nodeStates[nodeId.value]!;
+    const saved = await getApiClient().saveState(courseId.value, {
+      nodeStates: { [nodeId.value]: nextNodeState },
+    });
+    state.value = saved;
+    inlineSummary.value = {
+      correctCount: payload.correctCount,
+      totalCount: payload.totalCount,
+      accuracy: outcome.accuracy,
+      previousP: outcome.previousP,
+      nextP: outcome.nextP,
+    };
+    queueLearningEvent('practice', courseId.value, nodeId.value, 'practice');
+    ui.pushToast('已更新随堂练习掌握度', 'success');
+  } catch (error) {
+    ui.pushToast(errorMessage(error), 'error');
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function handleSelfcheckCompleted(payload: { passed: boolean }): Promise<void> {
+  if (state.value === null || busy.value) return;
+  busy.value = true;
+  try {
+    const params = paramsFromState(state.value);
+    const outcome = computeSelfcheckMastery(
+      state.value,
+      nodeId.value,
+      payload.passed,
+      params,
+      new Date().toISOString(),
+    );
+    if (payload.passed) {
+      const nextNodeState = outcome.updatedState.nodeStates[nodeId.value]!;
+      const saved = await getApiClient().saveState(courseId.value, {
+        nodeStates: { [nodeId.value]: nextNodeState },
+      });
+      state.value = saved;
+      selfcheckSummary.value = {
+        passed: true,
+        previousP: outcome.previousP,
+        nextP: outcome.nextP,
+        replanned: false,
+      };
+      queueLearningEvent('practice', courseId.value, nodeId.value, 'practice');
+      ui.pushToast('自检通过，掌握度已提升', 'success');
+    } else {
+      // 自检失败须移除 done：POST /state 的 done 为并集不删元素，故走 POST /plan 全量写回 state + addSelfcheckFailed
+      const updatedPlan = await getApiClient().createPlan(courseId.value, {
+        state: outcome.updatedState,
+        params,
+        addSelfcheckFailed: [nodeId.value],
+      });
+      state.value = outcome.updatedState;
+      planStore.setPlan(updatedPlan);
+      learnStore.setPlanCourseId(courseId.value);
+      selfcheckSummary.value = {
+        passed: false,
+        previousP: outcome.previousP,
+        nextP: outcome.nextP,
+        replanned: true,
+      };
+      queueLearningEvent('practice', courseId.value, nodeId.value, 'practice');
+      ui.pushToast('自检未通过，已移出已完成并触发重排', 'info');
+    }
+  } catch (error) {
+    ui.pushToast(errorMessage(error), 'error');
+  } finally {
+    busy.value = false;
+  }
+}
+
+function handleSelfcheckSkipped(): void {
+  selfcheckSummary.value = null;
+}
+
 async function navigateNode(targetId: string | null): Promise<void> {
   if (targetId === null) return;
-  await persistCurrentIfDirty(courseId.value, nodeId.value);
+  const fromCourse = courseId.value;
+  const fromNode = nodeId.value;
+  persistedBeforeRouteKey = `${fromCourse}::${fromNode}`;
+  await persistCurrentIfDirty(fromCourse, fromNode);
   await flushPendingEvents();
-  await router.push(`/c/${encodeURIComponent(courseId.value)}/learn/${encodeURIComponent(targetId)}`);
+  try {
+    await router.push(`/c/${encodeURIComponent(fromCourse)}/learn/${encodeURIComponent(targetId)}`);
+  } catch (error) {
+    persistedBeforeRouteKey = null;
+    throw error;
+  }
+  if (courseId.value === fromCourse && nodeId.value === fromNode) {
+    persistedBeforeRouteKey = null;
+  }
 }
 
 function startResize(side: 'left' | 'right', event: PointerEvent): void {
@@ -581,7 +721,15 @@ function startResize(side: 'left' | 'right', event: PointerEvent): void {
 
 watch([courseId, nodeId], ([nextCourse, nextNode], [prevCourse, prevNode]) => {
   clearScrollSaveTimer();
-  if (prevCourse !== undefined && prevNode !== undefined && (prevCourse !== nextCourse || prevNode !== nextNode)) {
+  const prevKey =
+    prevCourse !== undefined && prevNode !== undefined ? `${prevCourse}::${prevNode}` : null;
+  if (prevKey !== null && prevKey === persistedBeforeRouteKey) {
+    persistedBeforeRouteKey = null;
+  } else if (
+    prevCourse !== undefined &&
+    prevNode !== undefined &&
+    (prevCourse !== nextCourse || prevNode !== nextNode)
+  ) {
     void persistCurrentIfDirty(prevCourse, prevNode);
     void flushPendingEvents();
   }
@@ -664,6 +812,7 @@ onBeforeUnmount(() => {
               :active-view="activeView"
               :lecture="lecture"
               :lecture-status="lectureStatus"
+              :lecture-generated-at="lectureGeneratedAt"
               :audio-asset="audioAsset"
               :audio-status="audioStatus"
               :audio-ms="audioMs"
@@ -673,9 +822,17 @@ onBeforeUnmount(() => {
               :doc-page-status="docPageStatus"
               :highlighted-blocks="highlightedBlocks"
               :quiz-items="quizItems"
+              :inline-summary="inlineSummary"
+              :selfcheck-summary="selfcheckSummary"
+              :is-done="isDone"
+              :busy="busy"
               @locate-evidence="handleLocateEvidence"
               @update-audio-ms="handleUpdateAudioMs"
               @switch-view="handleSelectView"
+              @inline-completed="handleInlineCompleted"
+              @reset-inline="inlineSummary = null"
+              @selfcheck-completed="handleSelfcheckCompleted"
+              @selfcheck-skipped="handleSelfcheckSkipped"
             />
           </div>
         </main>

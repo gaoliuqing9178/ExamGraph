@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
-import type { ApiClient, StatePatch } from '../api/client.js';
+import type { ApiClient, PlanRequest, StatePatch } from '../api/client.js';
 import { setApiClient } from '../api/client.js';
 import { acknowledgePrivacy, isAiExplainEnabled, setAiExplainEnabled } from '../settings.js';
 import { usePlanStore } from '../stores/plan.js';
@@ -163,7 +163,7 @@ async function mountLearn(options: {
     return state;
   });
   const getState = vi.fn(async () => state);
-  const createPlan = vi.fn(async () => options.plan ?? makePlan('visual'));
+  const createPlan = vi.fn(async (_courseId: string, _request: PlanRequest) => options.plan ?? makePlan('visual'));
   const api = createFakeApi({
     getGraph: vi.fn(async () => makeGraph()) as unknown as ApiClient['getGraph'],
     getState: getState as unknown as ApiClient['getState'],
@@ -321,5 +321,203 @@ describe('Learn（WEB-07）', () => {
     expect(getGraph).toHaveBeenCalledTimes(1);
     expect(getAudio).toHaveBeenCalledTimes(1);
     expect(getDiagram).toHaveBeenCalledTimes(1);
+  });
+
+  it('P2 去重回归：navigateNode 切节点仅发 1 次 POST /state（不再与 watch 重复）', async () => {
+    const saveState = vi.fn(async (_courseId: string, patch: StatePatch) =>
+      applyStatePatch(emptyStudyState('c_1'), patch),
+    );
+    const { wrapper } = await mountLearn({
+      plan: makePlan('read'),
+      overrides: {
+        saveState: saveState as unknown as ApiClient['saveState'],
+      },
+    });
+    saveState.mockClear();
+
+    await wrapper.get('[data-testid="nav-next"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[data-testid="learn-page"]').attributes('data-node-id')).toBe('n2');
+    expect(saveState).toHaveBeenCalledTimes(1);
+    expect(saveState.mock.calls[0]?.[1]?.progress?.['n1']).toBeDefined();
+  });
+
+  it('WEB-08：KaTeX 公式+speech、生成来源与时间、degraded 以原页为准提示与术语表抽屉', async () => {
+    const richLecture: Lecture = {
+      ...makeLecture('n1', 'degraded'),
+      outline: [
+        {
+          id: 'sec1',
+          title: '公式讲解',
+          body: '计算主机数。',
+          formula: '2^{32-p} - 2',
+          speech: '二的 32 减 p 次方减二',
+          evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
+        },
+        {
+          id: 'sec2',
+          title: '无效公式降级',
+          body: '回退原文。',
+          formula: '\\frac{1}{',
+          evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
+        },
+        {
+          id: 'sec3',
+          title: '常见边界',
+          body: '注意边界。',
+          evidence: [{ docId: 'd_1', page: 2, blocks: ['b2'] }],
+        },
+      ],
+      workedExample: {
+        stem: '求 /26 可用主机数',
+        steps: [
+          { text: '算主机位', formula: '32 - 26 = 6' },
+          { text: '算地址总数', formula: '2^6 = 64' },
+          { text: '减网络广播地址', formula: '64 - 2 = 62' },
+        ],
+        answer: '62',
+        evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
+      },
+    };
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const { wrapper } = await mountLearn({
+        plan: makePlan('read'),
+        overrides: {
+          getLecture: vi.fn(async () => ({
+            status: 'ready' as const,
+            lecture: richLecture,
+            generatedAt: 'Mon, 22 Dec 2026 08:00:00 GMT',
+          })) as unknown as ApiClient['getLecture'],
+        },
+      });
+      expect(wrapper.get('[data-testid="lecture-degraded-banner"]').text()).toContain('以原页为准');
+      expect(wrapper.get('[data-testid="lecture-source-meta"]').text()).toContain('2026');
+      expect(wrapper.findAll('.katex').length).toBeGreaterThanOrEqual(4);
+      expect(wrapper.get('[data-testid="formula-speech"]').text()).toContain('二的 32 减 p 次方减二');
+      expect(wrapper.get('[data-testid="formula-fallback"]').text()).toContain('\\frac{1}{');
+      expect(errSpy).not.toHaveBeenCalled();
+
+      // 术语表抽屉
+      expect(wrapper.find('[data-testid="glossary-drawer"]').exists()).toBe(false);
+      await wrapper.get('[data-testid="glossary-toggle"]').trigger('click');
+      expect(wrapper.get('[data-testid="glossary-drawer"]').text()).toContain('CIDR');
+      await wrapper.get('[data-testid="glossary-close"]').trigger('click');
+      expect(wrapper.find('[data-testid="glossary-drawer"]').exists()).toBe(false);
+
+      // 低覆盖但 status='verified' 时 tab 仍应显示「精简版」角标
+      const lowVerified = await mountLearn({
+        plan: makePlan('read'),
+        overrides: {
+          getLecture: vi.fn(async () => ({
+            status: 'ready' as const,
+            lecture: { ...makeLecture('n1', 'verified'), sourceCoverage: 0.45 },
+          })) as unknown as ApiClient['getLecture'],
+        },
+      });
+      expect(lowVerified.wrapper.get('[data-testid="tab-lecture"]').text()).toContain('精简版');
+    } finally {
+      errSpy.mockRestore();
+    }
+  });
+
+  it('WEB-09：三题型作答、/grade 仅传 itemId+answer、随堂 clamp 更新并保留 done、自检失败触发重排', async () => {
+    const grade = vi.fn(async (itemId: string, answer: string) => ({
+      correct: (itemId === 'i1' && answer === 'A') || (itemId === 'i2' && answer === 'true') || (itemId === 'i3' && answer === '62'),
+      explanation: `解析 ${itemId}`,
+    }));
+    const postEvents = vi.fn(async () => undefined);
+    const quizList = [
+      {
+        id: 'i1', courseId: 'c_1', chapterId: 'ch1', nodeId: 'n1', qtype: 'single_choice' as const,
+        stem: '单选', options: [{ key: 'A' as const, text: '对' }, { key: 'B' as const, text: '错' }],
+        evidence: [], trustTier: 'human_verified' as const, usage: 'inline' as const,
+      },
+      {
+        id: 'i2', courseId: 'c_1', chapterId: 'ch1', nodeId: 'n1', qtype: 'true_false' as const,
+        stem: '判断', evidence: [], trustTier: 'template_generated' as const, usage: 'inline' as const,
+      },
+      {
+        id: 'i3', courseId: 'c_1', chapterId: 'ch1', nodeId: 'n1', qtype: 'numeric_fill' as const,
+        stem: '数值', evidence: [], trustTier: 'ai_dual_verified' as const, usage: 'inline' as const,
+      },
+      {
+        id: 's1', courseId: 'c_1', chapterId: 'ch1', nodeId: 'n1', qtype: 'true_false' as const,
+        stem: '自检1', evidence: [], trustTier: 'human_verified' as const, usage: 'selfcheck' as const,
+      },
+    ];
+    const startState: UserStudyState = {
+      ...emptyStudyState('c_1'),
+      done: ['n1'],
+      nodeStates: {
+        n1: { p: 0.6, source: 'completed', updatedAt: '2026-12-22T00:00:00.000Z' },
+      },
+    };
+    const { wrapper, getState, createPlan } = await mountLearn({
+      state: startState,
+      plan: makePlan('practice'),
+      overrides: {
+        getQuiz: vi.fn(async () => quizList) as unknown as ApiClient['getQuiz'],
+        grade: grade as unknown as ApiClient['grade'],
+        postEvents: postEvents as unknown as ApiClient['postEvents'],
+      },
+    });
+    expect(wrapper.get('[data-testid="open-selfcheck-section"]').text()).toContain('不判分');
+
+    await wrapper.get('[data-testid="practice-option-i1-A"]').setValue(true);
+    await wrapper.get('[data-testid="practice-submit-i1"]').trigger('click');
+    await wrapper.get('[data-testid="practice-option-i2-true"]').setValue(true);
+    await wrapper.get('[data-testid="practice-submit-i2"]').trigger('click');
+    await wrapper.get('[data-testid="practice-numeric-i3"]').setValue('99');
+    await wrapper.get('[data-testid="practice-submit-i3"]').trigger('click');
+    await flushPromises();
+
+    // AC2：判分仅传 itemId + answer
+    expect(grade.mock.calls).toEqual([
+      ['i1', 'A'],
+      ['i2', 'true'],
+      ['i3', '99'],
+    ]);
+    // AC3：0.7 * 0.6 + 0.3 * (2/3) = 0.62，且保留 done=['n1']
+    expect(getState().nodeStates['n1']?.p).toBeCloseTo(0.62, 12);
+    expect(getState().done).toEqual(['n1']);
+    expect(wrapper.get('[data-testid="inline-mastery-summary"]').attributes('data-updated-p')).toBeDefined();
+    expect(wrapper.get('[data-testid="inline-mastery-summary"]').text()).toContain('已保留完成状态');
+    expect(postEvents).toHaveBeenCalledWith(
+      'c_1',
+      expect.arrayContaining([expect.objectContaining({ action: 'practice', nodeId: 'n1' })]),
+    );
+
+    // 自检失败 → 移出 done、p<=0.50、调用 POST /plan 带 addSelfcheckFailed
+    await wrapper.get('[data-testid="practice-option-s1-false"]').setValue(true);
+    await wrapper.get('[data-testid="practice-submit-s1"]').trigger('click');
+    await flushPromises();
+    expect(createPlan).toHaveBeenCalledWith(
+      'c_1',
+      expect.objectContaining({ addSelfcheckFailed: ['n1'] }),
+    );
+    const planCall = createPlan.mock.calls.at(-1)?.[1];
+    expect(planCall?.state.done).toEqual([]);
+    expect(planCall?.state.nodeStates['n1']?.p).toBe(0.5);
+
+    // 未完成节点随堂结算文案应提示「不改变完成状态」
+    const notDone = await mountLearn({
+      state: {
+        ...emptyStudyState('c_1'),
+        nodeStates: {
+          n1: { p: 0.6, source: 'default', updatedAt: '2026-12-22T00:00:00.000Z' },
+        },
+      },
+      plan: makePlan('practice'),
+      overrides: {
+        getQuiz: vi.fn(async () => [quizList[0]!]) as unknown as ApiClient['getQuiz'],
+        grade: grade as unknown as ApiClient['grade'],
+        postEvents: postEvents as unknown as ApiClient['postEvents'],
+      },
+    });
+    await notDone.wrapper.get('[data-testid="practice-option-i1-A"]').setValue(true);
+    await notDone.wrapper.get('[data-testid="practice-submit-i1"]').trigger('click');
+    await flushPromises();
+    expect(notDone.wrapper.get('[data-testid="inline-mastery-summary"]').text()).toContain('不改变完成状态');
   });
 });

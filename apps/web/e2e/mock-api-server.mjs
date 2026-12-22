@@ -19,6 +19,8 @@ let courses = [];
 let documents = [];
 /** @type {Map<string, Record<string, unknown>>} */
 let states = new Map();
+/** @type {Map<string, { misunderstood: Set<string>; selfcheckFailed: Set<string> }>} */
+let feedbackByCourse = new Map();
 
 function resetState() {
   courseSeq = 0;
@@ -27,6 +29,16 @@ function resetState() {
   courses = [];
   documents = [];
   states = new Map();
+  feedbackByCourse = new Map();
+}
+
+function getCourseFeedback(courseId) {
+  let fb = feedbackByCourse.get(courseId);
+  if (fb === undefined) {
+    fb = { misunderstood: new Set(), selfcheckFailed: new Set() };
+    feedbackByCourse.set(courseId, fb);
+  }
+  return fb;
 }
 
 function defaultState(courseId) {
@@ -86,8 +98,8 @@ function readJson(buffer) {
   }
 }
 
-function sendJson(response, status, payload) {
-  response.writeHead(status, { 'content-type': 'application/json' });
+function sendJson(response, status, payload, extraHeaders = {}) {
+  response.writeHead(status, { 'content-type': 'application/json', ...extraHeaders });
   response.end(JSON.stringify(payload));
 }
 
@@ -365,12 +377,20 @@ const MOCK_PLAN_NODES = [
 function mockLearnLecture(nodeId) {
   const longPara = (label) =>
     `${label}：围绕 CIDR 前缀长度、网络号与广播地址的计算过程展开说明，并结合最长前缀匹配说明数据包如何从多个重叠表项中选定唯一出接口。`.repeat(3);
+  const degraded = nodeId === 'n_vis';
   return {
     nodeId,
     contentHash: `hash_${nodeId}`,
     tldr: `${nodeId} 一句话核心结论。`,
     outline: [
-      { id: 's1', title: '核心定义', body: longPara('核心定义'), evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }] },
+      {
+        id: 's1',
+        title: '核心定义',
+        body: longPara('核心定义'),
+        formula: '2^{32-p} - 2',
+        speech: '二的 32 减 p 次方减二',
+        evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
+      },
       { id: 's2', title: '分步推导', body: longPara('分步推导'), evidence: [{ docId: 'd_1', page: 1, blocks: ['b2'] }] },
       { id: 's3', title: '边界条件', body: longPara('边界条件'), evidence: [{ docId: 'd_1', page: 2, blocks: ['b3'] }] },
       { id: 's4', title: '实战对比', body: longPara('实战对比'), evidence: [{ docId: 'd_1', page: 2, blocks: ['b3'] }] },
@@ -378,9 +398,9 @@ function mockLearnLecture(nodeId) {
     workedExample: {
       stem: '给定 192.168.10.0/26，求可用主机数。',
       steps: [
-        { text: '主机位为 32 - 26 = 6 位。' },
-        { text: '总地址数为 2^6 = 64 个。' },
-        { text: '减去网络地址和广播地址得 62 个可用主机。' },
+        { text: '主机位为 32 - 26 = 6 位。', formula: '32 - 26 = 6' },
+        { text: '总地址数为 2^6 = 64 个。', formula: '2^6 = 64' },
+        { text: '减去网络地址和广播地址得 62 个可用主机。', formula: '64 - 2 = 62' },
       ],
       answer: '62',
       evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
@@ -388,13 +408,69 @@ function mockLearnLecture(nodeId) {
     pitfalls: ['混淆子网掩码与主机位数', '忽略 /31 和 /32 边界'],
     memoryHook: '前缀越长，子网越小。',
     selfCheck: ['前缀长度表示什么？', '为什么减 2？', 'LPM 如何处理重叠前缀？'],
-    sourceCoverage: 0.92,
-    status: 'verified',
+    sourceCoverage: degraded ? 0.42 : 0.92,
+    status: degraded ? 'degraded' : 'verified',
   };
+}
+
+function mockLearnQuiz(nodeId) {
+  return [
+    {
+      id: 'li1',
+      courseId: 'c_learn',
+      chapterId: 'ch1',
+      nodeId,
+      qtype: 'single_choice',
+      stem: 'CIDR 前缀 /24 的主机位有多少位？',
+      options: [
+        { key: 'A', text: '6 位' },
+        { key: 'B', text: '8 位' },
+        { key: 'C', text: '16 位' },
+        { key: 'D', text: '24 位' },
+      ],
+      evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
+      trustTier: 'human_verified',
+      usage: 'inline',
+    },
+    {
+      id: 'li2',
+      courseId: 'c_learn',
+      chapterId: 'ch1',
+      nodeId,
+      qtype: 'true_false',
+      stem: '最长前缀匹配总是优先匹配前缀更长的路由表项。',
+      evidence: [{ docId: 'd_1', page: 1, blocks: ['b2'] }],
+      trustTier: 'template_generated',
+      usage: 'inline',
+    },
+    {
+      id: 'li3',
+      courseId: 'c_learn',
+      chapterId: 'ch1',
+      nodeId,
+      qtype: 'numeric_fill',
+      stem: '192.168.10.0/26 有多少个可用主机地址？',
+      evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
+      trustTier: 'ai_dual_verified',
+      usage: 'inline',
+    },
+    {
+      id: 'ls1',
+      courseId: 'c_learn',
+      chapterId: 'ch1',
+      nodeId,
+      qtype: 'true_false',
+      stem: '自检：/32 表示单个主机路由。',
+      evidence: [{ docId: 'd_1', page: 2, blocks: ['b3'] }],
+      trustTier: 'human_verified',
+      usage: 'selfcheck',
+    },
+  ];
 }
 
 function mockPlan(courseId, state, params) {
   if (courseId === 'c_learn') {
+    const fb = getCourseFeedback(courseId);
     const modeMap = [
       { id: 't_read', nodeId: 'n_read', modes: ['read', 'practice'] },
       { id: 't_listen', nodeId: 'n_listen', modes: ['listen', 'read'] },
@@ -412,9 +488,14 @@ function mockPlan(courseId, state, params) {
         floor: false,
         explain: { gain: 10, minutes: 20, prereqs: [], signals: { scope: 0.25, exam: 0.25, homework: 0.25, outline: 0.25 }, confidence: 0.85 },
         modes: item.modes,
-        confusion: item.nodeId === 'n_vis' ? 0.8 : 0.4,
+        confusion: Math.min(
+          1,
+          (item.nodeId === 'n_vis' ? 0.8 : 0.4) +
+            (fb.misunderstood.has(item.nodeId) ? 0.25 : 0) +
+            (fb.selfcheckFailed.has(item.nodeId) ? 0.25 : 0),
+        ),
         diagram: item.nodeId === 'n_vis' ? 'required' : 'none',
-        lectureStatus: 'ready',
+        lectureStatus: item.nodeId === 'n_vis' ? 'degraded' : 'ready',
         audioStatus: 'pending',
       })),
       sprint: [],
@@ -422,13 +503,18 @@ function mockPlan(courseId, state, params) {
       expected: { before: 20, after: 80, target: params?.target ?? state?.target ?? 80, threshold: 80, feasible: true },
       warnings: [],
       design: {
-        judgments: modeMap.map((item) => ({
-          nodeId: item.nodeId,
-          confusion: item.nodeId === 'n_vis' ? 0.8 : 0.4,
-          factors: { difficulty: 0.5, chainDepth: 0.2, timeCost: 0.3, unmastered: 0.85, relationLoad: 0.4, penalty: 0 },
-          diagram: item.nodeId === 'n_vis' ? 'required' : 'none',
-          modes: item.modes,
-        })),
+        judgments: modeMap.map((item) => {
+          const penalty =
+            (fb.misunderstood.has(item.nodeId) ? 0.25 : 0) +
+            (fb.selfcheckFailed.has(item.nodeId) ? 0.25 : 0);
+          return {
+            nodeId: item.nodeId,
+            confusion: Math.min(1, (item.nodeId === 'n_vis' ? 0.8 : 0.4) + penalty),
+            factors: { difficulty: 0.5, chainDepth: 0.2, timeCost: 0.3, unmastered: 0.85, relationLoad: 0.4, penalty },
+            diagram: item.nodeId === 'n_vis' ? 'required' : 'none',
+            modes: item.modes,
+          };
+        }),
         diagramQueue: ['n_vis'],
         audioQueue: ['n_listen'],
         summary: { totalNodes: 4, diagramRequired: 1, listenFirst: 1 },
@@ -670,6 +756,14 @@ const server = createServer(async (request, response) => {
       sendError(response, 400, 'INVALID_PAYLOAD', 'state.courseId 与路径不一致');
       return;
     }
+    if (Array.isArray(body.addMisunderstood)) {
+      const fb = getCourseFeedback(courseId);
+      for (const id of body.addMisunderstood) fb.misunderstood.add(id);
+    }
+    if (Array.isArray(body.addSelfcheckFailed)) {
+      const fb = getCourseFeedback(courseId);
+      for (const id of body.addSelfcheckFailed) fb.selfcheckFailed.add(id);
+    }
     states.set(courseId, body.state);
     sendJson(response, 200, mockPlan(courseId, body.state, body.params));
     return;
@@ -680,7 +774,9 @@ const server = createServer(async (request, response) => {
     const courseId = decodeURIComponent(lectureMatch[1] ?? '');
     const nodeId = decodeURIComponent(lectureMatch[2] ?? '');
     if (courseId === 'c_learn') {
-      sendJson(response, 200, mockLearnLecture(nodeId));
+      sendJson(response, 200, mockLearnLecture(nodeId), {
+        'last-modified': 'Mon, 22 Dec 2026 08:00:00 GMT',
+      });
       return;
     }
     sendJson(response, 202, { status: 'pending' });
@@ -747,9 +843,16 @@ const server = createServer(async (request, response) => {
     return;
   }
 
-  const quizMatch = url.pathname.match(/^\/api\/v1\/courses\/[^/]+\/quiz$/u);
+  const quizMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/quiz$/u);
   if (quizMatch !== null && method === 'GET') {
+    const courseId = decodeURIComponent(quizMatch[1] ?? '');
     const usage = url.searchParams.get('usage');
+    const nodeId = url.searchParams.get('nodeId');
+    if (courseId === 'c_learn' && nodeId === 'n_prac') {
+      const items = mockLearnQuiz(nodeId);
+      sendJson(response, 200, usage === null ? items : items.filter((item) => item.usage === usage));
+      return;
+    }
     sendJson(response, 200, usage === 'diagnostic' || usage === null ? mockQuiz() : []);
     return;
   }
@@ -757,8 +860,14 @@ const server = createServer(async (request, response) => {
   if (url.pathname === '/api/v1/grade' && method === 'POST') {
     const body = readJson(await readBody(request));
     const itemId = typeof body.itemId === 'string' ? body.itemId : '';
+    const answer = typeof body.answer === 'string' ? body.answer.trim() : '';
+    let correct = ['q1', 'q2', 'q7', 'q8', 'q9'].includes(itemId);
+    if (itemId === 'li1') correct = answer === 'B';
+    else if (itemId === 'li2') correct = answer === 'true';
+    else if (itemId === 'li3') correct = Number.isFinite(Number(answer)) && Math.abs(Number(answer) - 62) <= 0.62;
+    else if (itemId === 'ls1') correct = answer === 'true';
     sendJson(response, 200, {
-      correct: ['q1', 'q2', 'q7', 'q8', 'q9'].includes(itemId),
+      correct,
       explanation: `解析-${itemId}`,
     });
     return;

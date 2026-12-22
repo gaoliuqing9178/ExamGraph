@@ -8,10 +8,13 @@ import type {
   LearnView,
   Lecture,
 } from '@examgraph/schema';
-import { RouterLink } from 'vue-router';
 
 import type { QuizQuestionProjection } from '../../api/client.js';
-import { formatSourceCoverageBadge } from '../../lib/learn.js';
+import LectureView from './LectureView.vue';
+import PracticeView, {
+  type InlineSummaryInfo,
+  type SelfcheckSummaryInfo,
+} from './PracticeView.vue';
 
 defineProps<{
   courseId: string;
@@ -20,6 +23,7 @@ defineProps<{
   activeView: LearnView;
   lecture: Lecture | null;
   lectureStatus: 'loading' | 'ready' | 'pending';
+  lectureGeneratedAt: string | null;
   audioAsset: AudioAsset | null;
   audioStatus: 'loading' | 'ready' | 'pending' | 'missing';
   audioMs: number;
@@ -29,12 +33,20 @@ defineProps<{
   docPageStatus: 'loading' | 'ready' | 'missing';
   highlightedBlocks: readonly string[];
   quizItems: readonly QuizQuestionProjection[];
+  inlineSummary: InlineSummaryInfo | null;
+  selfcheckSummary: SelfcheckSummaryInfo | null;
+  isDone: boolean;
+  busy: boolean;
 }>();
 
 const emit = defineEmits<{
   locateEvidence: [ev: Evidence];
   updateAudioMs: [ms: number];
   switchView: [view: LearnView];
+  inlineCompleted: [payload: { correctCount: number; totalCount: number }];
+  resetInline: [];
+  selfcheckCompleted: [payload: { passed: boolean }];
+  selfcheckSkipped: [];
 }>();
 
 function handleAudioInput(event: Event): void {
@@ -51,82 +63,14 @@ function handleAudioInput(event: Event): void {
     :data-node-id="nodeId"
   >
     <template v-if="activeView === 'lecture'">
-      <div v-if="lectureStatus === 'loading' || lectureStatus === 'pending'" class="placeholder" data-testid="lecture-placeholder">
-        <p><strong>讲义生成中</strong>，可先切换至「原页」或「练习」继续学习。</p>
-        <div class="placeholder-actions">
-          <button type="button" @click="emit('switchView', 'source')">查看原页</button>
-          <button type="button" @click="emit('switchView', 'practice')">开始练习</button>
-        </div>
-      </div>
-      <article v-else-if="lecture !== null" class="lecture-article">
-        <div class="attribution">
-          <span>AI 生成讲义 · 请结合原页核对</span>
-          <span
-            v-if="formatSourceCoverageBadge(lecture) !== null"
-            class="coverage-badge"
-            :class="{ degraded: formatSourceCoverageBadge(lecture)!.degraded }"
-            data-testid="lecture-coverage"
-          >
-            {{ formatSourceCoverageBadge(lecture)!.text }}
-          </span>
-        </div>
-
-        <section id="sec-tldr" class="lecture-section">
-          <h3>一句话结论</h3>
-          <p>{{ lecture.tldr }}</p>
-        </section>
-
-        <section
-          v-for="section in lecture.outline"
-          :id="`sec-${section.id}`"
-          :key="section.id"
-          class="lecture-section"
-        >
-          <div class="section-head">
-            <h3>{{ section.title }}</h3>
-            <button
-              v-if="section.evidence.length > 0"
-              type="button"
-              class="locate-btn"
-              @click="emit('locateEvidence', section.evidence[0]!)"
-            >
-              定位原文（第 {{ section.evidence[0]!.page }} 页）
-            </button>
-          </div>
-          <p>{{ section.body }}</p>
-          <pre v-if="section.formula" class="formula">{{ section.formula }}</pre>
-        </section>
-
-        <section v-if="lecture.workedExample" id="sec-example" class="lecture-section">
-          <h3>例题</h3>
-          <p>{{ lecture.workedExample.stem }}</p>
-          <ol>
-            <li v-for="(step, idx) in lecture.workedExample.steps" :key="idx">
-              {{ step.text }}
-            </li>
-          </ol>
-          <p><strong>答案：</strong>{{ lecture.workedExample.answer }}</p>
-        </section>
-
-        <section id="sec-pitfalls" class="lecture-section">
-          <h3>常见误区</h3>
-          <ul>
-            <li v-for="(pitfall, idx) in lecture.pitfalls" :key="idx">{{ pitfall }}</li>
-          </ul>
-        </section>
-
-        <section v-if="lecture.memoryHook" id="sec-hook" class="lecture-section">
-          <h3>记忆锚点</h3>
-          <p>{{ lecture.memoryHook }}</p>
-        </section>
-
-        <section id="sec-selfcheck" class="lecture-section">
-          <h3>自检</h3>
-          <ol>
-            <li v-for="(question, idx) in lecture.selfCheck" :key="idx">{{ question }}</li>
-          </ol>
-        </section>
-      </article>
+      <LectureView
+        :node="node"
+        :lecture="lecture"
+        :lecture-status="lectureStatus"
+        :generated-at="lectureGeneratedAt"
+        @locate-evidence="emit('locateEvidence', $event)"
+        @switch-view="emit('switchView', $event)"
+      />
     </template>
 
     <template v-else-if="activeView === 'listen'">
@@ -213,20 +157,21 @@ function handleAudioInput(event: Event): void {
     </template>
 
     <template v-else>
-      <section class="practice-panel" data-testid="practice-panel">
-        <h3>节点练习（{{ node?.title ?? nodeId }}）</h3>
-        <div v-if="quizItems.length === 0" class="placeholder" data-testid="practice-placeholder">
-          <p>当前节点暂无客观题（可前往课程诊断微测或标记完成）。</p>
-          <RouterLink :to="`/c/${encodeURIComponent(courseId)}/quiz`">前往诊断微测</RouterLink>
-        </div>
-        <ol v-else class="quiz-list">
-          <li v-for="item in quizItems" :key="item.id" class="quiz-item">
-            <span class="quiz-tier">{{ item.trustTier }}</span>
-            <p>{{ item.stem }}</p>
-          </li>
-        </ol>
-        <p class="muted">完整答题与即时判分交互由 WEB-09 接入。</p>
-      </section>
+      <PracticeView
+        :course-id="courseId"
+        :node-id="nodeId"
+        :node="node"
+        :quiz-items="quizItems"
+        :open-self-checks="lecture?.selfCheck ?? []"
+        :inline-summary="inlineSummary"
+        :selfcheck-summary="selfcheckSummary"
+        :is-done="isDone"
+        :busy="busy"
+        @inline-completed="emit('inlineCompleted', $event)"
+        @reset-inline="emit('resetInline')"
+        @selfcheck-completed="emit('selfcheckCompleted', $event)"
+        @selfcheck-skipped="emit('selfcheckSkipped')"
+      />
     </template>
   </div>
 </template>

@@ -103,12 +103,13 @@ export interface PlanRequest {
   state: UserStudyState;
   params: PlanParams;
   selfcheckFailed?: string[];
+  addSelfcheckFailed?: string[];
   misunderstood?: string[];
   addMisunderstood?: string[];
 }
 
 export type LectureFetchResult =
-  | { status: 'ready'; lecture: Lecture }
+  | { status: 'ready'; lecture: Lecture; generatedAt?: string }
   | { status: 'pending' | 'queued' | 'running'; jobId?: string };
 
 export type AudioFetchResult =
@@ -124,6 +125,8 @@ export interface PlanDryRunRequest {
   edit: Partial<UserStudyState['edits']>;
   state?: UserStudyState;
   params?: PlanParams;
+  addMisunderstood?: string[];
+  addSelfcheckFailed?: string[];
 }
 
 export interface PlanDryRunResponse extends Plan {
@@ -361,11 +364,11 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   const fetchWithStatus = async (
     path: string,
     silentError = true,
-  ): Promise<{ status: number; body: unknown }> => {
+  ): Promise<{ status: number; body: unknown; headers: Headers }> => {
     const url = joinUrl(baseUrl, path);
     const headers = authHeaders();
     const response = await fetchImpl(url, { headers });
-    if (response.status === 404) return { status: 404, body: null };
+    if (response.status === 404) return { status: 404, body: null, headers: response.headers };
     if (!response.ok) {
       let text: string | null;
       try {
@@ -375,8 +378,12 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       }
       throw buildApiError(response.status, url, text, silentError ? undefined : onError);
     }
-    if (response.status === 204) return { status: 204, body: null };
-    return { status: response.status, body: (await response.json()) as unknown };
+    if (response.status === 204) return { status: 204, body: null, headers: response.headers };
+    return {
+      status: response.status,
+      body: (await response.json()) as unknown,
+      headers: response.headers,
+    };
   };
 
   const getLecture = async (courseId: string, nodeId: string): Promise<LectureFetchResult> => {
@@ -394,7 +401,14 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         ...(typeof record['jobId'] === 'string' ? { jobId: record['jobId'] } : {}),
       };
     }
-    return { status: 'ready', lecture: result.body as Lecture };
+    const lastModified = result.headers.get('last-modified');
+    return {
+      status: 'ready',
+      lecture: result.body as Lecture,
+      ...(lastModified !== null && lastModified.trim() !== ''
+        ? { generatedAt: lastModified.trim() }
+        : {}),
+    };
   };
 
   const getDocPage = (courseId: string, docId: string, page: number): Promise<DocPage> =>
