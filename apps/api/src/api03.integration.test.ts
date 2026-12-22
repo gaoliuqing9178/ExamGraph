@@ -953,4 +953,88 @@ describe.runIf(PG_TEST)('API-03 真实入口集成验收', () => {
     );
     expect(countAll.rows[0]?.n).toBe(23);
   });
+
+  it('addMisunderstood 跨会话增量追加去重，不删除历史反馈，且拒绝非法 nodeId 与 dry-run 零写入', async () => {
+    const app = makeApp();
+    const user = newUser('addfb');
+    const course = await setupCourse(app, user, { name: '增量反馈课程', tag: 'f' });
+    const state = makeState(course.courseId);
+
+    // 1. 会话 1 追加节点 a（同时验证 selfcheckFailed 独立保留）
+    const r1 = await postPlan(app, user, course.courseId, {
+      state,
+      params: BASE_PARAMS,
+      selfcheckFailed: [course.ids.c],
+      addMisunderstood: [course.ids.a],
+    });
+    expect(r1.statusCode, r1.body).toBe(200);
+    const p1 = r1.json<Plan>();
+    expect(p1.design.judgments.find((j) => j.nodeId === course.ids.a)?.factors.penalty).toBe(0.25);
+
+    // 2. 新会话 2 仅传 addMisunderstood: [b]，不得删除 a 或 selfcheckFailed
+    const app2 = makeApp();
+    const r2 = await postPlan(app2, user, course.courseId, {
+      state,
+      params: BASE_PARAMS,
+      addMisunderstood: [course.ids.b],
+    });
+    expect(r2.statusCode, r2.body).toBe(200);
+    // 重复追加已有节点 a，集合仍保持 [a, b] 去重
+    const r2dup = await postPlan(app2, user, course.courseId, {
+      state,
+      params: BASE_PARAMS,
+      addMisunderstood: [course.ids.a],
+    });
+    expect(r2dup.statusCode, r2dup.body).toBe(200);
+    const p2 = r2dup.json<Plan>();
+    expect(p2.design.judgments.find((j) => j.nodeId === course.ids.a)?.factors.penalty).toBe(0.25);
+    expect(p2.design.judgments.find((j) => j.nodeId === course.ids.b)?.factors.penalty).toBe(0.25);
+    expect(p2.design.judgments.find((j) => j.nodeId === course.ids.c)?.factors.penalty).toBe(0.25);
+
+    const rows = await pool.query<{ node_id: string; kind: string }>(
+      `select node_id, kind from api.plan_feedback
+       where user_id = $1 and course_id = $2
+       order by kind asc, node_id asc`,
+      [user, course.courseId],
+    );
+    expect(rows.rows).toEqual([
+      { node_id: course.ids.a, kind: 'misunderstood' },
+      { node_id: course.ids.b, kind: 'misunderstood' },
+      { node_id: course.ids.c, kind: 'selfcheck_failed' },
+    ]);
+
+    // 3. dry-run 带 addMisunderstood 仅预览，不落库
+    const dryRes = await app2.inject({
+      method: 'POST',
+      url: `/api/v1/courses/${course.courseId}/plan/dry-run`,
+      headers: { authorization: `Bearer ${user}` },
+      payload: { edit: {}, addMisunderstood: [course.ids.d] },
+    });
+    expect(dryRes.statusCode, dryRes.body).toBe(200);
+    expect(
+      dryRes.json<Plan>().design.judgments.find((j) => j.nodeId === course.ids.d)?.factors.penalty,
+    ).toBe(0.25);
+    const afterDry = await pool.query<{ node_id: string }>(
+      `select node_id from api.plan_feedback
+       where user_id = $1 and course_id = $2 and kind = 'misunderstood'
+       order by node_id asc`,
+      [user, course.courseId],
+    );
+    expect(afterDry.rows.map((r) => r.node_id)).toEqual([course.ids.a, course.ids.b]);
+
+    // 4. 非法节点 ID → 400 且不改变已有集合
+    const badRes = await postPlan(app2, user, course.courseId, {
+      state,
+      params: BASE_PARAMS,
+      addMisunderstood: ['unknown_node_xyz'],
+    });
+    expect(badRes.statusCode).toBe(400);
+    const afterBad = await pool.query<{ node_id: string }>(
+      `select node_id from api.plan_feedback
+       where user_id = $1 and course_id = $2 and kind = 'misunderstood'
+       order by node_id asc`,
+      [user, course.courseId],
+    );
+    expect(afterBad.rows.map((r) => r.node_id)).toEqual([course.ids.a, course.ids.b]);
+  });
 });

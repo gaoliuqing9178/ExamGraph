@@ -12,7 +12,8 @@
  *   diagram_judgments/api.plan_feedback/jobs 均不变）。成环返回 400 INVALID_PAYLOAD，
  *   `details = { reason: 'cycle', cycle: string[] }`。
  * - 反馈：`selfcheckFailed` / `misunderstood` 为当前有效反馈集合，传入即替换该类集合
- *   （`[]` 清空，省略则保留已存值），持久化到 `api.plan_feedback`；每节点每类贡献
+ *   （`[]` 清空，省略则保留已存值），持久化到 `api.plan_feedback`；`addMisunderstood`
+ *   （D4 方案 A，2026-12-22）在既有集合基础上追加去重，不删除历史行；每节点每类贡献
  *   0.25 penalty（由 ENGINE-10 去重计算）。
  * - 锁定：`lockedTasks` 显式传入今日已开始原子任务（PlanTask 形状），原样交给引擎；
  *   省略时按 `learning_events` 当日（UTC 日期，可由 `today` 覆盖）与 `state.progress`
@@ -72,6 +73,7 @@ const PlanBodySchema = z.object({
   lockedTasks: z.array(PlanTaskSchema).optional(),
   selfcheckFailed: z.array(z.string().min(1)).optional(),
   misunderstood: z.array(z.string().min(1)).optional(),
+  addMisunderstood: z.array(z.string().min(1)).optional(),
   today: TODAY_SCHEMA.optional(),
 }).strict();
 
@@ -82,6 +84,7 @@ const DryRunBodySchema = z.object({
   lockedTasks: z.array(PlanTaskSchema).optional(),
   selfcheckFailed: z.array(z.string().min(1)).optional(),
   misunderstood: z.array(z.string().min(1)).optional(),
+  addMisunderstood: z.array(z.string().min(1)).optional(),
   today: TODAY_SCHEMA.optional(),
 }).strict();
 
@@ -118,6 +121,7 @@ interface FeedbackPersist {
 interface FeedbackOverrides {
   selfcheckFailed?: string[] | undefined;
   misunderstood?: string[] | undefined;
+  addMisunderstood?: string[] | undefined;
 }
 
 type UserEditsPatch = { [K in keyof UserEdits]?: UserEdits[K] | undefined };
@@ -263,6 +267,13 @@ function resolveFeedback(
     misunderstood.clear();
     for (const id of next) misunderstood.add(id);
     persist.misunderstood = next;
+  }
+  if (overrides.addMisunderstood !== undefined) {
+    const additions = validateFeedbackIds(overrides.addMisunderstood, graph, 'addMisunderstood');
+    if (additions.length > 0) {
+      for (const id of additions) misunderstood.add(id);
+      persist.misunderstood = [...misunderstood].sort();
+    }
   }
   return {
     sets: {
