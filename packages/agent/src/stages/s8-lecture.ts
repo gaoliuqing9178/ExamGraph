@@ -99,12 +99,18 @@ const RawEvidenceSchema = z.object({
   blocks: z.array(z.string().min(1)).min(1),
 });
 
+const optionalNonEmptyString = z.preprocess(
+  (value) =>
+    value === null || (typeof value === 'string' && value.trim() === '') ? undefined : value,
+  z.string().min(1).optional(),
+);
+
 const ModelSectionSchema = z.object({
-  id: z.string().min(1).optional(),
+  id: optionalNonEmptyString,
   title: z.string().min(1),
   body: z.string().min(1),
-  formula: z.string().min(1).optional(),
-  speech: z.string().min(1).optional(),
+  formula: optionalNonEmptyString,
+  speech: optionalNonEmptyString,
   evidence: z.array(RawEvidenceSchema).min(1),
 });
 
@@ -114,7 +120,7 @@ const ModelWorkedExampleSchema = z.object({
     .array(
       z.object({
         text: z.string().min(1),
-        formula: z.string().min(1).optional(),
+        formula: optionalNonEmptyString,
       }),
     )
     .min(3)
@@ -123,12 +129,17 @@ const ModelWorkedExampleSchema = z.object({
   evidence: z.array(RawEvidenceSchema).min(1),
 });
 
+const optionalWorkedExample = z.preprocess(
+  (value) => (value === null ? undefined : value),
+  ModelWorkedExampleSchema.optional(),
+);
+
 const ModelLectureSchema = z.object({
   tldr: z.string().min(1),
   outline: z.array(ModelSectionSchema).min(3).max(6),
-  workedExample: ModelWorkedExampleSchema.optional(),
+  workedExample: optionalWorkedExample,
   pitfalls: z.array(z.string().min(1)).min(2).max(4),
-  memoryHook: z.string().min(1).optional(),
+  memoryHook: optionalNonEmptyString,
   selfCheck: z.array(z.string().min(1)).length(3),
 });
 
@@ -198,6 +209,8 @@ function buildUserPrompt(input: S8Input, material: SourceMaterial, glossary: rea
     '',
     '原页块（只能引用以下 page 与 block，不要引用其他页或块）：',
     material.sourceText === '' ? '（无可用原文）' : material.sourceText,
+    '',
+    '输出语言硬要求：即使上述原页块为英文，tldr、每个 section 的 title 与 body、workedExample（stem/steps/answer）、pitfalls、memoryHook 和 selfCheck 仍必须用简体中文撰写；专业术语、协议名与命令原词可括号保留或直接嵌入中文句子（例如「二层交换机（Layer 2 switch）通过 MAC table 转发」）。',
   ].join('\n');
 }
 
@@ -286,6 +299,23 @@ interface NormalizedSection {
   evidenceFilled: boolean;
 }
 
+function sanitizeFormula(raw: string | undefined): string | undefined {
+  if (raw === undefined) return undefined;
+  let cleaned = raw.trim();
+  if (cleaned === '') return undefined;
+  // 去掉模型误塞入 formula 的 CLI 多行配置片段（含字面 \n 或真实换行）
+  if (cleaned.includes('\\n') || cleaned.includes('\n')) return undefined;
+  // 去掉模型误包在 formula 外层的 $...$ / $$...$$ 定界符（KaTeX math mode 内禁用 $）
+  const wrapped = cleaned.match(/^(\$\$|\$)([\s\S]+?)\1$/u);
+  if (wrapped?.[2] !== undefined) cleaned = wrapped[2].trim();
+  if (cleaned === '') return undefined;
+  // KaTeX 不允许在 \text{...} 内使用 \mu 等希腊字母命令，替换为对应 Unicode 符号（合并命令后空格）
+  cleaned = cleaned.replace(/\\text\{([^{}]*)\}/gu, (_m, inner: string) =>
+    `\\text{${inner.replace(/\\mu(?:\s+(?=[a-zA-Z])|\b)/gu, 'μ')}}`,
+  );
+  return cleaned;
+}
+
 function normalizeSection(
   raw: ModelSection,
   index: number,
@@ -318,14 +348,13 @@ function normalizeSection(
   if (evidence.length === 0) {
     evidence = fallbackEvidence(`${title} ${body}`, material, glossary, node, warnings, id);
   }
+  const formula = sanitizeFormula(raw.formula);
   const section: Lecture['outline'][number] = {
     id,
     title,
     body,
     evidence,
-    ...(raw.formula === undefined || raw.formula.trim() === ''
-      ? {}
-      : { formula: raw.formula.trim() }),
+    ...(formula === undefined ? {} : { formula }),
     ...(raw.speech === undefined || sanitizeSpeakableText(raw.speech) === ''
       ? {}
       : { speech: sanitizeSpeakableText(raw.speech) }),
@@ -350,11 +379,10 @@ function normalizeWorkedExample(
   const answer = sanitizeSpeakableText(raw.answer) || raw.answer.trim();
   const steps = raw.steps.map((step) => {
     const text = sanitizeSpeakableText(step.text) || step.text.trim();
+    const stepFormula = sanitizeFormula(step.formula);
     return {
       text,
-      ...(step.formula === undefined || step.formula.trim() === ''
-        ? {}
-        : { formula: step.formula.trim() }),
+      ...(stepFormula === undefined ? {} : { formula: stepFormula }),
     };
   });
   if (evidence.length === 0 || stem === '' || answer === '' || steps.length < 3) return undefined;
@@ -399,30 +427,131 @@ function splitUnitText(text: string): [string, string] | null {
   return null;
 }
 
+const MAX_DEGRADED_SECTION_CHARS = 1200;
+
 interface OutlineUnit {
+  title?: string;
   text: string;
   evidence: Evidence[];
 }
 
+function collapseRepeatedPhrases(text: string): string {
+  let out = text.replace(/\s+/gu, ' ').trim();
+  const repeatRe = /\b([A-Za-z0-9]+(?:\s+[A-Za-z0-9]+){0,3})(?:\s+\1\b)+/giu;
+  for (let pass = 0; pass < 3; pass += 1) {
+    const next = out.replace(repeatRe, '$1');
+    if (next === out) break;
+    out = next;
+  }
+  return out.trim();
+}
+
+function formatDegradedTitle(blocks: readonly SourceBlock[], index: number): string {
+  if (blocks.length === 0) return `原文要点 ${index + 1}`;
+  let minPage = Infinity;
+  let maxPage = -Infinity;
+  for (const block of blocks) {
+    if (block.page < minPage) minPage = block.page;
+    if (block.page > maxPage) maxPage = block.page;
+  }
+  if (!Number.isFinite(minPage) || !Number.isFinite(maxPage)) return `原文要点 ${index + 1}`;
+  if (minPage === maxPage) return `第 ${minPage} 页要点（${index + 1}）`;
+  return `第 ${minPage}–${maxPage} 页要点（${index + 1}）`;
+}
+
+function capDegradedText(text: string): string {
+  const chars = Array.from(text);
+  if (chars.length <= MAX_DEGRADED_SECTION_CHARS) return text;
+  const budget = MAX_DEGRADED_SECTION_CHARS - 20;
+  return `${chars.slice(0, budget).join('').trim()}…（其余请对照原页）`;
+}
+
 function buildDegradedOutlineUnits(material: SourceMaterial, node: S8NodeInput): OutlineUnit[] {
+  const seenText = new Set<string>();
+  const cleanedEntries: { block: SourceBlock; text: string }[] = [];
+  for (const block of material.blocks) {
+    const text = collapseRepeatedPhrases(sanitizeSpeakableText(block.text));
+    if (text === '') continue;
+    const key = normalizeForMatch(text);
+    if (seenText.has(key)) continue;
+    seenText.add(key);
+    cleanedEntries.push({ block, text });
+  }
+
   const units: OutlineUnit[] = [];
-  if (material.blocks.length > 6) {
-    for (const block of material.blocks.slice(0, 5)) {
-      units.push({ text: block.text, evidence: blocksToEvidence([block], material.docId) });
-    }
-    const rest = material.blocks.slice(5);
-    units.push({
-      text: rest.map((block) => block.text).join(' '),
-      evidence: blocksToEvidence(rest, material.docId),
-    });
-  } else if (material.blocks.length > 0) {
-    for (const block of material.blocks) {
-      units.push({ text: block.text, evidence: blocksToEvidence([block], material.docId) });
-    }
-  } else {
+  if (cleanedEntries.length === 0) {
     const nodeEvidence = node.evidence ?? [];
     if (nodeEvidence.length === 0) throw new Error(`S8: 节点 ${node.id} 缺少可引用证据`);
     units.push({ text: node.summary || node.title, evidence: [...nodeEvidence] });
+  } else if (cleanedEntries.length <= 3) {
+    for (const entry of cleanedEntries) {
+      units.push({
+        title: formatDegradedTitle([entry.block], units.length),
+        text: capDegradedText(entry.text),
+        evidence: blocksToEvidence([entry.block], material.docId),
+      });
+    }
+  } else {
+    // 均衡切分为 3–6 段，合并短表头/单字标签，避免前 5 块拆成碎词而第 6 块堆成数千字巨墙
+    const totalChars = cleanedEntries.reduce((sum, entry) => sum + Array.from(entry.text).length, 0);
+    const targetCount = Math.min(6, Math.max(3, Math.ceil(totalChars / 450)));
+    const targetChars = Math.max(120, Math.ceil(totalChars / targetCount));
+    const groups: { block: SourceBlock; text: string }[][] = [];
+    let current: { block: SourceBlock; text: string }[] = [];
+    let currentChars = 0;
+
+    for (let i = 0; i < cleanedEntries.length; i += 1) {
+      const entry = cleanedEntries[i]!;
+      const len = Array.from(entry.text).length;
+      const pageChanged =
+        current.length > 0 && current[current.length - 1]!.block.page !== entry.block.page;
+      const shouldFlush =
+        current.length > 0 &&
+        groups.length < targetCount - 1 &&
+        ((currentChars >= targetChars && currentChars >= 40) ||
+          (pageChanged && currentChars >= 120));
+      if (shouldFlush) {
+        groups.push(current);
+        current = [];
+        currentChars = 0;
+      }
+      current.push(entry);
+      currentChars += len + 2;
+    }
+    if (current.length > 0) groups.push(current);
+
+    // 合并过短分组（如孤立 1–2 字符表头/节点标签 "C"/"D"/"R2"）到字数较少的相邻分组
+    const groupTextLen = (group: readonly { text: string }[]): number =>
+      Array.from(group.map((entry) => entry.text).join('； ')).length;
+    while (groups.length > 1) {
+      const shortIdx = groups.findIndex((group) => groupTextLen(group) < 20);
+      if (shortIdx < 0) break;
+      const shortGroup = groups[shortIdx]!;
+      if (shortIdx === 0) {
+        groups[1] = [...shortGroup, ...groups[1]!];
+      } else if (shortIdx === groups.length - 1) {
+        groups[shortIdx - 1] = [...groups[shortIdx - 1]!, ...shortGroup];
+      } else {
+        const leftLen = groupTextLen(groups[shortIdx - 1]!);
+        const rightLen = groupTextLen(groups[shortIdx + 1]!);
+        if (leftLen <= rightLen) {
+          groups[shortIdx - 1] = [...groups[shortIdx - 1]!, ...shortGroup];
+        } else {
+          groups[shortIdx + 1] = [...shortGroup, ...groups[shortIdx + 1]!];
+        }
+      }
+      groups.splice(shortIdx, 1);
+    }
+
+    for (const [index, group] of groups.entries()) {
+      const groupBlocks = group.map((entry) => entry.block);
+      const joined = group.map((entry) => entry.text).join('； ');
+      units.push({
+        title: formatDegradedTitle(groupBlocks, index),
+        text: capDegradedText(joined),
+        evidence: blocksToEvidence(groupBlocks, material.docId),
+      });
+    }
   }
 
   let guard = 0;
@@ -466,7 +595,7 @@ function buildDegradedLectureBase(
   const units = buildDegradedOutlineUnits(material, node);
   const outline: Lecture['outline'] = units.map((unit, index) => ({
     id: `s${index + 1}`,
-    title: `原文要点 ${index + 1}`,
+    title: unit.title ?? `原文要点 ${index + 1}`,
     body: sanitizeSpeakableText(unit.text) || node.title,
     evidence: unit.evidence,
   }));

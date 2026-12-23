@@ -498,4 +498,137 @@ describe('AGENT-08 S8 讲义生成与校验', () => {
     expect(result.stats.meanSourceCoverage).toBeGreaterThanOrEqual(0.75);
     expect(result.stats.llmCalls).toBe(2);
   });
+
+  it('GATE-02 回归：模型对可选字段返回 null 或空字符串时规范化接受而非触发 INVALID_OUTPUT 降级', async () => {
+    const rawWithNulls = {
+      ...validRawLecture(),
+      workedExample: null,
+      memoryHook: '',
+      outline: validRawLecture().outline.map((sec, idx) => ({
+        ...sec,
+        formula: idx === 0 ? '' : null,
+        speech: idx === 0 ? null : '   ',
+      })),
+    };
+    const { client } = stubClient((req) => {
+      // 模拟 LLMClient 内部对 req.schema 的 safeParse 行为
+      const parsed = req.schema.safeParse(rawWithNulls);
+      if (!parsed.success) throw new ModelFailure('INVALID_OUTPUT');
+      return parsed.data;
+    });
+    const result = await generateLecture(makeInput(), client, job);
+    expect(result.degraded).toBe(false);
+    expect(result.lecture.status).toBe('verified');
+    expect(result.lecture.workedExample).toBeUndefined();
+    expect(result.lecture.memoryHook).toBeUndefined();
+    expect(result.lecture.outline[0]?.formula).toBeUndefined();
+    expect(result.lecture.outline[0]?.speech).toBeUndefined();
+    expect(LectureSchema.safeParse(result.lecture).success).toBe(true);
+  });
+
+  it('GATE-02 回归：降级大纲去重图示重复标签、不拆出单字表头段、单段长度有上限且均衡', async () => {
+    const noisyBlocks: DocPage['blocks'] = [
+      { id: 'sp1', kind: 'text', order: 0, text: 'Bridges and Layer 2 switches' },
+      { id: 'sp2', kind: 'text', order: 1, text: 'Element' },
+      { id: 'sp3', kind: 'text', order: 2, text: 'Addresses' },
+      { id: 'sp4', kind: 'text', order: 3, text: 'A' },
+      { id: 'sp5', kind: 'text', order: 4, text: '7 Application 7 Application 7 Application 7 Application 6 Presentation 6 Presentation' },
+      ...Array.from({ length: 18 }, (_, i) => ({
+        id: `sp${10 + i}`,
+        kind: 'text' as const,
+        order: 10 + i,
+        text: `Segment ${i + 1}: OSPF routers exchange LSAs and switches forward Ethernet frames using MAC tables. `.repeat(6).trim(),
+      })),
+    ];
+    const noisyPages: DocPage[] = [page('d1', 1, noisyBlocks)];
+    const node = ospfNode({
+      id: 'n-noisy',
+      pageSpan: { docId: 'd1', from: 1, to: 1 },
+      evidence: [{ docId: 'd1', page: 1, blocks: ['sp1'] }],
+    });
+    const { client } = stubClient(() => new ModelFailure('LLM_UPSTREAM_ERROR'));
+    const result = await generateLecture({ node, pages: noisyPages }, client, job);
+    expect(result.lecture.status).toBe('degraded');
+    expect(result.lecture.outline.length).toBeGreaterThanOrEqual(3);
+    expect(result.lecture.outline.length).toBeLessThanOrEqual(6);
+    for (const sec of result.lecture.outline) {
+      expect(sec.body.trim().length).toBeGreaterThan(20);
+      expect(sec.body.length).toBeLessThanOrEqual(1250);
+      expect(sec.body).not.toContain('7 Application 7 Application');
+      expect(sec.body).not.toContain('6 Presentation 6 Presentation');
+      expect(sec.evidence.length).toBeGreaterThanOrEqual(1);
+    }
+    expect(LectureSchema.safeParse(result.lecture).success).toBe(true);
+  });
+
+  it('GATE-02 回归：formula 清洗 \\text{\\mu} 与误塞的 CLI \\n 片段', async () => {
+    const raw = {
+      ...validRawLecture(),
+      outline: validRawLecture().outline.map((sec, idx) =>
+        idx === 0
+          ? { ...sec, formula: '30 \\text{ \\mu s}' }
+          : idx === 1
+            ? { ...sec, formula: 'interface Serial0/0\\n ip unnumbered Loopback0' }
+            : sec,
+      ),
+    };
+    const { client } = stubClient(() => raw);
+    const result = await generateLecture(makeInput(), client, job);
+    expect(result.lecture.outline[0]?.formula).toBe('30 \\text{ μs}');
+    expect(result.lecture.outline[1]?.formula).toBeUndefined();
+  });
+
+  it('GATE-02 回归：formula 剥离外层 $...$ 与 $$...$$ 定界符', async () => {
+    const raw = {
+      ...validRawLecture(),
+      outline: validRawLecture().outline.map((sec, idx) =>
+        idx === 0
+          ? { ...sec, formula: '$2^6 - 2 = 62$' }
+          : idx === 1
+            ? { ...sec, formula: '$$\\text{Size} = 2^{32-p}$$' }
+            : sec,
+      ),
+    };
+    const { client } = stubClient(() => raw);
+    const result = await generateLecture(makeInput(), client, job);
+    expect(result.lecture.outline[0]?.formula).toBe('2^6 - 2 = 62');
+    expect(result.lecture.outline[1]?.formula).toBe('\\text{Size} = 2^{32-p}');
+  });
+
+  it('AGENT-08 r3 AC4 回归：短标签后紧邻尾部大块（n-ecmp R2 与 A/B/C/D 嘈杂页）不产出 1–2 字符孤立碎段', async () => {
+    const ecmpBlocks: DocPage['blocks'] = [
+      { id: 'sp1', kind: 'text', order: 0, text: 'ECMP distributes traffic across equal-cost routes using flow hashing. '.repeat(7).trim() },
+      { id: 'sp2', kind: 'text', order: 1, text: 'Load sharing prevents polarization when tuple hashing includes ports. '.repeat(4).trim() },
+      { id: 'sp6', kind: 'text', order: 2, text: 'R2' },
+      { id: 'note!sp3', kind: 'note', order: -1, role: 'note', text: 'Speaker note explaining why equal-cost multipath improves utilization without loops. '.repeat(8).trim() },
+    ];
+    const ecmpNode = ospfNode({ id: 'n-ecmp-r', pageSpan: { docId: 'd1', from: 114, to: 114 }, evidence: [{ docId: 'd1', page: 114, blocks: ['sp1'] }] });
+    const { client } = stubClient(() => new ModelFailure('LLM_UPSTREAM_ERROR'));
+    const ecmpRes = await generateLecture({ node: ecmpNode, pages: [page('d1', 114, ecmpBlocks)] }, client, job);
+    expect(ecmpRes.lecture.status).toBe('degraded');
+    expect(ecmpRes.lecture.outline.length).toBeGreaterThanOrEqual(3);
+    expect(ecmpRes.lecture.outline.length).toBeLessThanOrEqual(6);
+    for (const sec of ecmpRes.lecture.outline) {
+      expect(sec.body.trim().length).toBeGreaterThanOrEqual(20);
+    }
+
+    const abcdBlocks: DocPage['blocks'] = [
+      { id: 'sp1', kind: 'text', order: 0, text: 'Router Router Router Switch Switch' },
+      { id: 'sp2', kind: 'text', order: 1, text: 'A' },
+      { id: 'sp3', kind: 'text', order: 2, text: 'B' },
+      { id: 'sp4', kind: 'text', order: 3, text: 'C' },
+      { id: 'sp5', kind: 'text', order: 4, text: 'D' },
+      { id: 'sp6', kind: 'text', order: 5, text: 'Router Switch' },
+      { id: 'sp7', kind: 'text', order: 6, text: 'Long explanation of routing tables, forwarding behavior, and packet headers. '.repeat(30).trim() },
+    ];
+    const noisyNode = ospfNode({ id: 'n-abcd', pageSpan: { docId: 'd1', from: 1, to: 1 }, evidence: [{ docId: 'd1', page: 1, blocks: ['sp1'] }] });
+    const noisyRes = await generateLecture({ node: noisyNode, pages: [page('d1', 1, abcdBlocks)] }, client, job);
+    expect(noisyRes.lecture.status).toBe('degraded');
+    expect(noisyRes.lecture.outline.length).toBeGreaterThanOrEqual(3);
+    expect(noisyRes.lecture.outline.length).toBeLessThanOrEqual(6);
+    for (const sec of noisyRes.lecture.outline) {
+      expect(sec.body.trim().length).toBeGreaterThanOrEqual(20);
+      expect(sec.body.length).toBeLessThanOrEqual(1200);
+    }
+  });
 });
