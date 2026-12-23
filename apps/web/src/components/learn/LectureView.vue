@@ -9,13 +9,15 @@ import { formatSourceCoverageBadge } from '../../lib/learn.js';
 const props = defineProps<{
   node: KnowledgeNode | null;
   lecture: Lecture | null;
-  lectureStatus: 'loading' | 'ready' | 'pending';
+  lectureStatus: 'loading' | 'ready' | 'pending' | 'error';
+  lectureError?: string;
   generatedAt: string | null;
 }>();
 
 const emit = defineEmits<{
   locateEvidence: [ev: Evidence];
   switchView: [view: 'source' | 'practice'];
+  retryLecture: [];
 }>();
 
 const glossaryOpen = ref(false);
@@ -35,7 +37,16 @@ function renderedFormula(formula: string) {
 </script>
 
 <template>
-  <div v-if="lectureStatus === 'loading' || lectureStatus === 'pending'" class="placeholder" data-testid="lecture-placeholder">
+  <div v-if="lectureStatus === 'error'" class="placeholder error-placeholder" role="alert" data-testid="lecture-error">
+    <p><strong>讲义加载失败</strong>：{{ lectureError || '请稍后重试。' }}</p>
+    <div class="placeholder-actions">
+      <button type="button" data-testid="lecture-retry" @click="emit('retryLecture')">重试加载讲义</button>
+      <button type="button" @click="emit('switchView', 'source')">查看原页</button>
+      <button type="button" @click="emit('switchView', 'practice')">开始练习</button>
+    </div>
+  </div>
+
+  <div v-else-if="lectureStatus === 'loading' || lectureStatus === 'pending'" class="placeholder" data-testid="lecture-placeholder">
     <p><strong>讲义生成中</strong>，可先切换至「原页」或「练习」继续学习。</p>
     <div class="placeholder-actions">
       <button type="button" @click="emit('switchView', 'source')">查看原页</button>
@@ -191,6 +202,12 @@ function renderedFormula(formula: string) {
   padding: 16px;
   background: #f9fafb;
   color: #475467;
+}
+.error-placeholder {
+  border-style: solid;
+  border-color: #fecdca;
+  background: #fef3f2;
+  color: #b42318;
 }
 .placeholder-actions {
   display: flex;

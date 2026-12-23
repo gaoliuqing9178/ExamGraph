@@ -26,6 +26,8 @@ export const useLearnStore = defineStore('learn', () => {
   const quizByNode = ref<Record<string, QuizQuestionProjection[]>>({});
   const audioMissingCourses = ref<Record<string, true>>({});
   const diagramMissingCourses = ref<Record<string, true>>({});
+  const prefetchedLecturesCourses = ref<Record<string, true>>({});
+  const prefetchedDocPagesCourses = ref<Record<string, true>>({});
 
   function setSessionView(courseId: string, nodeId: string, view: LearnView): void {
     sessionViews.value = {
@@ -88,6 +90,14 @@ export const useLearnStore = defineStore('learn', () => {
     diagramMissingCourses.value = { ...diagramMissingCourses.value, [courseId]: true };
   }
 
+  function markLecturesPrefetched(courseId: string): void {
+    prefetchedLecturesCourses.value = { ...prefetchedLecturesCourses.value, [courseId]: true };
+  }
+
+  function markDocPagesPrefetched(courseId: string): void {
+    prefetchedDocPagesCourses.value = { ...prefetchedDocPagesCourses.value, [courseId]: true };
+  }
+
   return {
     sessionViews,
     leftWidth,
@@ -97,6 +107,8 @@ export const useLearnStore = defineStore('learn', () => {
     quizByNode,
     audioMissingCourses,
     diagramMissingCourses,
+    prefetchedLecturesCourses,
+    prefetchedDocPagesCourses,
     setSessionView,
     getSessionView,
     setLeftWidth,
@@ -110,5 +122,7 @@ export const useLearnStore = defineStore('learn', () => {
     getCachedQuiz,
     markAudioMissing,
     markDiagramMissing,
+    markLecturesPrefetched,
+    markDocPagesPrefetched,
   };
 });

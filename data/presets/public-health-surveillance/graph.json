@@ -33,7 +33,7 @@
         "from": 7,
         "to": 9
       },
-      "minutes": 5,
+      "minutes": 16,
       "weight": {
         "value": 9.67,
         "confidence": 0.85,
@@ -84,7 +84,7 @@
         "from": 10,
         "to": 12
       },
-      "minutes": 5,
+      "minutes": 16,
       "weight": {
         "value": 6.45,
         "confidence": 0.85,
@@ -135,7 +135,7 @@
         "from": 13,
         "to": 17
       },
-      "minutes": 8,
+      "minutes": 20,
       "weight": {
         "value": 6.45,
         "confidence": 0.85,
@@ -186,7 +186,7 @@
         "from": 18,
         "to": 20
       },
-      "minutes": 5,
+      "minutes": 16,
       "weight": {
         "value": 6.45,
         "confidence": 0.85,
@@ -238,7 +238,7 @@
         "from": 20,
         "to": 22
       },
-      "minutes": 5,
+      "minutes": 16,
       "weight": {
         "value": 6.45,
         "confidence": 0.85,
@@ -289,7 +289,7 @@
         "from": 23,
         "to": 28
       },
-      "minutes": 9,
+      "minutes": 22,
       "weight": {
         "value": 9.68,
         "confidence": 0.85,
@@ -340,7 +340,7 @@
         "from": 29,
         "to": 30
       },
-      "minutes": 5,
+      "minutes": 15,
       "weight": {
         "value": 9.68,
         "confidence": 0.85,
@@ -391,7 +391,7 @@
         "from": 31,
         "to": 35
       },
-      "minutes": 8,
+      "minutes": 20,
       "weight": {
         "value": 9.68,
         "confidence": 0.85,
@@ -442,7 +442,7 @@
         "from": 36,
         "to": 38
       },
-      "minutes": 5,
+      "minutes": 16,
       "weight": {
         "value": 9.68,
         "confidence": 0.85,
@@ -493,7 +493,7 @@
         "from": 39,
         "to": 42
       },
-      "minutes": 6,
+      "minutes": 18,
       "weight": {
         "value": 9.68,
         "confidence": 0.85,
@@ -544,7 +544,7 @@
         "from": 43,
         "to": 49
       },
-      "minutes": 11,
+      "minutes": 24,
       "weight": {
         "value": 9.68,
         "confidence": 0.85,
@@ -595,7 +595,7 @@
         "from": 54,
         "to": 56
       },
-      "minutes": 5,
+      "minutes": 16,
       "weight": {
         "value": 6.45,
         "confidence": 0.85,

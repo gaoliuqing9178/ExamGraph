@@ -88,6 +88,46 @@ export function computeInlineMastery(
   };
 }
 
+export interface CompleteMasteryOutcome {
+  updatedState: UserStudyState;
+  previousP: number;
+  nextP: number;
+  signals: MasterySignals;
+}
+
+/** §4.8 完成任务：p ← max(p, p′)，source = completed，加入 done */
+export function computeCompleteMastery(
+  state: UserStudyState,
+  nodeId: string,
+  params: MasteryParamsSubset,
+  at: string,
+): CompleteMasteryOutcome {
+  const previous = state.nodeStates[nodeId] ?? {
+    p: params.pFloor,
+    source: 'default' as const,
+    updatedAt: at,
+  };
+  const updated = applyMasteryEvent(
+    {
+      nodeStates: { ...state.nodeStates, [nodeId]: previous },
+      done: state.done,
+    },
+    { kind: 'complete', nodeId },
+    { pPost: params.pPost, at },
+  );
+  const next = updated.nodeStates[nodeId]!;
+  return {
+    updatedState: {
+      ...state,
+      nodeStates: updated.nodeStates,
+      done: updated.done,
+    },
+    previousP: previous.p,
+    nextP: next.p,
+    signals: updated.signals,
+  };
+}
+
 export interface SelfcheckMasteryOutcome {
   updatedState: UserStudyState;
   previousP: number;

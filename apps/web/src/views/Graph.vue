@@ -201,7 +201,7 @@ function layoutNodesForCurrentView(): LayoutNode[] {
     return visibleChapters.value.map((chapter) => ({
       id: chapter.id,
       width: Math.round(196 + Math.min(64, chapter.weight * 0.4)),
-      height: 76,
+      height: 104,
     }));
   }
   return visibleNodes.value.map((node) => {
@@ -759,7 +759,7 @@ onMounted(() => {
               :data-cross-hard-out="nodeProps.data.crossHardOut"
               :style="{
                 width: `${nodeProps.data.kind === 'chapter' ? Math.round(196 + Math.min(64, nodeProps.data.weight * 0.4)) : Math.round(168 + Math.min(100, nodeProps.data.weight) * 0.72)}px`,
-                height: `${nodeProps.data.kind === 'chapter' ? 76 : Math.round(68 + Math.min(100, nodeProps.data.weight) * 0.24)}px`,
+                height: `${nodeProps.data.kind === 'chapter' ? 104 : Math.round(88 + Math.min(100, nodeProps.data.weight) * 0.24)}px`,
                 borderWidth: `${Math.max(2, Math.round(Math.min(100, nodeProps.data.weight) / 22))}px`,
               }"
               @click.stop="nodeProps.data.kind === 'chapter' ? selectChapter(nodeProps.data.chapterId) : selectNode(nodeProps.id)"
@@ -963,6 +963,7 @@ onMounted(() => {
   opacity: 0.25;
 }
 .node-top {
+  flex-shrink: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -976,6 +977,8 @@ onMounted(() => {
   background: #f2f4f7;
 }
 .node-title {
+  flex-shrink: 0;
+  min-height: 17px;
   font-size: 13px;
   line-height: 1.25;
   overflow: hidden;
@@ -983,6 +986,7 @@ onMounted(() => {
   white-space: nowrap;
 }
 .node-meta {
+  flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 8px;

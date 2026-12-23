@@ -22,17 +22,20 @@ defineProps<{
   node: KnowledgeNode | null;
   activeView: LearnView;
   lecture: Lecture | null;
-  lectureStatus: 'loading' | 'ready' | 'pending';
+  lectureStatus: 'loading' | 'ready' | 'pending' | 'error';
+  lectureError?: string;
   lectureGeneratedAt: string | null;
   audioAsset: AudioAsset | null;
-  audioStatus: 'loading' | 'ready' | 'pending' | 'missing';
+  audioStatus: 'loading' | 'ready' | 'pending' | 'missing' | 'error';
   audioMs: number;
   diagramSpec: DiagramSpec | null;
-  diagramStatus: 'loading' | 'ready' | 'pending' | 'missing';
+  diagramStatus: 'loading' | 'ready' | 'pending' | 'missing' | 'error';
   docPage: DocPage | null;
-  docPageStatus: 'loading' | 'ready' | 'missing';
+  docPageStatus: 'idle' | 'loading' | 'ready' | 'missing' | 'error';
+  docPageError?: string;
   highlightedBlocks: readonly string[];
   quizItems: readonly QuizQuestionProjection[];
+  quizError?: string;
   inlineSummary: InlineSummaryInfo | null;
   selfcheckSummary: SelfcheckSummaryInfo | null;
   isDone: boolean;
@@ -44,6 +47,9 @@ const emit = defineEmits<{
   openEvidenceDrawer: [];
   updateAudioMs: [ms: number];
   switchView: [view: LearnView];
+  retryLecture: [];
+  retrySource: [];
+  retryQuiz: [];
   inlineCompleted: [payload: { correctCount: number; totalCount: number }];
   resetInline: [];
   selfcheckCompleted: [payload: { passed: boolean }];
@@ -68,9 +74,11 @@ function handleAudioInput(event: Event): void {
         :node="node"
         :lecture="lecture"
         :lecture-status="lectureStatus"
+        :lecture-error="lectureError ?? ''"
         :generated-at="lectureGeneratedAt"
         @locate-evidence="emit('locateEvidence', $event)"
         @switch-view="emit('switchView', $event)"
+        @retry-lecture="emit('retryLecture')"
       />
     </template>
 
@@ -81,7 +89,13 @@ function handleAudioInput(event: Event): void {
         </div>
         <div v-else class="placeholder" data-testid="listen-placeholder">
           <p>
-            {{ audioStatus === 'pending' ? '音频生成中，可先阅读下方讲义或切换原页/练习。' : '音频尚未就绪（可继续阅读讲义或练习）。' }}
+            {{
+              audioStatus === 'error'
+                ? '音频加载失败（可能触发限流），可稍后重试或继续阅读讲义。'
+                : audioStatus === 'pending'
+                  ? '音频生成中，可先阅读下方讲义或切换原页/练习。'
+                  : '音频尚未就绪（可继续阅读讲义或练习）。'
+            }}
           </p>
         </div>
 
@@ -113,6 +127,9 @@ function handleAudioInput(event: Event): void {
         <div v-if="diagramStatus === 'loading' || diagramStatus === 'pending'" class="placeholder" data-testid="diagram-placeholder">
           <p>图表生成中，可先阅读讲义或查看原页（完整画布由 WEB-13 接入）。</p>
         </div>
+        <div v-else-if="diagramStatus === 'error'" class="placeholder error-placeholder" role="alert" data-testid="diagram-error">
+          <p>图表加载失败（可能触发限流），可稍后重试或继续阅读讲义。</p>
+        </div>
         <div v-else-if="diagramStatus === 'missing' || diagramSpec === null" class="placeholder" data-testid="diagram-placeholder">
           <p>当前节点暂无图表（可继续阅读讲义、原页或练习）。</p>
         </div>
@@ -135,7 +152,13 @@ function handleAudioInput(event: Event): void {
 
     <template v-else-if="activeView === 'source'">
       <section class="source-panel" data-testid="source-panel">
-        <div v-if="docPageStatus === 'loading'" class="placeholder">正在加载原页内容…</div>
+        <div v-if="docPageStatus === 'error'" class="placeholder error-placeholder" role="alert" data-testid="source-error">
+          <p><strong>原页加载失败</strong>：{{ docPageError || '请稍后重试。' }}</p>
+          <button type="button" class="locate-btn" data-testid="source-retry" @click="emit('retrySource')">
+            重试加载原页
+          </button>
+        </div>
+        <div v-else-if="docPageStatus === 'idle' || docPageStatus === 'loading'" class="placeholder">正在加载原页内容…</div>
         <div v-else-if="docPageStatus === 'missing' || docPage === null" class="placeholder" data-testid="source-placeholder">
           <p>暂无原页布局数据（PDF.js 证据框由 WEB-15 接入）。</p>
           <p v-if="node !== null">{{ node.summary }}</p>
@@ -168,6 +191,12 @@ function handleAudioInput(event: Event): void {
     </template>
 
     <template v-else>
+      <div v-if="quizError" class="placeholder error-placeholder" role="alert" data-testid="quiz-error">
+        <p><strong>练习加载失败</strong>：{{ quizError }}</p>
+        <button type="button" class="locate-btn" data-testid="quiz-retry" @click="emit('retryQuiz')">
+          重试加载练习
+        </button>
+      </div>
       <PracticeView
         :course-id="courseId"
         :node-id="nodeId"
@@ -178,6 +207,7 @@ function handleAudioInput(event: Event): void {
         :selfcheck-summary="selfcheckSummary"
         :is-done="isDone"
         :busy="busy"
+        :hide-inline-empty="Boolean(quizError)"
         @inline-completed="emit('inlineCompleted', $event)"
         @reset-inline="emit('resetInline')"
         @selfcheck-completed="emit('selfcheckCompleted', $event)"
@@ -202,6 +232,12 @@ function handleAudioInput(event: Event): void {
   padding: 16px;
   background: #f9fafb;
   color: #475467;
+}
+.error-placeholder {
+  border-style: solid;
+  border-color: #fecdca;
+  background: #fef3f2;
+  color: #b42318;
 }
 .placeholder-actions {
   display: flex;

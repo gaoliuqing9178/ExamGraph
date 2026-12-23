@@ -1,7 +1,20 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import type { CourseGraph, DocPage, Plan, UserStudyState } from '@examgraph/schema';
 import { createPinia, setActivePinia } from 'pinia';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const pdfMock = vi.hoisted(() => ({
+  getDocument: vi.fn(),
+}));
+
+vi.mock('pdfjs-dist', () => ({
+  GlobalWorkerOptions: { workerSrc: '' },
+  getDocument: pdfMock.getDocument,
+}));
+
+vi.mock('pdfjs-dist/build/pdf.worker.min.mjs?url', () => ({
+  default: '/mock-pdf.worker.mjs',
+}));
 
 import type { DocumentPdfInfo } from '../api/client.js';
 import { setApiClient } from '../api/client.js';
@@ -10,8 +23,15 @@ import EvidenceDrawer from './EvidenceDrawer.vue';
 
 const mounted: VueWrapper[] = [];
 
+beforeEach(() => {
+  pdfMock.getDocument.mockReset();
+});
+
 afterEach(() => {
   while (mounted.length > 0) mounted.pop()?.unmount();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 function makeGraph(): CourseGraph {
@@ -170,5 +190,157 @@ describe('EvidenceDrawer', () => {
     expect(call[1].state.nodeStates['n1']?.source).toBe('manual');
     expect(wrapper.find('[data-testid="evidence-replan-ms"]').exists()).toBe(true);
     expect(wrapper.emitted('planUpdated')).toHaveLength(1);
+  });
+
+  it('关闭抽屉时不销毁 PDF doc/worker、取消在飞渲染与 ResizeObserver 定时器，重开同 URL 复用实例', async () => {
+    vi.useFakeTimers();
+    const resizeCallbacks: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          resizeCallbacks.push(cb);
+        }
+        observe(): void {}
+        disconnect(): void {}
+        unobserve(): void {}
+      },
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as CanvasRenderingContext2D);
+
+    let rejectRender!: (err: Error) => void;
+    const renderCancel = vi.fn();
+    const renderPromise = new Promise<void>((_, reject) => {
+      rejectRender = reject;
+    });
+    const docDestroy = vi.fn(async () => {});
+    const taskDestroy = vi.fn(async () => {});
+    const pageRender = vi.fn(() => ({ promise: renderPromise, cancel: renderCancel }));
+    const mockDoc = {
+      numPages: 3,
+      getPage: vi.fn(async () => ({
+        getViewport: () => ({ width: 600, height: 400 }),
+        render: pageRender,
+      })),
+      destroy: docDestroy,
+    };
+    pdfMock.getDocument.mockReturnValue({
+      promise: Promise.resolve(mockDoc),
+      destroy: taskDestroy,
+    });
+
+    const { wrapper } = mountDrawer({
+      pdfInfo: makePdfInfo({
+        pdfUrl: '/api/v1/files/tok-same',
+        pageMap: { kind: 'identity', visiblePages: 3, pdfPages: 3 },
+      }),
+    });
+    await flushPromises();
+    expect(pdfMock.getDocument).toHaveBeenCalledTimes(1);
+    expect(pageRender).toHaveBeenCalledTimes(1);
+
+    // 触发 ResizeObserver 的 80ms 重绘定时器，随后在定时器到期前关抽屉
+    for (const cb of resizeCallbacks) cb([], {} as ResizeObserver);
+    await wrapper.setProps({ open: false });
+    await flushPromises();
+
+    expect(renderCancel).toHaveBeenCalledTimes(1);
+    expect(docDestroy).not.toHaveBeenCalled();
+    expect(taskDestroy).not.toHaveBeenCalled();
+
+    // 推进 200ms：已清理的 ResizeObserver 定时器不得再触发 render
+    vi.advanceTimersByTime(200);
+    await flushPromises();
+    expect(pageRender).toHaveBeenCalledTimes(1);
+
+    // 模拟取消后的 render promise 收敛
+    const cancelErr = new Error('Rendering cancelled');
+    cancelErr.name = 'RenderingCancelledException';
+    rejectRender(cancelErr);
+    await flushPromises();
+
+    // 重开同 URL：复用缓存 doc，不重复调用 getDocument
+    const pageRender2 = vi.fn(() => ({ promise: Promise.resolve(), cancel: vi.fn() }));
+    mockDoc.getPage.mockResolvedValue({
+      getViewport: () => ({ width: 600, height: 400 }),
+      render: pageRender2,
+    });
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+    expect(pdfMock.getDocument).toHaveBeenCalledTimes(1);
+    expect(pageRender2).toHaveBeenCalledTimes(1);
+
+    // 组件卸载时才销毁 doc，且不重复调用 loadingTask.destroy()
+    wrapper.unmount();
+    mounted.pop();
+    await flushPromises();
+    expect(docDestroy).toHaveBeenCalledTimes(1);
+    expect(taskDestroy).not.toHaveBeenCalled();
+  });
+
+  it('并发打开与 ResizeObserver 触发时单飞复用 loadingTask，且卸载等待取消中渲染收敛后再销毁 doc', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as CanvasRenderingContext2D);
+
+    let resolveDoc!: (doc: unknown) => void;
+    const pendingDocPromise = new Promise((resolve) => {
+      resolveDoc = resolve;
+    });
+    const docDestroy = vi.fn(async () => {});
+    const taskDestroy = vi.fn(async () => {});
+    let rejectRender!: (err: Error) => void;
+    let renderSettled = false;
+    const renderPromise = new Promise<void>((_, reject) => {
+      rejectRender = reject;
+    }).finally(() => {
+      renderSettled = true;
+    });
+    const destroyObservedSettled: boolean[] = [];
+    const mockDoc = {
+      numPages: 3,
+      getPage: vi.fn(async () => ({
+        getViewport: () => ({ width: 600, height: 400 }),
+        render: () => ({ promise: renderPromise, cancel: vi.fn() }),
+      })),
+      destroy: vi.fn(async () => {
+        destroyObservedSettled.push(renderSettled);
+        await docDestroy();
+      }),
+    };
+    pdfMock.getDocument.mockReturnValue({
+      promise: pendingDocPromise,
+      destroy: taskDestroy,
+    });
+
+    const { wrapper } = mountDrawer({
+      pdfInfo: makePdfInfo({
+        pdfUrl: '/api/v1/files/tok-flight',
+        pageMap: { kind: 'identity', visiblePages: 3, pdfPages: 3 },
+      }),
+    });
+    await flushPromises();
+
+    // 在 getDocument 尚未 resolve 时切换 evidence，触发第二次加载（同 URL）
+    await wrapper.setProps({ evidence: { docId: 'd_1', page: 2, blocks: ['sp1'] } });
+    await flushPromises();
+    expect(pdfMock.getDocument).toHaveBeenCalledTimes(1);
+
+    resolveDoc(mockDoc);
+    await flushPromises();
+
+    // 先关闭（触发取消但渲染 promise 暂未 settle），立即卸载
+    await wrapper.setProps({ open: false });
+    wrapper.unmount();
+    mounted.pop();
+    await flushPromises();
+    expect(docDestroy).not.toHaveBeenCalled();
+
+    const cancelErr = new Error('Rendering cancelled');
+    cancelErr.name = 'RenderingCancelledException';
+    rejectRender(cancelErr);
+    await flushPromises();
+
+    expect(docDestroy).toHaveBeenCalledTimes(1);
+    expect(destroyObservedSettled).toEqual([true]);
+    expect(taskDestroy).not.toHaveBeenCalled();
   });
 });

@@ -8,6 +8,7 @@ import {
   fallbackLayout,
   masteryBand,
   masteryOf,
+  nodeVisualSize,
   topologicalOrder,
 } from './Aggregate.js';
 
@@ -145,5 +146,12 @@ describe('WEB-10 依赖画布聚合与高亮', () => {
     expect(masteryBand(0.2)).toBe('red');
     expect(masteryBand(0.5)).toBe('yellow');
     expect(masteryBand(0.8)).toBe('green');
+  });
+
+  it('节点卡片尺寸预留顶部徽章、标题与元信息高度，避免标题被 flex 裁切（GATE-02 AC4 P1）', () => {
+    const low = nodeVisualSize(node('n1', 'ch1', 0, 'Short title'));
+    const high = nodeVisualSize(node('n2', 'ch1', 100, 'Long title'));
+    expect(low.height).toBeGreaterThanOrEqual(88);
+    expect(high.height).toBeGreaterThanOrEqual(112);
   });
 });

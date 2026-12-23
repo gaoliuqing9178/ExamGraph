@@ -33,12 +33,18 @@ describe('六个 store 分层', () => {
     expect(course.graph).not.toBeNull();
   });
 
-  it('plan：写入计划时同步 feasible', () => {
+  it('plan：写入计划时同步 feasible，并支持跨路由存取 lastDiff', () => {
     const plan = usePlanStore();
     plan.setPlan({ expected: { feasible: true } } as unknown as Plan);
     expect(plan.feasible).toBe(true);
     plan.setPlan(null);
     expect(plan.feasible).toBe(false);
+
+    const diff = { added: [], removed: [], moved: [], counts: { added: 0, moved: 0, removed: 0 } };
+    plan.setLastDiff('c_1', diff);
+    expect(plan.consumeLastDiff('c_2')).toBeNull();
+    expect(plan.consumeLastDiff('c_1')).toEqual(diff);
+    expect(plan.consumeLastDiff('c_1')).toBeNull();
   });
 
   it('lecture：按节点存取讲义', () => {

@@ -79,6 +79,7 @@ export function createFakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     ingestCourse: vi.fn(async () => ({ jobId: 'j_1' })),
     uploadDocument: vi.fn(async () => ({ docId: 'd_1' })),
     getGraph: vi.fn(async (courseId: string) => emptyCourseGraph(courseId)),
+    getLectures: vi.fn(async () => ({ lectures: [], generatedAtByNode: {} })),
     getLecture: vi.fn(async () => ({ status: 'pending' as const })),
     getDocPage: vi.fn(async (_courseId: string, docId: string, page: number) => ({
       docId,
@@ -89,6 +90,7 @@ export function createFakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
       hasTextLayer: true,
       blocks: [],
     })),
+    getDocPages: vi.fn(async () => []),
     getDocumentPdfInfo: vi.fn(async (_courseId: string, docId: string) => ({
       docId,
       kind: 'pptx' as const,

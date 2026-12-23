@@ -114,7 +114,11 @@ let activeRenderSeq = 0;
 let loadedPdfUrl: string | null = null;
 let loadedPdfDoc: PdfJsDoc | null = null;
 let loadedLoadingTask: PdfJsLoadingTask | null = null;
+let inFlightPdfUrl: string | null = null;
+let inFlightPdfPromise: Promise<PdfJsDoc | null> | null = null;
 let activeRenderTask: PdfJsRenderTask | null = null;
+let lastRenderPromise: Promise<void> | null = null;
+let isUnmounted = false;
 let resizeObserver: ResizeObserver | null = null;
 let flashTimer: ReturnType<typeof setTimeout> | null = null;
 let resizeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -262,31 +266,69 @@ function revokeBitmapUrl(): void {
   }
 }
 
-async function destroyPdfDoc(): Promise<void> {
-  if (activeRenderTask !== null) {
+function clearResizeTimer(): void {
+  if (resizeTimer !== null) {
+    clearTimeout(resizeTimer);
+    resizeTimer = null;
+  }
+}
+
+function disconnectResizeObserver(): void {
+  clearResizeTimer();
+  if (resizeObserver !== null) {
+    resizeObserver.disconnect();
+    resizeObserver = null;
+  }
+}
+
+function cancelActiveRender(): void {
+  activeRenderSeq += 1;
+  clearResizeTimer();
+  const task = activeRenderTask;
+  activeRenderTask = null;
+  if (task !== null) {
     try {
-      activeRenderTask.cancel();
+      task.cancel();
     } catch {
       // 忽略取消异常
     }
-    activeRenderTask = null;
   }
+  pdfRendering.value = false;
+}
+
+async function destroyPdfDoc(options: { bumpRenderSeq?: boolean } = {}): Promise<void> {
+  if (options.bumpRenderSeq !== false) {
+    activeRenderSeq += 1;
+  }
+  clearResizeTimer();
+  const prevRenderTask = activeRenderTask;
+  activeRenderTask = null;
+  if (prevRenderTask !== null) {
+    try {
+      prevRenderTask.cancel();
+    } catch {
+      // 忽略取消异常
+    }
+  }
+  const prevRenderPromise = lastRenderPromise;
   const prevDoc = loadedPdfDoc;
-  const prevTask = loadedLoadingTask;
   loadedPdfDoc = null;
   loadedLoadingTask = null;
   loadedPdfUrl = null;
+  inFlightPdfUrl = null;
+  inFlightPdfPromise = null;
   cssWidth.value = 0;
   cssHeight.value = 0;
-  try {
-    await prevDoc?.destroy();
-  } catch {
-    // 忽略关闭异常
+  pdfRendering.value = false;
+  if (prevRenderPromise !== null) {
+    await prevRenderPromise;
   }
-  try {
-    await prevTask?.destroy();
-  } catch {
-    // 忽略销毁异常
+  if (prevDoc !== null) {
+    try {
+      await prevDoc.destroy();
+    } catch {
+      // 忽略关闭异常
+    }
   }
 }
 
@@ -321,29 +363,72 @@ async function loadBitmapFallback(docId: string, page: number): Promise<void> {
   }
 }
 
+function isPdfTerminationError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return (
+    error.name === 'RenderingCancelledException' ||
+    error.message.includes('Worker was terminated') ||
+    error.message.includes('Transport destroyed')
+  );
+}
+
 async function ensurePdfLoaded(url: string): Promise<PdfJsDoc | null> {
+  if (isUnmounted) return null;
   if (loadedPdfDoc !== null && loadedPdfUrl === url) return loadedPdfDoc;
-  await destroyPdfDoc();
-  if (typeof HTMLCanvasElement === 'undefined') return null;
-  const pdfjs = await import('pdfjs-dist');
-  const workerMod = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')) as {
-    default: string;
-  };
-  pdfjs.GlobalWorkerOptions.workerSrc = workerMod.default;
-  const task = pdfjs.getDocument({ url, verbosity: 0 }) as unknown as PdfJsLoadingTask;
-  loadedLoadingTask = task;
+  if (inFlightPdfPromise !== null && inFlightPdfUrl === url) return inFlightPdfPromise;
+
+  const previousDestroy = destroyPdfDoc({ bumpRenderSeq: false });
   loadedPdfUrl = url;
-  const doc = await task.promise;
-  if (loadedPdfUrl !== url) {
-    await doc.destroy();
-    return null;
-  }
-  loadedPdfDoc = doc;
-  return doc;
+  inFlightPdfUrl = url;
+  let loadPromise: Promise<PdfJsDoc | null> | null = null;
+  loadPromise = (async (): Promise<PdfJsDoc | null> => {
+    try {
+      await previousDestroy;
+      if (isUnmounted || loadedPdfUrl !== url) return null;
+      if (typeof HTMLCanvasElement === 'undefined') return null;
+      const pdfjs = await import('pdfjs-dist');
+      const workerMod = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')) as {
+        default: string;
+      };
+      if (isUnmounted || loadedPdfUrl !== url) return null;
+      pdfjs.GlobalWorkerOptions.workerSrc = workerMod.default;
+      const task = pdfjs.getDocument({ url, verbosity: 0 }) as unknown as PdfJsLoadingTask;
+      loadedLoadingTask = task;
+      let doc: PdfJsDoc;
+      try {
+        doc = await task.promise;
+      } catch (error) {
+        if (loadedLoadingTask === task) {
+          loadedLoadingTask = null;
+          if (loadedPdfUrl === url) loadedPdfUrl = null;
+        }
+        if (isUnmounted || loadedPdfUrl !== url || isPdfTerminationError(error)) return null;
+        throw error;
+      }
+      if (isUnmounted || loadedPdfUrl !== url) {
+        if (loadedLoadingTask === task) loadedLoadingTask = null;
+        try {
+          await doc.destroy();
+        } catch {
+          // 忽略关闭异常
+        }
+        return null;
+      }
+      loadedPdfDoc = doc;
+      return doc;
+    } finally {
+      if (inFlightPdfPromise === loadPromise) {
+        inFlightPdfPromise = null;
+        inFlightPdfUrl = null;
+      }
+    }
+  })();
+  inFlightPdfPromise = loadPromise;
+  return loadPromise;
 }
 
 async function renderCurrentPdfPage(): Promise<void> {
-  if (!props.open || activeTab.value !== 'source') return;
+  if (isUnmounted || !props.open || activeTab.value !== 'source') return;
   const info = pdfInfo.value;
   const targetPage = renderedPageNumber.value;
   if (info === null || info.pdfUrl === null || targetPage === null) return;
@@ -354,7 +439,7 @@ async function renderCurrentPdfPage(): Promise<void> {
   pdfRendering.value = true;
   try {
     await nextTick();
-    if (seq !== activeRenderSeq) return;
+    if (seq !== activeRenderSeq || !props.open || isUnmounted) return;
     const canvas = canvasRef.value;
     const stage = stageRef.value;
     if (canvas === null || stage === null) return;
@@ -367,11 +452,11 @@ async function renderCurrentPdfPage(): Promise<void> {
     if (ctx === null) return;
 
     const doc = await ensurePdfLoaded(absoluteUrl(info.pdfUrl));
-    if (seq !== activeRenderSeq || doc === null) return;
+    if (seq !== activeRenderSeq || !props.open || isUnmounted || doc === null) return;
     pdfLoadFailed.value = false;
 
     const page = await doc.getPage(Math.min(targetPage, doc.numPages));
-    if (seq !== activeRenderSeq) return;
+    if (seq !== activeRenderSeq || !props.open || isUnmounted) return;
     const unscaled = page.getViewport({ scale: 1, rotation: rotation.value });
     const stageWidth = stage.clientWidth > 0 ? Math.max(220, stage.clientWidth - 24) : 640;
     const fitScale = stageWidth / Math.max(1, unscaled.width);
@@ -381,12 +466,19 @@ async function renderCurrentPdfPage(): Promise<void> {
     const dpr = Math.min(3, Math.max(1, globalThis.devicePixelRatio || 1));
 
     if (activeRenderTask !== null) {
+      const prevTask = activeRenderTask;
+      activeRenderTask = null;
       try {
-        activeRenderTask.cancel();
+        prevTask.cancel();
       } catch {
         // 忽略取消异常
       }
-      activeRenderTask = null;
+      try {
+        await prevTask.promise;
+      } catch {
+        // 忽略取消异常
+      }
+      if (seq !== activeRenderSeq || !props.open || isUnmounted) return;
     }
 
     cssWidth.value = nextW;
@@ -404,11 +496,19 @@ async function renderCurrentPdfPage(): Promise<void> {
       ...(dpr !== 1 ? { transform: [dpr, 0, 0, dpr, 0, 0] } : {}),
     });
     activeRenderTask = task;
+    const tracked = task.promise.then(
+      () => undefined,
+      () => undefined,
+    );
+    lastRenderPromise = tracked;
+    void tracked.finally(() => {
+      if (lastRenderPromise === tracked) lastRenderPromise = null;
+    });
     await task.promise;
     if (activeRenderTask === task) activeRenderTask = null;
   } catch (error) {
-    if (error instanceof Error && error.name === 'RenderingCancelledException') return;
-    if (seq !== activeRenderSeq) return;
+    if (isPdfTerminationError(error)) return;
+    if (seq !== activeRenderSeq || !props.open || isUnmounted) return;
     pdfLoadFailed.value = true;
     cssWidth.value = 0;
     cssHeight.value = 0;
@@ -567,15 +667,13 @@ function handleKeydown(event: KeyboardEvent): void {
 }
 
 function observeStage(): void {
-  if (resizeObserver !== null) {
-    resizeObserver.disconnect();
-    resizeObserver = null;
-  }
-  if (typeof ResizeObserver === 'undefined' || stageRef.value === null) return;
+  disconnectResizeObserver();
+  if (!props.open || isUnmounted || typeof ResizeObserver === 'undefined' || stageRef.value === null) return;
   resizeObserver = new ResizeObserver(() => {
-    if (resizeTimer !== null) clearTimeout(resizeTimer);
+    clearResizeTimer();
     resizeTimer = setTimeout(() => {
       resizeTimer = null;
+      if (!props.open || isUnmounted) return;
       void renderCurrentPdfPage();
     }, 80);
   });
@@ -586,7 +684,12 @@ watch(
   () => [props.open, props.evidence?.docId, props.evidence?.page, props.evidence?.blocks.join(',')],
   async ([isOpen]) => {
     if (!isOpen) {
-      await destroyPdfDoc();
+      activeLoadSeq += 1;
+      loadingPage.value = false;
+      disconnectResizeObserver();
+      cancelActiveRender();
+      cssWidth.value = 0;
+      cssHeight.value = 0;
       revokeBitmapUrl();
       return;
     }
@@ -597,6 +700,7 @@ watch(
       await loadEvidenceSource(ev.docId, ev.page, ev.blocks);
     }
     await nextTick();
+    if (!props.open || isUnmounted) return;
     observeStage();
   },
   { immediate: true },
@@ -608,6 +712,7 @@ watch(
     if (nextNodeId !== prevNodeId) syncTuningInputs();
     if (props.open && activeTab.value === 'source') {
       await nextTick();
+      if (!props.open || isUnmounted) return;
       observeStage();
       await renderCurrentPdfPage();
     }
@@ -619,15 +724,19 @@ watch(stageRef, () => {
 });
 
 onMounted(() => {
+  isUnmounted = false;
   window.addEventListener('keydown', handleKeydown);
   observeStage();
 });
 
 onBeforeUnmount(() => {
+  isUnmounted = true;
   window.removeEventListener('keydown', handleKeydown);
-  if (resizeObserver !== null) resizeObserver.disconnect();
-  if (flashTimer !== null) clearTimeout(flashTimer);
-  if (resizeTimer !== null) clearTimeout(resizeTimer);
+  disconnectResizeObserver();
+  if (flashTimer !== null) {
+    clearTimeout(flashTimer);
+    flashTimer = null;
+  }
   void destroyPdfDoc();
   revokeBitmapUrl();
 });

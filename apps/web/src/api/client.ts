@@ -110,17 +110,22 @@ export interface PlanRequest {
   addMisunderstood?: string[];
 }
 
+export interface LecturesBatchResponse {
+  lectures: Lecture[];
+  generatedAtByNode: Record<string, string>;
+}
+
 export type LectureFetchResult =
   | { status: 'ready'; lecture: Lecture; generatedAt?: string }
   | { status: 'pending' | 'queued' | 'running'; jobId?: string };
 
 export type AudioFetchResult =
   | { status: 'ready'; asset: AudioAsset }
-  | { status: 'pending' | 'missing' };
+  | { status: 'pending' | 'missing' | 'error' };
 
 export type DiagramFetchResult =
   | { status: 'ready'; spec: DiagramSpec }
-  | { status: 'pending' | 'missing' };
+  | { status: 'pending' | 'missing' | 'error' };
 
 /** D2-6：可见页 → 渲染 PDF 页号映射 */
 export type RenderPageMapDto =
@@ -190,8 +195,10 @@ export interface ApiClient {
     options?: UploadOptions,
   ) => Promise<UploadDocumentResponse>;
   getGraph: (courseId: string) => Promise<CourseGraph>;
+  getLectures: (courseId: string) => Promise<LecturesBatchResponse>;
   getLecture: (courseId: string, nodeId: string) => Promise<LectureFetchResult>;
   getDocPage: (courseId: string, docId: string, page: number) => Promise<DocPage>;
+  getDocPages: (courseId: string, docId: string, pages: readonly number[]) => Promise<DocPage[]>;
   getDocumentPdfInfo: (courseId: string, docId: string) => Promise<DocumentPdfInfo>;
   getAudio: (courseId: string, nodeId: string) => Promise<AudioFetchResult>;
   getDiagram: (courseId: string, nodeId: string) => Promise<DiagramFetchResult>;
@@ -199,7 +206,11 @@ export interface ApiClient {
   getQuiz: (courseId: string, query?: QuizQuery) => Promise<QuizQuestionProjection[]>;
   grade: (itemId: string, answer: string) => Promise<GradeResponse>;
   getState: (courseId: string) => Promise<UserStudyState>;
-  saveState: (courseId: string, patch: StatePatch) => Promise<UserStudyState>;
+  saveState: (
+    courseId: string,
+    patch: StatePatch,
+    options?: { keepalive?: boolean },
+  ) => Promise<UserStudyState>;
   createPlan: (courseId: string, request: PlanRequest) => Promise<Plan>;
   dryRunPlan: (
     courseId: string,
@@ -361,8 +372,16 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   const getState = (courseId: string): Promise<UserStudyState> =>
     request<UserStudyState>(`/courses/${encodeURIComponent(courseId)}/state`);
 
-  const saveState = (courseId: string, patch: StatePatch): Promise<UserStudyState> =>
-    post<UserStudyState>(`/courses/${encodeURIComponent(courseId)}/state`, patch);
+  const saveState = (
+    courseId: string,
+    patch: StatePatch,
+    options?: { keepalive?: boolean },
+  ): Promise<UserStudyState> =>
+    post<UserStudyState>(
+      `/courses/${encodeURIComponent(courseId)}/state`,
+      patch,
+      options?.keepalive === true ? { keepalive: true } : undefined,
+    );
 
   const createPlan = (courseId: string, request: PlanRequest): Promise<Plan> =>
     post<Plan>(`/courses/${encodeURIComponent(courseId)}/plan`, request);
@@ -407,6 +426,13 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     };
   };
 
+  const getLectures = (courseId: string): Promise<LecturesBatchResponse> =>
+    request<LecturesBatchResponse>(
+      `/courses/${encodeURIComponent(courseId)}/lectures`,
+      undefined,
+      true,
+    );
+
   const getLecture = async (courseId: string, nodeId: string): Promise<LectureFetchResult> => {
     const result = await fetchWithStatus(
       `/courses/${encodeURIComponent(courseId)}/lectures/${encodeURIComponent(nodeId)}`,
@@ -439,6 +465,23 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       true,
     );
 
+  const getDocPages = async (
+    courseId: string,
+    docId: string,
+    pages: readonly number[],
+  ): Promise<DocPage[]> => {
+    const unique = [...new Set(pages.filter((p) => Number.isSafeInteger(p) && p >= 1))].sort(
+      (a, b) => a - b,
+    );
+    if (unique.length === 0) return [];
+    const res = await request<{ pages: DocPage[] }>(
+      `/courses/${encodeURIComponent(courseId)}/doc-pages?docId=${encodeURIComponent(docId)}&pages=${unique.join(',')}`,
+      undefined,
+      true,
+    );
+    return res.pages;
+  };
+
   const getDocumentPdfInfo = (courseId: string, docId: string): Promise<DocumentPdfInfo> =>
     request<DocumentPdfInfo>(
       `/courses/${encodeURIComponent(courseId)}/documents/${encodeURIComponent(docId)}/pdf-info`,
@@ -456,7 +499,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       if (result.status === 202) return { status: 'pending' };
       return { status: 'ready', asset: result.body as AudioAsset };
     } catch {
-      return { status: 'missing' };
+      return { status: 'error' };
     }
   };
 
@@ -470,7 +513,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       if (result.status === 202) return { status: 'pending' };
       return { status: 'ready', spec: result.body as DiagramSpec };
     } catch {
-      return { status: 'missing' };
+      return { status: 'error' };
     }
   };
 
@@ -583,8 +626,10 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     ingestCourse,
     uploadDocument,
     getGraph,
+    getLectures,
     getLecture,
     getDocPage,
+    getDocPages,
     getDocumentPdfInfo,
     getAudio,
     getDiagram,

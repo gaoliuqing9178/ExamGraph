@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 
 import type { ApiClient, PlanRequest, StatePatch } from '../api/client.js';
 import { setApiClient } from '../api/client.js';
+import { ApiError } from '../api/errors.js';
 import { acknowledgePrivacy, isAiExplainEnabled, setAiExplainEnabled } from '../settings.js';
 import { usePlanStore } from '../stores/plan.js';
 import {
@@ -255,11 +256,21 @@ describe('Learn（WEB-07）', () => {
     ).toBe('12500');
   });
 
-  it('AC4：手动切换视图后本次会话内返回再进入仍停留用户选择，且我哪里没懂写 misunderstood', async () => {
-    const { wrapper, pinia, createPlan, getState } = await mountLearn({ plan: makePlan('visual') });
+  it('AC4：手动切换视图后本次会话内返回再进入仍停留用户选择，且防抖合并多次 tab POST /state，我哪里没懂写 misunderstood', async () => {
+    vi.useFakeTimers();
+    const { wrapper, pinia, createPlan, saveState, getState } = await mountLearn({ plan: makePlan('visual') });
+    await wrapper.get('[data-testid="tab-lecture"]').trigger('click');
+    await wrapper.get('[data-testid="tab-listen"]').trigger('click');
+    await wrapper.get('[data-testid="tab-source"]').trigger('click');
     await wrapper.get('[data-testid="tab-practice"]').trigger('click');
     await flushPromises();
+    // 900ms 防抖窗口内不立即发 4 次 POST /state
+    expect(saveState).toHaveBeenCalledTimes(0);
+    vi.advanceTimersByTime(950);
+    await flushPromises();
+    expect(saveState).toHaveBeenCalledTimes(1);
     expect(getState().progress['n1']?.view).toBe('practice');
+    vi.useRealTimers();
 
     // 同会话内重新挂载（模拟离开后返回）
     const reopened = await mountLearn({ pinia, state: getState(), plan: makePlan('visual') });
@@ -453,7 +464,7 @@ describe('Learn（WEB-07）', () => {
         n1: { p: 0.6, source: 'completed', updatedAt: '2026-12-22T00:00:00.000Z' },
       },
     };
-    const { wrapper, getState, createPlan } = await mountLearn({
+    const { wrapper, pinia, getState, createPlan } = await mountLearn({
       state: startState,
       plan: makePlan('practice'),
       overrides: {
@@ -488,7 +499,7 @@ describe('Learn（WEB-07）', () => {
       expect.arrayContaining([expect.objectContaining({ action: 'practice', nodeId: 'n1' })]),
     );
 
-    // 自检失败 → 移出 done、p<=0.50、调用 POST /plan 带 addSelfcheckFailed
+    // 自检失败 → 移出 done、p<=0.50、调用 POST /plan 带 addSelfcheckFailed 并写入 planStore.lastDiff
     await wrapper.get('[data-testid="practice-option-s1-false"]').setValue(true);
     await wrapper.get('[data-testid="practice-submit-s1"]').trigger('click');
     await flushPromises();
@@ -499,6 +510,7 @@ describe('Learn（WEB-07）', () => {
     const planCall = createPlan.mock.calls.at(-1)?.[1];
     expect(planCall?.state.done).toEqual([]);
     expect(planCall?.state.nodeStates['n1']?.p).toBe(0.5);
+    expect(usePlanStore(pinia).consumeLastDiff('c_1')).not.toBeNull();
 
     // 未完成节点随堂结算文案应提示「不改变完成状态」
     const notDone = await mountLearn({
@@ -519,5 +531,177 @@ describe('Learn（WEB-07）', () => {
     await notDone.wrapper.get('[data-testid="practice-submit-i1"]').trigger('click');
     await flushPromises();
     expect(notDone.wrapper.get('[data-testid="inline-mastery-summary"]').text()).toContain('不改变完成状态');
+  });
+
+  it('GATE-02 AC3 回归：Learn 标记完成严格按 §4.8 max(p, p′)，不硬编码 0.9', async () => {
+    const cases: { target: 60 | 80 | 90; pPost: number; prevP: number; expected: number }[] = [
+      { target: 80, pPost: 0.85, prevP: 0.3, expected: 0.85 },
+      { target: 90, pPost: 0.92, prevP: 0.3, expected: 0.92 },
+      { target: 80, pPost: 0.85, prevP: 0.95, expected: 0.95 },
+    ];
+    for (const item of cases) {
+      const startState: UserStudyState = {
+        ...emptyStudyState('c_1'),
+        target: item.target,
+        params: { target: item.target, pPost: item.pPost, margin: 5 },
+        nodeStates: {
+          n1: { p: item.prevP, source: 'quiz', updatedAt: '2026-12-22T00:00:00.000Z' },
+        },
+      };
+      const { wrapper, getState } = await mountLearn({ state: startState, plan: makePlan('read') });
+      await wrapper.get('[data-testid="action-complete"]').trigger('click');
+      await flushPromises();
+      expect(getState().done).toContain('n1');
+      expect(getState().nodeStates['n1']?.p).toBe(item.expected);
+      expect(getState().nodeStates['n1']?.source).toBe('completed');
+    }
+  });
+
+  it('GATE-02 AC2 回归：429 显式提示并支持重试，不吞错伪装成生成中或缺失', async () => {
+    const getLecture = vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError('请求过于频繁', { status: 429, url: '/lectures/n1' }))
+      .mockResolvedValueOnce({ status: 'ready' as const, lecture: makeLecture('n1', 'verified') });
+    const getDocPage = vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError('请求过于频繁', { status: 429, url: '/doc-pages' }))
+      .mockResolvedValueOnce(makeDocPage('d_1', 1));
+    const { wrapper } = await mountLearn({
+      plan: makePlan('read'),
+      overrides: {
+        getLecture: getLecture as unknown as ApiClient['getLecture'],
+        getDocPage: getDocPage as unknown as ApiClient['getDocPage'],
+      },
+    });
+
+    // 讲义 429 → 显式错误与重试，不得显示「生成中」
+    expect(wrapper.get('[data-testid="tab-lecture"]').text()).toContain('加载失败');
+    expect(wrapper.get('[data-testid="tab-lecture"]').text()).not.toContain('生成中');
+    expect(wrapper.get('[data-testid="lecture-error"]').text()).toContain('429');
+    await wrapper.get('[data-testid="lecture-retry"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="lecture-error"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="lecture-source-meta"]').exists()).toBe(true);
+
+    // 切换至原页 tab 才触发 getDocPage；429 → 显式错误与重试
+    expect(getDocPage).toHaveBeenCalledTimes(0);
+    await wrapper.get('[data-testid="tab-source"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[data-testid="source-error"]').text()).toContain('429');
+    await wrapper.get('[data-testid="source-retry"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="source-error"]').exists()).toBe(false);
+    expect(wrapper.get('[data-testid="source-panel"]').text()).toContain('CIDR');
+  });
+
+  it('GATE-02 AC2 回归：lecture 默认视图按需延迟加载 docPage 与 quiz，且 429 媒体不污染课程缺失缓存', async () => {
+    const getDocPage = vi.fn(async (_c: string, d: string, p: number) => makeDocPage(d, p));
+    const getQuiz = vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError('请求过于频繁', { status: 429, url: '/quiz' }))
+      .mockResolvedValueOnce([
+        {
+          id: 'q1', courseId: 'c_1', chapterId: 'ch1', nodeId: 'n1', qtype: 'true_false' as const,
+          stem: '测试题', evidence: [], trustTier: 'template_generated' as const, usage: 'inline' as const,
+        },
+      ]);
+    const getAudio = vi
+      .fn()
+      .mockResolvedValueOnce({ status: 'error' as const })
+      .mockResolvedValueOnce({ status: 'missing' as const });
+    const { wrapper } = await mountLearn({
+      plan: makePlan('read'),
+      overrides: {
+        getDocPage: getDocPage as unknown as ApiClient['getDocPage'],
+        getQuiz: getQuiz as unknown as ApiClient['getQuiz'],
+        getAudio: getAudio as unknown as ApiClient['getAudio'],
+      },
+    });
+    expect(getDocPage).toHaveBeenCalledTimes(0);
+    expect(getQuiz).toHaveBeenCalledTimes(0);
+    expect(getAudio).toHaveBeenCalledTimes(1);
+
+    // 切到 practice 第一次遇 429 不缓存空数组
+    await wrapper.get('[data-testid="tab-practice"]').trigger('click');
+    await flushPromises();
+    expect(getQuiz).toHaveBeenCalledTimes(1);
+    expect(wrapper.get('[data-testid="quiz-error"]').text()).toContain('429');
+
+    // 切到下一个节点：audio 先前是 error 而非 missing，应允许重试请求
+    await wrapper.get('[data-testid="nav-next"]').trigger('click');
+    await flushPromises();
+    expect(getAudio).toHaveBeenCalledTimes(2);
+  });
+
+  it('GATE-02 AC2 回归：pagehide 在 tab 防抖窗口内以 keepalive 立即落盘', async () => {
+    vi.useFakeTimers();
+    const { wrapper, saveState } = await mountLearn({ plan: makePlan('visual') });
+    await wrapper.get('[data-testid="tab-source"]').trigger('click');
+    await flushPromises();
+    expect(saveState).toHaveBeenCalledTimes(0);
+
+    window.dispatchEvent(new Event('pagehide'));
+    await flushPromises();
+    expect(saveState).toHaveBeenCalledTimes(1);
+    expect(saveState).toHaveBeenCalledWith(
+      'c_1',
+      expect.objectContaining({ progress: expect.objectContaining({ n1: expect.objectContaining({ view: 'source' }) }) }),
+      { keepalive: true },
+    );
+    // 再次 pagehide 无脏定时器时不再重复发送
+    window.dispatchEvent(new Event('pagehide'));
+    await flushPromises();
+    expect(saveState).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('GATE-02 AC2 回归：进入学习页批量预取本课讲义与主原页，切换节点零重复单点请求且跳过未变进度保存', async () => {
+    const getLectures = vi.fn(async () => ({
+      lectures: [makeLecture('n1', 'verified'), makeLecture('n2', 'verified')],
+      generatedAtByNode: {},
+    }));
+    const getDocPages = vi.fn(async (_c: string, docId: string, pages: readonly number[]) =>
+      pages.map((p) => makeDocPage(docId, p)),
+    );
+    const getLecture = vi.fn(async () => ({ status: 'pending' as const }));
+    const getDocPage = vi.fn(async (_c: string, d: string, p: number) => makeDocPage(d, p));
+    const saveState = vi.fn(async (_c: string, patch: StatePatch) => applyStatePatch(emptyStudyState('c_1'), patch));
+    const { wrapper } = await mountLearn({
+      state: {
+        ...emptyStudyState('c_1'),
+        progress: {
+          n1: { mode: 'read', view: 'lecture', scrollY: 0, audioMs: 0 },
+          n2: { mode: 'read', view: 'lecture', scrollY: 0, audioMs: 0 },
+        },
+      },
+      plan: makePlan('read'),
+      overrides: {
+        getLectures: getLectures as unknown as ApiClient['getLectures'],
+        getDocPages: getDocPages as unknown as ApiClient['getDocPages'],
+        getLecture: getLecture as unknown as ApiClient['getLecture'],
+        getDocPage: getDocPage as unknown as ApiClient['getDocPage'],
+        saveState: saveState as unknown as ApiClient['saveState'],
+      },
+    });
+    expect(getLectures).toHaveBeenCalledTimes(1);
+    expect(getDocPages).toHaveBeenCalledTimes(1);
+    expect(getLecture).toHaveBeenCalledTimes(0);
+
+    await wrapper.get('[data-testid="tab-source"]').trigger('click');
+    await flushPromises();
+    expect(getDocPage).toHaveBeenCalledTimes(0);
+
+    await wrapper.get('[data-testid="nav-next"]').trigger('click');
+    await flushPromises();
+    expect(getLecture).toHaveBeenCalledTimes(0);
+    expect(getDocPage).toHaveBeenCalledTimes(0);
+    expect(getLectures).toHaveBeenCalledTimes(1);
+    expect(getDocPages).toHaveBeenCalledTimes(1);
+
+    // n2 未做任何交互且已有保存进度，切回 n1 不应再发多余 POST /state
+    saveState.mockClear();
+    await wrapper.get('[data-testid="nav-prev"]').trigger('click');
+    await flushPromises();
+    expect(saveState).toHaveBeenCalledTimes(0);
   });
 });

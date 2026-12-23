@@ -775,6 +775,41 @@ export function registerLectureRoutes(app: FastifyInstance, deps: LectureRouteDe
   const { pool, quota, now } = deps;
   const generator = deps.lectureGenerator ?? createDefaultLectureGenerator(deps.lectureClient);
 
+  app.get('/api/v1/courses/:id/lectures', async (request, reply) => {
+    const userId = requestUser(request);
+    const params = parseInput(z.object({ id: z.string().min(1) }), request.params);
+
+    const payload = await withUserContext(pool, userId, async (client) => {
+      const courseRes = await client.query<{ id: string }>(
+        'select id from public.courses where id = $1 and user_id = $2',
+        [params.id, userId],
+      );
+      if (courseRes.rowCount === 0) throw NOT_FOUND();
+
+      const rows = await client.query<{ node_id: string; payload: unknown; updated_at: Date | string }>(
+        `select l.node_id, l.payload, l.updated_at
+         from public.lectures l
+         join public.nodes n on n.id = l.node_id
+         join public.courses c on c.id = n.course_id
+         where c.id = $1 and c.user_id = $2 and n.course_id = $1
+         order by l.node_id asc`,
+        [params.id, userId],
+      );
+      const lectures: Lecture[] = [];
+      const generatedAtByNode: Record<string, string> = {};
+      for (const row of rows.rows) {
+        lectures.push(LectureSchema.parse(row.payload));
+        const updatedDate = new Date(row.updated_at);
+        if (!Number.isNaN(updatedDate.getTime())) {
+          generatedAtByNode[row.node_id] = updatedDate.toUTCString();
+        }
+      }
+      return { lectures, generatedAtByNode };
+    });
+
+    return reply.code(200).send(payload);
+  });
+
   app.get('/api/v1/courses/:id/lectures/:nodeId', async (request, reply) => {
     const userId = requestUser(request);
     const params = parseInput(ParamsLecture, request.params);

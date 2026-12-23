@@ -40,6 +40,7 @@ const props = defineProps<{
   selfcheckSummary: SelfcheckSummaryInfo | null;
   isDone: boolean;
   busy: boolean;
+  hideInlineEmpty?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -152,7 +153,7 @@ function pctText(ratio: number): string {
 
     <div class="section-block" data-testid="inline-practice-section">
       <h4>随堂练习（usage = inline）</h4>
-      <div v-if="inlineItems.length === 0" class="placeholder" data-testid="practice-placeholder">
+      <div v-if="inlineItems.length === 0 && !hideInlineEmpty" class="placeholder" data-testid="practice-placeholder">
         <p>当前节点暂无客观随堂题，可先用下方开放自检自查或前往课程诊断微测。</p>
         <RouterLink :to="`/c/${encodeURIComponent(courseId)}/quiz`">前往诊断微测</RouterLink>
       </div>

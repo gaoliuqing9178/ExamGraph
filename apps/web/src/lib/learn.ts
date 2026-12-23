@@ -94,9 +94,9 @@ export interface InitialViewOptions {
 
 /**
  * 初始视图优先级（AC2/AC3/AC4）：
- * 1) 本次会话内用户手动切换（AC4）
- * 2) 服务端已持久化进度：优先 `view`，旧数据回退 `mode`（AC3）
- * 3) `?selfcheck=1` 直达练习（WEB-06）
+ * 1) `?selfcheck=1` 显式直达练习（WEB-06，覆盖既有会话/进度避免「开始自检」落回讲义）
+ * 2) 本次会话内用户手动切换（AC4）
+ * 3) 服务端已持久化进度：优先 `view`，旧数据回退 `mode`（AC3）
  * 4) 二次判定 `modes[0]` 推荐（AC2）
  * 5) 默认视图（AI 开启→lecture；关闭→source）
  */
@@ -105,6 +105,7 @@ export function resolveInitialView(options: InitialViewOptions): LearnView {
     options;
   const fallback: LearnView = aiExplainEnabled ? 'lecture' : 'source';
 
+  if (preferPractice === true) return 'practice';
   if (sessionView !== undefined && sessionView !== null) {
     return isViewAllowed(sessionView, aiExplainEnabled) ? sessionView : fallback;
   }
@@ -113,7 +114,6 @@ export function resolveInitialView(options: InitialViewOptions): LearnView {
     if (isViewAllowed(restored, aiExplainEnabled)) return restored;
     return restored === 'practice' ? 'practice' : fallback;
   }
-  if (preferPractice === true) return 'practice';
   const primary = recommendedModes?.[0];
   if (primary !== undefined) return modeToView(primary, aiExplainEnabled);
   return fallback;

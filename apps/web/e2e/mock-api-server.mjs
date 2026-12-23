@@ -870,6 +870,12 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  const lecturesBatchMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/lectures$/u);
+  if (lecturesBatchMatch !== null && method === 'GET') {
+    sendJson(response, 200, { lectures: [], generatedAtByNode: {} });
+    return;
+  }
+
   const lectureMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/lectures\/([^/]+)$/u);
   if (lectureMatch !== null && method === 'GET') {
     const courseId = decodeURIComponent(lectureMatch[1] ?? '');
@@ -981,21 +987,31 @@ const server = createServer(async (request, response) => {
   const docPageMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/doc-pages$/u);
   if (docPageMatch !== null && method === 'GET') {
     const docId = url.searchParams.get('docId') ?? 'd_1';
-    const page = Number(url.searchParams.get('page') ?? '1');
-    sendJson(response, 200, {
+    const buildDocPage = (pageNum) => ({
       docId,
-      page,
+      page: pageNum,
       kind: docId === 'd_scanned' ? 'pdf' : 'pptx',
       width: 640,
       height: 360,
       hasTextLayer: docId !== 'd_scanned',
       blocks: [
-        { id: 'b1', kind: 'text', role: 'body', text: `第 ${page} 页：CIDR 使用前缀长度表示网络号。`, bbox: { x0: 0.1, y0: 0.1, x1: 0.9, y1: 0.25 }, order: 1 },
-        { id: 'b2', kind: 'text', role: 'body', text: `第 ${page} 页：最长前缀匹配决定转发下一跳。`, bbox: { x0: 0.1, y0: 0.3, x1: 0.9, y1: 0.45 }, order: 2 },
-        { id: 'b3', kind: 'text', role: 'body', text: `第 ${page} 页：主机数量计算需注意边界。`, bbox: { x0: 0.1, y0: 0.5, x1: 0.9, y1: 0.65 }, order: 3 },
-        { id: 'n_note', kind: 'note', role: 'note', text: `第 ${page} 页演讲者备注：重点考边界`, order: -1 },
+        { id: 'b1', kind: 'text', role: 'body', text: `第 ${pageNum} 页：CIDR 使用前缀长度表示网络号。`, bbox: { x0: 0.1, y0: 0.1, x1: 0.9, y1: 0.25 }, order: 1 },
+        { id: 'b2', kind: 'text', role: 'body', text: `第 ${pageNum} 页：最长前缀匹配决定转发下一跳。`, bbox: { x0: 0.1, y0: 0.3, x1: 0.9, y1: 0.45 }, order: 2 },
+        { id: 'b3', kind: 'text', role: 'body', text: `第 ${pageNum} 页：主机数量计算需注意边界。`, bbox: { x0: 0.1, y0: 0.5, x1: 0.9, y1: 0.65 }, order: 3 },
+        { id: 'n_note', kind: 'note', role: 'note', text: `第 ${pageNum} 页演讲者备注：重点考边界`, order: -1 },
       ],
     });
+    const pagesParam = url.searchParams.get('pages');
+    if (pagesParam !== null) {
+      const pageNums = pagesParam
+        .split(',')
+        .map((s) => Number(s.trim()))
+        .filter((n) => Number.isInteger(n) && n >= 1);
+      sendJson(response, 200, { pages: [...new Set(pageNums)].sort((a, b) => a - b).map(buildDocPage) });
+      return;
+    }
+    const page = Number(url.searchParams.get('page') ?? '1');
+    sendJson(response, 200, buildDocPage(page));
     return;
   }
 

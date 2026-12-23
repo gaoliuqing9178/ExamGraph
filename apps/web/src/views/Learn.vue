@@ -17,6 +17,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router';
 
 import { getApiClient, type QuizQuestionProjection } from '../api/client.js';
+import { ApiError } from '../api/errors.js';
 import LearnAuxPanel from '../components/learn/LearnAuxPanel.vue';
 import EvidenceDrawer from '../components/EvidenceDrawer.vue';
 import LearnBottomBar from '../components/learn/LearnBottomBar.vue';
@@ -32,8 +33,8 @@ import {
   viewToMode,
   visibleLearnViews,
 } from '../lib/learn.js';
-import { paramsFromState } from '../lib/plan.js';
-import { computeInlineMastery, computeSelfcheckMastery } from '../lib/practice.js';
+import { diffPlans, paramsFromState } from '../lib/plan.js';
+import { computeCompleteMastery, computeInlineMastery, computeSelfcheckMastery } from '../lib/practice.js';
 import { getOrCreateSubject, isAiExplainEnabled } from '../settings.js';
 import { useAudioStore } from '../stores/audio.js';
 import { useDiagramStore } from '../stores/diagram.js';
@@ -69,27 +70,35 @@ const feedbackMessage = ref('');
 
 const lecture = ref<Lecture | null>(null);
 const lectureGeneratedAt = ref<string | null>(null);
-const lectureStatus = ref<'loading' | 'ready' | 'pending'>('loading');
+const lectureStatus = ref<'loading' | 'ready' | 'pending' | 'error'>('loading');
+const lectureError = ref('');
 const audioAsset = ref<AudioAsset | null>(null);
-const audioStatus = ref<'loading' | 'ready' | 'pending' | 'missing'>('loading');
+const audioStatus = ref<'loading' | 'ready' | 'pending' | 'missing' | 'error'>('loading');
 const diagramSpec = ref<DiagramSpec | null>(null);
-const diagramStatus = ref<'loading' | 'ready' | 'pending' | 'missing'>('loading');
+const diagramStatus = ref<'loading' | 'ready' | 'pending' | 'missing' | 'error'>('loading');
 const docPage = ref<DocPage | null>(null);
-const docPageStatus = ref<'loading' | 'ready' | 'missing'>('loading');
+const docPageStatus = ref<'idle' | 'loading' | 'ready' | 'missing' | 'error'>('idle');
+const docPageError = ref('');
 const highlightedBlocks = ref<string[]>([]);
 const drawerOpen = ref(false);
 const drawerEvidence = ref<Evidence | null>(null);
 const quizItems = ref<QuizQuestionProjection[]>([]);
+const quizError = ref('');
+let loadedQuizKey: string | null = null;
+let loadedDocPageTarget: { courseId: string; docId: string; page: number; blocks: string[] } | null = null;
 const inlineSummary = ref<InlineSummaryInfo | null>(null);
 const selfcheckSummary = ref<SelfcheckSummaryInfo | null>(null);
 
+const VIEW_SAVE_DEBOUNCE_MS = 900;
 const scrollContainer = ref<HTMLElement | null>(null);
 let scrollSaveTimer: ReturnType<typeof setTimeout> | null = null;
+let viewSaveTimer: ReturnType<typeof setTimeout> | null = null;
 let elapsedTimer: ReturnType<typeof setInterval> | null = null;
 let eventFlushTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingEvents: { courseId: string; event: LearningEvent }[] = [];
 let loadSeq = 0;
 let userInteractedOnNode = false;
+let progressDirtyOnNode = false;
 let restoredScrollTop = 0;
 /** P2 去重：记录 navigateNode 已在跳转前落盘的来源节点键，防止 watch([courseId, nodeId]) 重复 POST /state */
 let persistedBeforeRouteKey: string | null = null;
@@ -127,6 +136,7 @@ const nextNodeId = computed(() =>
 const isDone = computed(() => state.value?.done.includes(nodeId.value) ?? false);
 
 const lectureBadge = computed(() => {
+  if (lectureStatus.value === 'error') return '加载失败';
   if (lectureStatus.value === 'pending' || lectureStatus.value === 'loading') return '生成中';
   if (
     lecture.value !== null &&
@@ -152,6 +162,13 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+function formatLoadError(error: unknown, resourceLabel: string): string {
+  if (error instanceof ApiError && error.status === 429) {
+    return `请求过于频繁（HTTP 429），无法加载${resourceLabel}，请稍后重试。`;
+  }
+  return errorMessage(error);
+}
+
 function buildProgressSnapshot(override?: Partial<NodeProgress>): NodeProgress {
   const view = override?.view ?? activeView.value;
   const scrollY = override?.scrollY ?? Math.max(0, Math.round(scrollContainer.value?.scrollTop ?? 0));
@@ -170,6 +187,10 @@ function clearScrollSaveTimer(): void {
   if (scrollSaveTimer !== null) {
     clearTimeout(scrollSaveTimer);
     scrollSaveTimer = null;
+  }
+  if (viewSaveTimer !== null) {
+    clearTimeout(viewSaveTimer);
+    viewSaveTimer = null;
   }
 }
 
@@ -201,16 +222,22 @@ async function persistProgress(
   targetCourseId = courseId.value,
   targetNodeId = nodeId.value,
   override?: Partial<NodeProgress>,
+  options?: { keepalive?: boolean },
 ): Promise<void> {
   if (targetCourseId === '' || targetNodeId === '' || state.value === null) return;
   const progress = buildProgressSnapshot(override);
   try {
     const client = getApiClient();
-    await client.saveState(targetCourseId, {
-      progress: { [targetNodeId]: progress },
-    });
+    await client.saveState(
+      targetCourseId,
+      {
+        progress: { [targetNodeId]: progress },
+      },
+      options,
+    );
     // 仅合并目标节点进度，避免旧节点的迟到响应覆盖新节点快照
     if (targetCourseId === courseId.value && state.value !== null) {
+      if (targetNodeId === nodeId.value) progressDirtyOnNode = false;
       state.value = {
         ...state.value,
         progress: {
@@ -251,7 +278,7 @@ function queueLearningEvent(
   if (eventFlushTimer === null) {
     eventFlushTimer = setTimeout(() => {
       void flushPendingEvents();
-    }, 3000);
+    }, 15_000);
   }
 }
 
@@ -260,8 +287,11 @@ async function loadDocPageFor(
   page: number,
   blocks: readonly string[] = [],
   targetCourseId = courseId.value,
+  seq = loadSeq,
 ): Promise<void> {
   highlightedBlocks.value = [...blocks];
+  loadedDocPageTarget = { courseId: targetCourseId, docId, page, blocks: [...blocks] };
+  docPageError.value = '';
   const cached = learnStore.getCachedDocPage(targetCourseId, docId, page);
   if (cached !== null) {
     docPage.value = cached;
@@ -271,13 +301,142 @@ async function loadDocPageFor(
   docPageStatus.value = 'loading';
   try {
     const loaded = await getApiClient().getDocPage(targetCourseId, docId, page);
+    if (seq !== loadSeq) return;
     docPage.value = loaded;
     docPageStatus.value = 'ready';
     learnStore.cacheDocPage(targetCourseId, docId, page, loaded);
-  } catch {
+  } catch (error) {
+    if (seq !== loadSeq) return;
     docPage.value = null;
-    docPageStatus.value = 'missing';
+    if (error instanceof ApiError && error.status === 404) {
+      docPageStatus.value = 'missing';
+    } else {
+      docPageStatus.value = 'error';
+      docPageError.value = formatLoadError(error, '原页');
+    }
   }
+}
+
+async function loadLectureFor(
+  targetCourseId: string,
+  targetNodeId: string,
+  seq = loadSeq,
+): Promise<void> {
+  const cachedLecture = lectureStore.getLecture(targetNodeId);
+  if (cachedLecture !== null) {
+    lecture.value = cachedLecture;
+    lectureGeneratedAt.value = lectureStore.getGeneratedAt(targetNodeId);
+    lectureStatus.value = 'ready';
+    lectureError.value = '';
+    return;
+  }
+  lectureStatus.value = 'loading';
+  lectureError.value = '';
+  try {
+    const lectureRes = await getApiClient().getLecture(targetCourseId, targetNodeId);
+    if (seq !== loadSeq) return;
+    if (lectureRes.status === 'ready') {
+      lecture.value = lectureRes.lecture;
+      lectureGeneratedAt.value = lectureRes.generatedAt ?? null;
+      lectureStatus.value = 'ready';
+      lectureStore.setLecture(targetNodeId, lectureRes.lecture, lectureRes.generatedAt);
+    } else {
+      lectureGeneratedAt.value = null;
+      lectureStatus.value = 'pending';
+    }
+  } catch (error) {
+    if (seq !== loadSeq) return;
+    lectureGeneratedAt.value = null;
+    lectureStatus.value = 'error';
+    lectureError.value = formatLoadError(error, '讲义');
+  }
+}
+
+async function loadQuizFor(
+  targetCourseId: string,
+  targetNodeId: string,
+  seq = loadSeq,
+): Promise<void> {
+  const key = `${targetCourseId}::${targetNodeId}`;
+  quizError.value = '';
+  const cachedQuiz = learnStore.getCachedQuiz(targetCourseId, targetNodeId);
+  if (cachedQuiz !== null) {
+    quizItems.value = cachedQuiz;
+    loadedQuizKey = key;
+    return;
+  }
+  try {
+    const items = await getApiClient().getQuiz(targetCourseId, { nodeId: targetNodeId });
+    if (seq !== loadSeq) return;
+    quizItems.value = items;
+    loadedQuizKey = key;
+    learnStore.cacheQuiz(targetCourseId, targetNodeId, items);
+  } catch (error) {
+    if (seq !== loadSeq) return;
+    quizItems.value = [];
+    loadedQuizKey = null;
+    quizError.value = formatLoadError(error, '练习');
+  }
+}
+
+async function prefetchCourseLearningAssets(
+  targetCourseId: string,
+  loadedGraph: CourseGraph,
+): Promise<void> {
+  const client = getApiClient();
+  const tasks: Promise<void>[] = [];
+
+  if (learnStore.prefetchedLecturesCourses[targetCourseId] !== true) {
+    tasks.push(
+      client
+        .getLectures(targetCourseId)
+        .then((res) => {
+          for (const item of res.lectures) {
+            lectureStore.setLecture(item.nodeId, item, res.generatedAtByNode[item.nodeId]);
+          }
+          learnStore.markLecturesPrefetched(targetCourseId);
+        })
+        .catch(() => {
+          // 批量预取失败时静默回退单节点拉取与错误提示
+        }),
+    );
+  }
+
+  if (learnStore.prefetchedDocPagesCourses[targetCourseId] !== true) {
+    const pagesByDoc = new Map<string, Set<number>>();
+    for (const node of loadedGraph.nodes) {
+      const pageSet = pagesByDoc.get(node.pageSpan.docId) ?? new Set<number>();
+      pageSet.add(node.pageSpan.from);
+      pagesByDoc.set(node.pageSpan.docId, pageSet);
+    }
+    const entries = [...pagesByDoc.entries()];
+    if (entries.length === 0) {
+      learnStore.markDocPagesPrefetched(targetCourseId);
+    } else {
+      tasks.push(
+        Promise.all(
+          entries.map(async ([docId, pageSet]) => {
+            const sorted = [...pageSet].sort((a, b) => a - b);
+            for (let i = 0; i < sorted.length; i += 200) {
+              const chunk = sorted.slice(i, i + 200);
+              const fetched = await client.getDocPages(targetCourseId, docId, chunk);
+              for (const docPageItem of fetched) {
+                learnStore.cacheDocPage(targetCourseId, docId, docPageItem.page, docPageItem);
+              }
+            }
+          }),
+        )
+          .then(() => {
+            learnStore.markDocPagesPrefetched(targetCourseId);
+          })
+          .catch(() => {
+            // 批量原页预取失败时回退单页按需加载
+          }),
+      );
+    }
+  }
+
+  if (tasks.length > 0) await Promise.all(tasks);
 }
 
 async function loadNode(targetCourseId: string, targetNodeId: string): Promise<void> {
@@ -285,6 +444,7 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
   const seq = loadSeq;
   clearScrollSaveTimer();
   userInteractedOnNode = false;
+  progressDirtyOnNode = false;
   loading.value = true;
   loadError.value = '';
   feedbackMessage.value = '';
@@ -327,6 +487,10 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
       learnStore.setPlanCourseId(targetCourseId);
     }
 
+    // 课程级批量预取讲义与各节点首页原文，避免默认 60/min 限流下快切节点触发 429
+    await prefetchCourseLearningAssets(targetCourseId, loadedGraph);
+    if (seq !== loadSeq) return;
+
     const recommendedModes =
       currentPlan?.tasks.find((task) => task.nodeId === targetNodeId)?.modes ??
       currentPlan?.design.judgments.find((item) => item.nodeId === targetNodeId)?.modes ??
@@ -349,6 +513,14 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
     lecture.value = cachedLecture;
     lectureGeneratedAt.value = cachedLecture !== null ? lectureStore.getGeneratedAt(targetNodeId) : null;
     lectureStatus.value = cachedLecture !== null ? 'ready' : 'loading';
+    lectureError.value = '';
+    docPage.value = null;
+    docPageStatus.value = 'idle';
+    docPageError.value = '';
+    loadedDocPageTarget = null;
+    quizItems.value = [];
+    quizError.value = '';
+    loadedQuizKey = null;
     const cachedAudio = audioStore.getAsset(targetNodeId);
     audioAsset.value = cachedAudio;
     audioStatus.value =
@@ -374,26 +546,19 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
     }
 
     const node = loadedGraph.nodes.find((item) => item.id === targetNodeId) ?? null;
+    // 仅在当前视图需要时按需拉取原页与练习，避免连续切节点撞上 60/min 限流
     const pagePromise =
-      node === null
-        ? Promise.resolve()
-        : loadDocPageFor(
+      node !== null && activeView.value === 'source'
+        ? loadDocPageFor(
             node.pageSpan.docId,
             node.pageSpan.from,
             node.evidence[0]?.blocks ?? [],
             targetCourseId,
-          );
+            seq,
+          )
+        : Promise.resolve();
 
-    const lecturePromise =
-      cachedLecture !== null
-        ? Promise.resolve({
-            status: 'ready' as const,
-            lecture: cachedLecture,
-            ...(lectureGeneratedAt.value === null ? {} : { generatedAt: lectureGeneratedAt.value }),
-          })
-        : client
-            .getLecture(targetCourseId, targetNodeId)
-            .catch(() => ({ status: 'pending' as const }));
+    const lecturePromise = loadLectureFor(targetCourseId, targetNodeId, seq);
     const audioPromise =
       cachedAudio !== null
         ? Promise.resolve({ status: 'ready' as const, asset: cachedAudio })
@@ -406,30 +571,19 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
         : learnStore.diagramMissingCourses[targetCourseId] === true
           ? Promise.resolve({ status: 'missing' as const })
           : client.getDiagram(targetCourseId, targetNodeId);
-    const cachedQuiz = learnStore.getCachedQuiz(targetCourseId, targetNodeId);
     const quizPromise =
-      cachedQuiz !== null
-        ? Promise.resolve(cachedQuiz)
-        : client.getQuiz(targetCourseId, { nodeId: targetNodeId }).catch(() => []);
+      activeView.value === 'practice'
+        ? loadQuizFor(targetCourseId, targetNodeId, seq)
+        : Promise.resolve();
 
-    const [lectureRes, audioRes, diagramRes, quizRes] = await Promise.all([
-      lecturePromise,
+    const [audioRes, diagramRes] = await Promise.all([
       audioPromise,
       diagramPromise,
+      lecturePromise,
       quizPromise,
       pagePromise,
     ]);
     if (seq !== loadSeq) return;
-
-    if (lectureRes.status === 'ready') {
-      lecture.value = lectureRes.lecture;
-      lectureGeneratedAt.value = lectureRes.generatedAt ?? null;
-      lectureStatus.value = 'ready';
-      lectureStore.setLecture(targetNodeId, lectureRes.lecture, lectureRes.generatedAt);
-    } else {
-      lectureGeneratedAt.value = null;
-      lectureStatus.value = 'pending';
-    }
 
     if (audioRes.status === 'ready') {
       audioAsset.value = audioRes.asset;
@@ -449,8 +603,6 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
       if (diagramRes.status === 'missing') learnStore.markDiagramMissing(targetCourseId);
     }
 
-    quizItems.value = quizRes;
-    learnStore.cacheQuiz(targetCourseId, targetNodeId, quizRes);
     await nextTick();
     if (seq !== loadSeq) return;
     if (scrollContainer.value !== null && savedProgress?.scrollY !== undefined && !userInteractedOnNode) {
@@ -464,18 +616,85 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
   }
 }
 
-function handleSelectView(view: LearnView): void {
+function selectView(view: LearnView, skipSourceLoad = false): void {
   clearScrollSaveTimer();
   userInteractedOnNode = true;
+  progressDirtyOnNode = true;
   activeView.value = view;
-  learnStore.setSessionView(courseId.value, nodeId.value, view);
-  void persistProgress(courseId.value, nodeId.value, { view, mode: viewToMode(view) });
-  queueLearningEvent('view', courseId.value, nodeId.value, view);
+  const snapCourse = courseId.value;
+  const snapNode = nodeId.value;
+  const snapSection = activeSectionId.value;
+  const snapScrollTop = Math.max(0, Math.round(scrollContainer.value?.scrollTop ?? 0));
+  const snapAudioMs = audioMs.value;
+  learnStore.setSessionView(snapCourse, snapNode, view);
+  viewSaveTimer = setTimeout(() => {
+    viewSaveTimer = null;
+    void persistProgress(snapCourse, snapNode, {
+      view,
+      mode: viewToMode(view),
+      sectionId: snapSection,
+      scrollY: snapScrollTop,
+      audioMs: snapAudioMs,
+    });
+  }, VIEW_SAVE_DEBOUNCE_MS);
+  queueLearningEvent('view', snapCourse, snapNode, view);
+  if (
+    !skipSourceLoad &&
+    view === 'source' &&
+    docPageStatus.value === 'idle' &&
+    currentNode.value !== null
+  ) {
+    void loadDocPageFor(
+      currentNode.value.pageSpan.docId,
+      currentNode.value.pageSpan.from,
+      currentNode.value.evidence[0]?.blocks ?? [],
+      snapCourse,
+      loadSeq,
+    );
+  }
+  if (view === 'practice' && loadedQuizKey !== `${snapCourse}::${snapNode}`) {
+    void loadQuizFor(snapCourse, snapNode, loadSeq);
+  }
+}
+
+function handleSelectView(view: LearnView): void {
+  selectView(view, false);
+}
+
+function handleRetryLecture(): void {
+  void loadLectureFor(courseId.value, nodeId.value, loadSeq);
+}
+
+function handleRetrySource(): void {
+  if (loadedDocPageTarget !== null) {
+    void loadDocPageFor(
+      loadedDocPageTarget.docId,
+      loadedDocPageTarget.page,
+      loadedDocPageTarget.blocks,
+      loadedDocPageTarget.courseId,
+      loadSeq,
+    );
+    return;
+  }
+  if (currentNode.value !== null) {
+    void loadDocPageFor(
+      currentNode.value.pageSpan.docId,
+      currentNode.value.pageSpan.from,
+      currentNode.value.evidence[0]?.blocks ?? [],
+      courseId.value,
+      loadSeq,
+    );
+  }
+}
+
+function handleRetryQuiz(): void {
+  void loadQuizFor(courseId.value, nodeId.value, loadSeq);
 }
 
 function handleSelectSection(sectionId: string): void {
   clearScrollSaveTimer();
   userInteractedOnNode = true;
+  progressDirtyOnNode = true;
   activeSectionId.value = sectionId;
   const target = document.getElementById(sectionId);
   let targetScrollTop = Math.max(0, Math.round(scrollContainer.value?.scrollTop ?? 0));
@@ -490,7 +709,10 @@ function handleScroll(): void {
   const scroller = scrollContainer.value;
   if (scroller === null) return;
   const scrollTop = Math.round(scroller.scrollTop);
-  if (scrollTop !== restoredScrollTop) userInteractedOnNode = true;
+  if (scrollTop !== restoredScrollTop) {
+    userInteractedOnNode = true;
+    progressDirtyOnNode = true;
+  }
   // 联动左侧大纲高亮当前最接近视口顶部的段落；滚到底部时高亮末段
   if (
     outlineItems.value.length > 0 &&
@@ -529,13 +751,14 @@ function handleScroll(): void {
 function handleUpdateAudioMs(ms: number): void {
   clearScrollSaveTimer();
   userInteractedOnNode = true;
+  progressDirtyOnNode = true;
   audioMs.value = ms;
   void persistProgress(courseId.value, nodeId.value, { audioMs: ms });
 }
 
 function handleLocateEvidence(ev: Evidence): void {
-  handleSelectView('source');
-  void loadDocPageFor(ev.docId, ev.page, ev.blocks);
+  selectView('source', true);
+  void loadDocPageFor(ev.docId, ev.page, ev.blocks, courseId.value, loadSeq);
   drawerEvidence.value = ev;
   drawerOpen.value = true;
 }
@@ -582,18 +805,19 @@ async function handleMarkComplete(): Promise<void> {
   if (state.value === null || busy.value) return;
   busy.value = true;
   try {
-    const done = state.value.done.includes(nodeId.value)
-      ? state.value.done
-      : [...state.value.done, nodeId.value];
+    const params = paramsFromState(state.value);
+    const outcome = computeCompleteMastery(
+      state.value,
+      nodeId.value,
+      params,
+      new Date().toISOString(),
+    );
+    const nextNodeState = outcome.updatedState.nodeStates[nodeId.value]!;
     const updated = await getApiClient().saveState(courseId.value, {
-      done,
+      done: outcome.updatedState.done,
       nodeStates: {
         ...state.value.nodeStates,
-        [nodeId.value]: {
-          p: 0.9,
-          source: 'completed',
-          updatedAt: new Date().toISOString(),
-        },
+        [nodeId.value]: nextNodeState,
       },
     });
     state.value = updated;
@@ -611,6 +835,8 @@ async function persistCurrentIfDirty(targetCourseId: string, targetNodeId: strin
   const saved = state.value?.progress[targetNodeId];
   // 若用户在 AI 关闭状态下仅被动查看而未交互，不覆盖原本保存的 AI 视图
   if (!aiExplainEnabled.value && !userInteractedOnNode && saved !== undefined) return;
+  // 若当前节点无未落盘进度变更且服务端已有记录，跳过多余 POST /state
+  if (!progressDirtyOnNode && saved !== undefined) return;
   await persistProgress(targetCourseId, targetNodeId);
 }
 
@@ -679,12 +905,17 @@ async function handleSelfcheckCompleted(payload: { passed: boolean }): Promise<v
       ui.pushToast('自检通过，掌握度已提升', 'success');
     } else {
       // 自检失败须移除 done：POST /state 的 done 为并集不删元素，故走 POST /plan 全量写回 state + addSelfcheckFailed
+      const previousTasks =
+        learnStore.planCourseId === courseId.value ? (planStore.plan?.tasks ?? null) : null;
       const updatedPlan = await getApiClient().createPlan(courseId.value, {
         state: outcome.updatedState,
         params,
         addSelfcheckFailed: [nodeId.value],
       });
       state.value = outcome.updatedState;
+      if (previousTasks !== null) {
+        planStore.setLastDiff(courseId.value, diffPlans(previousTasks, updatedPlan.tasks));
+      }
       planStore.setPlan(updatedPlan);
       learnStore.setPlanCourseId(courseId.value);
       selfcheckSummary.value = {
@@ -713,7 +944,6 @@ async function navigateNode(targetId: string | null): Promise<void> {
   const fromNode = nodeId.value;
   persistedBeforeRouteKey = `${fromCourse}::${fromNode}`;
   await persistCurrentIfDirty(fromCourse, fromNode);
-  await flushPendingEvents();
   try {
     await router.push(`/c/${encodeURIComponent(fromCourse)}/learn/${encodeURIComponent(targetId)}`);
   } catch (error) {
@@ -753,20 +983,28 @@ watch([courseId, nodeId], ([nextCourse, nextNode], [prevCourse, prevNode]) => {
     (prevCourse !== nextCourse || prevNode !== nextNode)
   ) {
     void persistCurrentIfDirty(prevCourse, prevNode);
-    void flushPendingEvents();
+    if (prevCourse !== nextCourse) void flushPendingEvents();
   }
   elapsedSeconds.value = 0;
   void loadNode(nextCourse, nextNode);
 });
 
+function handlePageHide(): void {
+  if (viewSaveTimer === null && scrollSaveTimer === null) return;
+  clearScrollSaveTimer();
+  void persistProgress(courseId.value, nodeId.value, undefined, { keepalive: true });
+}
+
 onMounted(() => {
   elapsedTimer = setInterval(() => {
     elapsedSeconds.value += 1;
   }, 1000);
+  window.addEventListener('pagehide', handlePageHide);
   void loadNode(courseId.value, nodeId.value);
 });
 
 onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', handlePageHide);
   clearScrollSaveTimer();
   if (elapsedTimer !== null) clearInterval(elapsedTimer);
   void persistCurrentIfDirty(courseId.value, nodeId.value);
@@ -834,6 +1072,7 @@ onBeforeUnmount(() => {
               :active-view="activeView"
               :lecture="lecture"
               :lecture-status="lectureStatus"
+              :lecture-error="lectureError"
               :lecture-generated-at="lectureGeneratedAt"
               :audio-asset="audioAsset"
               :audio-status="audioStatus"
@@ -842,8 +1081,10 @@ onBeforeUnmount(() => {
               :diagram-status="diagramStatus"
               :doc-page="docPage"
               :doc-page-status="docPageStatus"
+              :doc-page-error="docPageError"
               :highlighted-blocks="highlightedBlocks"
               :quiz-items="quizItems"
+              :quiz-error="quizError"
               :inline-summary="inlineSummary"
               :selfcheck-summary="selfcheckSummary"
               :is-done="isDone"
@@ -852,6 +1093,9 @@ onBeforeUnmount(() => {
               @open-evidence-drawer="handleOpenEvidenceDrawer"
               @update-audio-ms="handleUpdateAudioMs"
               @switch-view="handleSelectView"
+              @retry-lecture="handleRetryLecture"
+              @retry-source="handleRetrySource"
+              @retry-quiz="handleRetryQuiz"
               @inline-completed="handleInlineCompleted"
               @reset-inline="inlineSummary = null"
               @selfcheck-completed="handleSelfcheckCompleted"
@@ -946,8 +1190,11 @@ onBeforeUnmount(() => {
 .scroll-area {
   position: relative;
   overflow-y: auto;
-  height: 500px;
+  flex: 1;
+  min-height: 500px;
+  max-height: calc(100vh - 200px);
   padding-right: 4px;
+  padding-bottom: 16px;
 }
 .resize-handle {
   cursor: col-resize;

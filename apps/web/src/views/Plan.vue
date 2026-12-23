@@ -14,8 +14,10 @@ import {
   lowerTargetPatch,
   paramsFromState,
   type LearningSession,
+  type MovedTask,
   type PlanDiff,
 } from '../lib/plan.js';
+import { computeCompleteMastery } from '../lib/practice.js';
 import { usePlanStore } from '../stores/plan.js';
 
 interface SelfcheckPrompt {
@@ -109,6 +111,12 @@ function formatMinutes(value: number): string {
   return `${rounded} 分钟`;
 }
 
+function movedLabel(item: MovedTask): string {
+  if (item.next.day < item.previous.day) return '提前';
+  if (item.next.day > item.previous.day) return '顺延';
+  return '调整';
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -165,6 +173,8 @@ async function loadPlan(): Promise<void> {
     });
     plan.value = loadedPlan;
     planStore.setPlan(loadedPlan);
+    const pendingDiff = planStore.consumeLastDiff(courseId.value);
+    if (pendingDiff !== null) changeDiff.value = pendingDiff;
   } catch (error) {
     loadError.value = errorMessage(error);
   } finally {
@@ -173,12 +183,23 @@ async function loadPlan(): Promise<void> {
 }
 
 async function markComplete(task: PlanTask): Promise<void> {
-  if (completingTaskId.value !== null || actionBusy.value) return;
+  if (completingTaskId.value !== null || actionBusy.value || state.value === null) return;
   completingTaskId.value = task.id;
   actionError.value = '';
   try {
     const client = getApiClient();
-    const updatedState = await client.saveState(courseId.value, { done: [task.nodeId] });
+    const params = paramsFromState(state.value);
+    const outcome = computeCompleteMastery(
+      state.value,
+      task.nodeId,
+      params,
+      new Date().toISOString(),
+    );
+    const nextNodeState = outcome.updatedState.nodeStates[task.nodeId]!;
+    const updatedState = await client.saveState(courseId.value, {
+      done: outcome.updatedState.done,
+      nodeStates: { [task.nodeId]: nextNodeState },
+    });
     const nextPlan = await client.createPlan(courseId.value, {
       state: updatedState,
       params: paramsFromState(updatedState),
@@ -380,7 +401,7 @@ onMounted(() => {
             data-change-type="moved"
             :data-task-id="item.next.id"
           >
-            顺延：{{ item.next.id }}（{{ nodeTitle(item.next.nodeId) }}）· 第
+            {{ movedLabel(item) }}：{{ item.next.id }}（{{ nodeTitle(item.next.nodeId) }}）· 第
             {{ item.previous.day }} 天 {{ formatMinutes(item.previous.minutes) }} → 第
             {{ item.next.day }} 天 {{ formatMinutes(item.next.minutes) }}
           </li>

@@ -79,8 +79,10 @@ const MAX_MULTIPART_ROUTE_BYTES = MAX_FILE_BYTES + MULTIPART_OVERHEAD_BYTES;
 const GraphQuery = z.object({ chapter: z.string().min(1).optional() });
 const DocPageQuery = z.object({
   docId: z.string().min(1),
-  page: z.string().regex(/^\d+$/),
+  page: z.string().regex(/^\d+$/).optional(),
+  pages: z.string().min(1).optional(),
 });
+const MAX_BATCH_DOC_PAGES = 200;
 const QuizQuery = z.object({
   usage: QuizUsageSchema.optional(),
   chapter: z.string().min(1).optional(),
@@ -353,6 +355,59 @@ export function registerCourseRoutes(app: FastifyInstance, deps: CourseRouteDeps
     const userId = requestUser(request);
     const params = parseInput(z.object({ id: z.string().min(1) }), request.params);
     const query = parseInput(DocPageQuery, request.query);
+
+    if (query.pages !== undefined && query.page !== undefined) {
+      throw new ApiError(400, 'INVALID_PAYLOAD', 'page 与 pages 不能同时传入', false);
+    }
+    if (query.pages !== undefined) {
+      const tokens = query.pages
+        .split(',')
+        .map((item) => item.trim())
+        .filter((item) => item !== '');
+      if (tokens.length === 0 || tokens.length > MAX_BATCH_DOC_PAGES) {
+        throw new ApiError(
+          400,
+          'INVALID_PAYLOAD',
+          `pages 须包含 1–${MAX_BATCH_DOC_PAGES} 个正整数`,
+          false,
+        );
+      }
+      const uniquePages = new Set<number>();
+      for (const token of tokens) {
+        if (!/^\d+$/u.test(token)) {
+          throw new ApiError(400, 'INVALID_PAYLOAD', 'pages 必须是逗号分隔的正整数', false);
+        }
+        const n = Number(token);
+        if (!Number.isSafeInteger(n) || n < 1) {
+          throw new ApiError(400, 'INVALID_PAYLOAD', 'pages 必须是正整数', false);
+        }
+        uniquePages.add(n);
+      }
+      const sortedPages = [...uniquePages].sort((a, b) => a - b);
+      const batch = await withUserContext(pool, userId, async (client) => {
+        const docCheck = await client.query<{ id: string }>(
+          `select d.id from public.documents d
+           join public.courses c on c.id = d.course_id
+           where c.id = $1 and c.user_id = $2 and d.course_id = $1 and d.id = $3`,
+          [params.id, userId, query.docId],
+        );
+        if (docCheck.rowCount === 0) throw ERROR_NOT_FOUND();
+        const res = await client.query<{ layout: unknown }>(
+          `select p.layout from public.doc_pages p
+           join public.documents d on d.id = p.doc_id
+           join public.courses c on c.id = d.course_id
+           where c.id = $1 and c.user_id = $2 and d.course_id = $1 and p.doc_id = $3 and p.page = any($4::int[])
+           order by p.page asc`,
+          [params.id, userId, query.docId, sortedPages],
+        );
+        return res.rows.map((row) => DocPageSchema.parse(row.layout));
+      });
+      return reply.send({ pages: batch });
+    }
+
+    if (query.page === undefined) {
+      throw new ApiError(400, 'INVALID_PAYLOAD', '必须提供 page 或 pages', false);
+    }
     const page = Number(query.page);
     if (!Number.isSafeInteger(page) || page < 1) {
       throw new ApiError(400, 'INVALID_PAYLOAD', 'page 必须是正整数', false);

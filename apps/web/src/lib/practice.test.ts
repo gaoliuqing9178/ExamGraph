@@ -5,6 +5,7 @@ import type { QuizQuestionProjection } from '../api/client.js';
 import { emptyStudyState } from '../testing/fake-api.js';
 import {
   buildGradePayload,
+  computeCompleteMastery,
   computeInlineMastery,
   computeSelfcheckMastery,
   partitionQuizItems,
@@ -133,6 +134,36 @@ describe('practice（WEB-09 纯函数）', () => {
     expect(failRes.updatedState.done).toEqual(['n2']);
     expect(failRes.signals.replan).toBe(true);
     expect(failRes.signals.confused).toBe(true);
+  });
+
+  it('完成掌握度按 §4.8 max(p, p′) 更新并写入 completed 与 done', () => {
+    const prevState: UserStudyState = {
+      ...emptyStudyState('c_1'),
+      nodeStates: {
+        n1: { p: 0.3, source: 'quiz', updatedAt: '2026-12-22T00:00:00.000Z' },
+      },
+    };
+    const t60 = computeCompleteMastery(prevState, 'n1', { pPost: 0.7, pFloor: 0.15 }, '2026-12-22T01:00:00.000Z');
+    expect(t60.nextP).toBe(0.7);
+    expect(t60.updatedState.done).toEqual(['n1']);
+    expect(t60.updatedState.nodeStates['n1']?.source).toBe('completed');
+
+    const t80 = computeCompleteMastery(prevState, 'n1', { pPost: 0.85, pFloor: 0.15 }, '2026-12-22T01:00:00.000Z');
+    expect(t80.nextP).toBe(0.85);
+
+    const t90 = computeCompleteMastery(prevState, 'n1', { pPost: 0.92, pFloor: 0.15 }, '2026-12-22T01:00:00.000Z');
+    expect(t90.nextP).toBe(0.92);
+
+    const highPrev: UserStudyState = {
+      ...emptyStudyState('c_1'),
+      nodeStates: {
+        n1: { p: 0.95, source: 'manual', updatedAt: '2026-12-22T00:00:00.000Z' },
+      },
+    };
+    const kept = computeCompleteMastery(highPrev, 'n1', { pPost: 0.85, pFloor: 0.15 }, '2026-12-22T01:00:00.000Z');
+    expect(kept.nextP).toBe(0.95);
+    expect(kept.updatedState.nodeStates['n1']?.source).toBe('completed');
+    expect(kept.signals.replan).toBe(true);
   });
 
   it('trustTier 中文标签映射完整', () => {

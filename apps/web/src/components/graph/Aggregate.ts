@@ -308,6 +308,6 @@ export function nodeVisualSize(node: KnowledgeNode): { width: number; height: nu
   const weight = Math.min(100, Math.max(0, node.weight.value));
   return {
     width: Math.round(168 + weight * 0.72),
-    height: Math.round(68 + weight * 0.24),
+    height: Math.round(88 + weight * 0.24),
   };
 }

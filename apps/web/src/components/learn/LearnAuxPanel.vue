@@ -37,6 +37,13 @@ function submitFeedback(): void {
 function examScoreText(exam: ExamQuestion): string {
   return `${exam.year ?? '模拟'} · ${exam.questionNo || exam.id}（${exam.totalScore} 分）`;
 }
+
+function formatEvidenceLabel(ev: Evidence): string {
+  if (ev.blocks.length <= 6) {
+    return `第 ${ev.page} 页 · 块 ${ev.blocks.join(', ')}`;
+  }
+  return `第 ${ev.page} 页 · ${ev.blocks.slice(0, 4).join(', ')} 等 ${ev.blocks.length} 块`;
+}
 </script>
 
 <template>
@@ -61,7 +68,7 @@ function examScoreText(exam: ExamQuestion): string {
             data-testid="aux-evidence-item"
             @click="emit('locateEvidence', ev)"
           >
-            第 {{ ev.page }} 页 · 块 {{ ev.blocks.join(', ') }}
+            {{ formatEvidenceLabel(ev) }}
           </button>
         </li>
       </ul>

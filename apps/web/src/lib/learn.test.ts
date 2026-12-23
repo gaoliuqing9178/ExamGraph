@@ -127,13 +127,24 @@ describe('WEB-07 learn helpers', () => {
       }),
     ).toBe('source');
 
-    // AC4：会话内手动切换优先级最高
+    // AC4：会话内手动切换优先级最高（无 ?selfcheck=1 时）
     expect(
       resolveInitialView({
         aiExplainEnabled: true,
         sessionView: 'practice',
         savedProgress: { mode: 'listen', view: 'listen' },
         recommendedModes: ['visual'],
+      }),
+    ).toBe('practice');
+
+    // GATE-02 人工走查回归：?selfcheck=1 显式意图优先于已保存的 sessionView / savedProgress
+    expect(
+      resolveInitialView({
+        aiExplainEnabled: true,
+        sessionView: 'lecture',
+        savedProgress: { mode: 'read', view: 'lecture' },
+        recommendedModes: ['read'],
+        preferPractice: true,
       }),
     ).toBe('practice');
   });

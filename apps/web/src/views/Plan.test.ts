@@ -7,6 +7,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import type { ApiClient, StatePatch } from '../api/client.js';
 import { setApiClient } from '../api/client.js';
 import { MODE_BADGES } from '../lib/plan.js';
+import { usePlanStore } from '../stores/plan.js';
 import {
   applyStatePatch,
   createFakeApi,
@@ -129,9 +130,11 @@ function buildApi(options: {
   return { api, saveState, createPlan };
 }
 
-async function mountPlan(api: ApiClient): Promise<{ wrapper: VueWrapper; router: Router }> {
+async function mountPlan(
+  api: ApiClient,
+  pinia = createPinia(),
+): Promise<{ wrapper: VueWrapper; router: Router; pinia: ReturnType<typeof createPinia> }> {
   setApiClient(api);
-  const pinia = createPinia();
   setActivePinia(pinia);
   const router = createRouter({
     history: createMemoryHistory(),
@@ -145,7 +148,7 @@ async function mountPlan(api: ApiClient): Promise<{ wrapper: VueWrapper; router:
   const wrapper = mount(PlanView, { global: { plugins: [pinia, router] } });
   mounted.push(wrapper);
   await flushPromises();
-  return { wrapper, router };
+  return { wrapper, router, pinia };
 }
 
 describe('Plan（WEB-06）', () => {
@@ -295,7 +298,15 @@ describe('Plan（WEB-06）', () => {
     await flushPromises();
     const elapsedMs = Date.now() - startedAt;
 
-    expect(saveState).toHaveBeenCalledWith('c_1', { done: ['n1'] });
+    expect(saveState).toHaveBeenCalledWith('c_1', {
+      done: ['n1'],
+      nodeStates: {
+        n1: expect.objectContaining({
+          p: 0.85,
+          source: 'completed',
+        }),
+      },
+    });
     expect(createPlan).toHaveBeenCalledTimes(2);
     expect(elapsedMs).toBeLessThan(1000);
 
@@ -390,5 +401,70 @@ describe('Plan（WEB-06）', () => {
       '/c/c_1/learn/n3',
       '/c/c_1/learn/n4',
     ]);
+  });
+
+  it('GATE-02 AC3 回归：Plan 标记完成按 §4.8 写 nodeStates（target=60/80/90 与 prevP=0.95）', async () => {
+    const cases: { target: 60 | 80 | 90; pPost: number; prevP: number; expected: number }[] = [
+      { target: 60, pPost: 0.7, prevP: 0.3, expected: 0.7 },
+      { target: 80, pPost: 0.85, prevP: 0.3, expected: 0.85 },
+      { target: 90, pPost: 0.92, prevP: 0.3, expected: 0.92 },
+      { target: 80, pPost: 0.85, prevP: 0.95, expected: 0.95 },
+    ];
+    for (const item of cases) {
+      const state: UserStudyState = {
+        ...emptyStudyState('c_1'),
+        target: item.target,
+        params: { target: item.target, pPost: item.pPost, margin: 5 },
+        nodeStates: {
+          n1: { p: item.prevP, source: 'quiz', updatedAt: '2026-12-22T00:00:00.000Z' },
+        },
+      };
+      const { api, saveState } = buildApi({
+        state,
+        createPlan: () => makePlan([makeTask('n1:core', { nodeId: 'n1' })], { feasible: true }),
+      });
+      const { wrapper } = await mountPlan(api);
+      await wrapper.get('[data-testid="complete-task"]').trigger('click');
+      await flushPromises();
+      const patch = saveState.mock.calls[0]?.[1] as StatePatch;
+      expect(patch.done).toContain('n1');
+      expect(patch.nodeStates?.['n1']?.p).toBe(item.expected);
+      expect(patch.nodeStates?.['n1']?.source).toBe('completed');
+    }
+  });
+
+  it('GATE-02 §八.3：消费 planStore.lastDiff 并按日变动区分 提前/顺延/调整', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const store = usePlanStore(pinia);
+    store.setLastDiff('c_1', {
+      added: [makeTask('n4:core', { nodeId: 'n4', day: 1, minutes: 20 })],
+      removed: [],
+      moved: [
+        {
+          previous: makeTask('n1:core', { nodeId: 'n1', day: 2, minutes: 20 }),
+          next: makeTask('n1:core', { nodeId: 'n1', day: 1, minutes: 20 }),
+        },
+        {
+          previous: makeTask('n2:core', { nodeId: 'n2', day: 1, minutes: 20 }),
+          next: makeTask('n2:core', { nodeId: 'n2', day: 2, minutes: 20 }),
+        },
+        {
+          previous: makeTask('n3:core', { nodeId: 'n3', day: 1, minutes: 20 }),
+          next: makeTask('n3:core', { nodeId: 'n3', day: 1, minutes: 25 }),
+        },
+      ],
+      counts: { added: 1, moved: 3, removed: 0 },
+    });
+    const { api } = buildApi({
+      state: emptyStudyState('c_1'),
+      createPlan: () => makePlan([makeTask('n1:core', { nodeId: 'n1' })], { feasible: true }),
+    });
+    const { wrapper } = await mountPlan(api, pinia);
+    const details = wrapper.get('[data-testid="change-details"]').text();
+    expect(details).toContain('提前：n1:core');
+    expect(details).toContain('顺延：n2:core');
+    expect(details).toContain('调整：n3:core');
+    expect(store.consumeLastDiff('c_1')).toBeNull();
   });
 });
