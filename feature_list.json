@@ -1460,7 +1460,7 @@
       "owner": "qa",
       "priority": "P0",
       "level": "L0",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["WEB-09", "AGENT-08", "WEB-08", "WEB-10", "WEB-11"],
       "specRefs": ["§11.2", "§4.8", "§4.10", "§6.2", "§11.1"],
       "summary": "T9 验今日任务→讲义→练习→完成/自检→重排。学习页或画布超期时，按 §11.2 保留画布确认/删除，裁剪反向/改类型。",
