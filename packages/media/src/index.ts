@@ -71,3 +71,29 @@ export {
   parseVolcengineSubtitles,
 } from './tts/volcengine.js';
 export type { VolcengineTTSConfig } from './tts/volcengine.js';
+
+// ---- MEDIA-03 TTS 合成管线 ----
+export {
+  DEFAULT_MAX_TTS_CHARS_PER_COURSE,
+  DEFAULT_TTS_CHUNK_MAX_CHARS,
+  DEFAULT_TTS_CONCURRENCY,
+  alignChunkWordBoundaries,
+  chunkNarrationScript,
+  computeAudioHash,
+  concatMp3Chunks,
+  extractMp3AudioFrames,
+  selectAudioBudgetPlan,
+  synthesizeNarration,
+} from './synthesize.js';
+export type {
+  AudioBudgetCandidate,
+  AudioBudgetDecision,
+  AudioBudgetPlan,
+  ChunkSentence,
+  ConcatenatedMp3,
+  ExtractedMp3Frames,
+  NarrationChunk,
+  SynthesizeNarrationOptions,
+  SynthesizeNarrationResult,
+  SynthesizedChunkInfo,
+} from './synthesize.js';

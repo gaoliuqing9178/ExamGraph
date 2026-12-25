@@ -77,6 +77,9 @@ importers:
       '@examgraph/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@examgraph/media':
+        specifier: workspace:*
+        version: link:../../packages/media
       '@examgraph/schema':
         specifier: workspace:*
         version: link:../../packages/schema
@@ -89,6 +92,9 @@ importers:
       fastify:
         specifier: 5.12.8
         version: 5.12.8
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
       pdfjs-dist:
         specifier: 5.4.624
         version: 5.4.624

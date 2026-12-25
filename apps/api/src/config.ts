@@ -11,6 +11,7 @@ export const SSE_HEARTBEAT_MS = 15_000;
 export const SSE_POLL_MS = 50;
 export const DEFAULT_MONTHLY_TOKEN_QUOTA = 5_000_000;
 export const DEFAULT_MONTHLY_TTS_CHAR_QUOTA = 200_000;
+export const DEFAULT_MAX_TTS_CHARS_PER_COURSE = 120_000;
 export const RATE_LIMIT_COURSE_CREATE = 5;
 export const RATE_LIMIT_COURSE_INGEST = 3;
 export const RATE_LIMIT_GENERAL = 60;
@@ -45,6 +46,11 @@ export function quotaFromEnv(env: NodeJS.ProcessEnv = process.env): QuotaConfig 
     monthlyTokens: envInt(env['MONTHLY_TOKEN_QUOTA'], DEFAULT_MONTHLY_TOKEN_QUOTA),
     monthlyChars: envInt(env['MONTHLY_TTS_CHAR_QUOTA'], DEFAULT_MONTHLY_TTS_CHAR_QUOTA),
   };
+}
+
+/** 单课程 TTS 合成字符预算（§5.8 默认 12 万字，可通过 MAX_TTS_CHARS_PER_COURSE 覆盖）。 */
+export function maxTtsCharsPerCourseFromEnv(env: NodeJS.ProcessEnv = process.env): number {
+  return envInt(env['MAX_TTS_CHARS_PER_COURSE'], DEFAULT_MAX_TTS_CHARS_PER_COURSE);
 }
 
 /** 自然月（UTC）标识与恢复时间。 */

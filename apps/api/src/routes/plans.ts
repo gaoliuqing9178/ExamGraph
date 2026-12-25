@@ -133,6 +133,7 @@ type UserEditsPatch = { [K in keyof UserEdits]?: UserEdits[K] | undefined };
 interface AssetSnapshot {
   lectureStatus: Map<string, PlanTask['lectureStatus']>;
   audioReady: Set<string>;
+  audioNone: Set<string>;
 }
 
 function defaultState(courseId: string): UserStudyState {
@@ -328,7 +329,8 @@ async function loadAssetSnapshot(
 ): Promise<AssetSnapshot> {
   const lectureStatus = new Map<string, PlanTask['lectureStatus']>();
   const audioReady = new Set<string>();
-  if (nodeIds.length === 0) return { lectureStatus, audioReady };
+  const audioNone = new Set<string>();
+  if (nodeIds.length === 0) return { lectureStatus, audioReady, audioNone };
   const lectures = await client.query<{ node_id: string; status: string }>(
     `select l.node_id, l.status from public.lectures l
      join public.nodes n on n.id = l.node_id
@@ -344,11 +346,22 @@ async function loadAssetSnapshot(
   const audio = await client.query<{ node_id: string }>(
     `select distinct a.node_id from public.audio_assets a
      join public.nodes n on n.id = a.node_id
-     where n.course_id = $1 and a.node_id = any($2::text[])`,
+     where n.course_id = $1 and a.node_id = any($2::text[])
+     union
+     select distinct r.node_id from api.node_audio_assets r
+     where r.course_id = $1 and r.status = 'ready' and r.node_id = any($2::text[])`,
     [courseId, nodeIds],
   );
   for (const row of audio.rows) audioReady.add(row.node_id);
-  return { lectureStatus, audioReady };
+  const degradedAudio = await client.query<{ node_id: string }>(
+    `select distinct r.node_id from api.node_audio_assets r
+     where r.course_id = $1 and r.status in ('failed', 'none') and r.node_id = any($2::text[])`,
+    [courseId, nodeIds],
+  );
+  for (const row of degradedAudio.rows) {
+    if (!audioReady.has(row.node_id)) audioNone.add(row.node_id);
+  }
+  return { lectureStatus, audioReady, audioNone };
 }
 
 type DesignTask = ScheduledTask & Partial<Pick<PlanTask, 'lectureStatus' | 'audioStatus'>>;
@@ -359,7 +372,12 @@ function enrichTasks(tasks: readonly ScheduledTask[], assets: AssetSnapshot): De
     const lectureStatus =
       existing.lectureStatus ?? assets.lectureStatus.get(task.nodeId) ?? 'pending';
     const audioStatus =
-      existing.audioStatus ?? (assets.audioReady.has(task.nodeId) ? 'ready' : undefined);
+      existing.audioStatus ??
+      (assets.audioReady.has(task.nodeId)
+        ? 'ready'
+        : assets.audioNone.has(task.nodeId)
+          ? 'none'
+          : undefined);
     return {
       ...task,
       lectureStatus,

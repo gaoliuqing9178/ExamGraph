@@ -22,6 +22,8 @@ export interface WordBoundary {
   text: string;
   startMs: number;
   endMs: number;
+  /** 可选：口播文本内 UTF-16 起始偏移（如 Azure WordBoundary），缺省时按顺序对齐 */
+  textOffset?: number;
 }
 
 export interface TTSProviderResult {
@@ -216,7 +218,20 @@ function validateWordBoundaries(words: readonly WordBoundary[]): WordBoundary[] 
       throw new TTSClientError(TTS_INVALID_TIMESTAMPS_CODE);
     }
     previousStart = word.startMs;
-    return { text: word.text, startMs: word.startMs, endMs: word.endMs };
+    if (
+      word.textOffset !== undefined &&
+      (!Number.isInteger(word.textOffset) || word.textOffset < 0)
+    ) {
+      throw new TTSClientError(TTS_INVALID_TIMESTAMPS_CODE);
+    }
+    return word.textOffset === undefined
+      ? { text: word.text, startMs: word.startMs, endMs: word.endMs }
+      : {
+          text: word.text,
+          startMs: word.startMs,
+          endMs: word.endMs,
+          textOffset: word.textOffset,
+        };
   });
 }
 

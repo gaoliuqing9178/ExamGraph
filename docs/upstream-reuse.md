@@ -46,6 +46,10 @@
 
 - **pdfjs-dist@5.4.624**（Apache-2.0，复用锁文件与 `apps/api` 已使用的同版本，兼容项目 `node >=22.12.0 <23.0.0` 下限，**未**引入 `@tato30/vue-pdf@2.3.1` / `pdfjs-dist@6.5.438`，无需调高 Node 下限）：`apps/web` 运行时依赖，由 `apps/web/src/components/EvidenceDrawer.vue` 按需动态加载主模块及同版本 worker（`pdfjs-dist/build/pdf.worker.min.mjs?url`），使用 `<canvas>` + 归一化 bbox 透明 `<svg>` 覆盖层实现 §6.7 证据抽屉。仅消费发布包公开 API，未复制上游源码，保留 LICENSE 与版权声明。
 
+## API-04 依赖复用（2026-12-24 负责人批准）
+
+- **fflate@0.8.4**（MIT，无运行时传递依赖，复用锁文件与 `packages/docparse` 已使用的同版本）：声明为 `apps/api` 运行时依赖，用于 `GET /api/v1/export` 全量 zip 导出（二进制文件 STORE 零压缩、JSON deflate）。零新增包进入 `pnpm-lock.yaml`，保留上游 LICENSE 与版权声明。
+
 ## 许可与发布
 
 采用发布包时核对实际安装版本、传递依赖及其许可。移植具体源码或提示词时固定源文件与提交，保留适用的版权、许可证、NOTICE 和改动说明。只借鉴公开行为的项目在记录中标为“参考”。OCR 的代码、模型权重和商业服务分别核对；课件本身的再分发权仍按 §8.1 判断。
