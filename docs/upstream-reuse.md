@@ -54,6 +54,11 @@
 
 - **@axe-core/playwright@4.14.1**（MPL-2.0，仅 `apps/web` devDependency，`engines.node >= 22.12.0`，符合项目 `>=22.12.0 <23.0.0` 下限；唯一运行时传递依赖 `axe-core@~4.14.1`，MPL-2.0）：仅用于 Playwright E2E 对听讲模式执行 WCAG 2.1 AA 无障碍与对比度扫描（`examgraph.md` §1.3、§10.1）。未进入生产构建，未修改上游源码，保留许可证声明。
 
+## AGENT-09 依赖复用（2026-12-25 负责人批准）
+
+- **elkjs@0.12.2**（`EPL-2.0 OR GPL-3.0-or-later`，双许可双选一，无运行时传递依赖，复用锁文件与 `apps/web` 已使用的同版本）：声明为 `packages/media` 运行时依赖，供服务端 `layoutDiagramSpec`（`layered`/`RIGHT` 自适应间距）与 `renderDiagramSvg` 导出共用。零新增包版本进入 `pnpm-lock.yaml`，仅按发布包未修改调用，保留上游 LICENSE 与版权声明。
+- `@examgraph/agent` 新增工作区依赖 `@examgraph/media: workspace:*`，以复用 `MEDIA-04` 校验器与 `layout`/`svg` 能力。
+
 ## 许可与发布
 
 采用发布包时核对实际安装版本、传递依赖及其许可。移植具体源码或提示词时固定源文件与提交，保留适用的版权、许可证、NOTICE 和改动说明。只借鉴公开行为的项目在记录中标为“参考”。OCR 的代码、模型权重和商业服务分别核对；课件本身的再分发权仍按 §8.1 判断。

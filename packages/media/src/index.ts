@@ -35,6 +35,17 @@ export type {
   DiagramViolation,
   DiagramViolationAxis,
 } from './diagram/validate.js';
+export {
+  adaptiveSpacing,
+  estimateNodeBox,
+  layoutDiagramSpec,
+} from './diagram/layout.js';
+export type { DiagramSpacing } from './diagram/layout.js';
+export { renderDiagramSvg } from './diagram/svg.js';
+export type {
+  DiagramSvgAnchorStats,
+  RenderDiagramSvgOptions,
+} from './diagram/svg.js';
 
 // ---- MEDIA-01 火山引擎 TTS 适配层 ----
 export {

@@ -36,6 +36,8 @@ import {
   registerDeleteRoutes,
   startDeletionSweepScheduler,
 } from './routes/delete.js';
+import { registerDiagramRoutes } from './routes/diagrams.js';
+import type { DiagramGenerator } from './routes/diagrams.js';
 import { registerExportRoutes } from './routes/export.js';
 import { registerJobRoutes } from './routes/jobs.js';
 import type { IngestJob } from './routes/jobs.js';
@@ -66,6 +68,9 @@ export interface ServerOptions {
   jobRunner?: (job: IngestJob) => void | Promise<void>;
   lectureClient?: StageClient;
   lectureGenerator?: LectureGenerator;
+  diagramClient?: StageClient;
+  diagramGenerator?: DiagramGenerator;
+  diagramVariantsEnabled?: boolean;
   ttsClient?: TTSClient;
   voiceProfiles?: Readonly<Record<string, VoiceProfile>>;
   autoPurgeOnDelete?: boolean;
@@ -245,6 +250,25 @@ export function buildServer(options: ServerOptions = {}) {
       now,
       ...(options.ttsClient === undefined ? {} : { ttsClient: options.ttsClient }),
       ...(options.voiceProfiles === undefined ? {} : { voiceProfiles: options.voiceProfiles }),
+      trackTask: (task) => {
+        const tracked = task.finally(() => {
+          backgroundTasks.delete(tracked);
+        });
+        backgroundTasks.add(tracked);
+      },
+    });
+    registerDiagramRoutes(api, {
+      pool: activePool,
+      objectStore,
+      quota,
+      now,
+      ...(options.diagramClient === undefined ? {} : { diagramClient: options.diagramClient }),
+      ...(options.diagramGenerator === undefined
+        ? {}
+        : { diagramGenerator: options.diagramGenerator }),
+      ...(options.diagramVariantsEnabled === undefined
+        ? {}
+        : { diagramVariantsEnabled: options.diagramVariantsEnabled }),
       trackTask: (task) => {
         const tracked = task.finally(() => {
           backgroundTasks.delete(tracked);

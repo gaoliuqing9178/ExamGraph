@@ -1625,7 +1625,7 @@
       "owner": "packages/agent + packages/media",
       "priority": "P0",
       "level": "L1",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["MEDIA-04", "ENGINE-10", "AGENT-08", "API-01"],
       "specRefs": ["§5.10", "§7.1", "§11.2"],
       "summary": "S11 图表生成：按 diagramQueue 惰性生成、校验失败回填重写一次、elkjs 布局回写、SVG 导出、失败降级为分步列表。",

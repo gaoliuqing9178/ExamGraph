@@ -17,4 +17,5 @@ export * from './stages/s7-weights.js';
 export * from './stages/s7-assemble.js';
 export * from './stages/s8-lecture.js';
 export * from './stages/s9-quiz.js';
+export * from './stages/s11-diagram.js';
 export * from './stages/s12-settle.js';

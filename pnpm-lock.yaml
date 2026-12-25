@@ -196,6 +196,9 @@ importers:
       '@examgraph/engine':
         specifier: workspace:*
         version: link:../engine
+      '@examgraph/media':
+        specifier: workspace:*
+        version: link:../media
       '@examgraph/schema':
         specifier: workspace:*
         version: link:../schema
@@ -318,6 +321,9 @@ importers:
       '@examgraph/schema':
         specifier: workspace:*
         version: link:../schema
+      elkjs:
+        specifier: 0.12.2
+        version: 0.12.2
     devDependencies:
       tsup:
         specifier: 9.0.0
