@@ -15,7 +15,9 @@ import type { FastifyServerOptions } from 'fastify';
 import { Pool } from 'pg';
 
 import type { StageClient } from '@examgraph/agent';
+import type { TTSClient } from '@examgraph/media';
 import { SCHEMA_VERSION } from '@examgraph/schema';
+import type { VoiceProfile } from '@examgraph/schema';
 
 import { authenticateRequest, bindRequestUser } from './auth.js';
 import {
@@ -29,11 +31,18 @@ import type { QuotaConfig, RateLimitBucket, RateLimitRule } from './config.js';
 import { installErrorHandlers } from './errors.js';
 import { UserRateLimiter } from './rate-limit.js';
 import { registerCourseRoutes } from './routes/courses.js';
+import {
+  DEFAULT_DELETION_SWEEP_INTERVAL_MS,
+  registerDeleteRoutes,
+  startDeletionSweepScheduler,
+} from './routes/delete.js';
+import { registerExportRoutes } from './routes/export.js';
 import { registerJobRoutes } from './routes/jobs.js';
 import type { IngestJob } from './routes/jobs.js';
 import { registerLectureRoutes } from './routes/lectures.js';
 import type { LectureGenerator } from './routes/lectures.js';
 import { registerPlanRoutes } from './routes/plans.js';
+import { registerAudioRoutes } from './workers/tts.js';
 import { createObjectStoreFromEnv } from './storage.js';
 import type { ObjectStore } from './storage.js';
 
@@ -57,6 +66,11 @@ export interface ServerOptions {
   jobRunner?: (job: IngestJob) => void | Promise<void>;
   lectureClient?: StageClient;
   lectureGenerator?: LectureGenerator;
+  ttsClient?: TTSClient;
+  voiceProfiles?: Readonly<Record<string, VoiceProfile>>;
+  autoPurgeOnDelete?: boolean;
+  /** 到期软删（24h）及失败重试周期扫描间隔（毫秒）；传 0 禁用定时器，默认 15 分钟 */
+  deletionSweepIntervalMs?: number;
 }
 
 const DEFAULT_LOG_REDACT = {
@@ -133,8 +147,21 @@ export function buildServer(options: ServerOptions = {}) {
   const ssePollMs = options.ssePollMs ?? SSE_POLL_MS;
   const streamCleanups = new Set<() => void>();
   const backgroundTasks = new Set<Promise<void>>();
+  const stopDeletionSweep = startDeletionSweepScheduler(
+    activePool,
+    objectStore,
+    now,
+    options.deletionSweepIntervalMs ?? DEFAULT_DELETION_SWEEP_INTERVAL_MS,
+    (error) => {
+      app.log.warn(
+        { code: 'DELETION_SWEEP_ERROR', errorName: error instanceof Error ? error.name : 'unknown' },
+        'deletion_sweep_failed',
+      );
+    },
+  );
 
   app.addHook('onClose', async () => {
+    await stopDeletionSweep();
     for (const cleanup of [...streamCleanups]) {
       try {
         cleanup();
@@ -169,6 +196,7 @@ export function buildServer(options: ServerOptions = {}) {
       const userId = await authenticateRequest(
         activePool,
         typeof authorization === 'string' ? authorization : undefined,
+        config.allowDeletedUser === true ? { allowDeletedUser: true } : undefined,
       );
       limiter.consume(config.rateBucket ?? 'general', userId);
       bindRequestUser(request, userId);
@@ -203,6 +231,39 @@ export function buildServer(options: ServerOptions = {}) {
       ...(options.lectureGenerator === undefined
         ? {}
         : { lectureGenerator: options.lectureGenerator }),
+      trackTask: (task) => {
+        const tracked = task.finally(() => {
+          backgroundTasks.delete(tracked);
+        });
+        backgroundTasks.add(tracked);
+      },
+    });
+    registerAudioRoutes(api, {
+      pool: activePool,
+      objectStore,
+      quota,
+      now,
+      ...(options.ttsClient === undefined ? {} : { ttsClient: options.ttsClient }),
+      ...(options.voiceProfiles === undefined ? {} : { voiceProfiles: options.voiceProfiles }),
+      trackTask: (task) => {
+        const tracked = task.finally(() => {
+          backgroundTasks.delete(tracked);
+        });
+        backgroundTasks.add(tracked);
+      },
+    });
+    registerExportRoutes(api, {
+      pool: activePool,
+      objectStore,
+      now,
+    });
+    registerDeleteRoutes(api, {
+      pool: activePool,
+      objectStore,
+      now,
+      ...(options.autoPurgeOnDelete === undefined
+        ? {}
+        : { autoPurgeOnDelete: options.autoPurgeOnDelete }),
       trackTask: (task) => {
         const tracked = task.finally(() => {
           backgroundTasks.delete(tracked);

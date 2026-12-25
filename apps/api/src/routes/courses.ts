@@ -745,7 +745,9 @@ export function registerCourseRoutes(app: FastifyInstance, deps: CourseRouteDeps
     const res = await pool.query<{ kind: DocKind; storage_key: string }>(
       `select d.kind, d.storage_key from public.documents d
        join public.courses c on c.id = d.course_id
-       where d.id = $1 and d.course_id = $2`,
+       where d.id = $1 and d.course_id = $2
+         and not exists (select 1 FROM api.course_deletions cd where cd.course_id = c.id)
+         and not exists (select 1 FROM api.user_deletions ud where ud.user_id = c.user_id)`,
       [payload.docId, payload.courseId],
     );
     const row = res.rows[0];

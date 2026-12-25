@@ -33,11 +33,36 @@ export function requestUser(request: object): string {
   return userId;
 }
 
-/** 解析 Bearer 并确保 users 行存在；失败统一 401。 */
-export async function authenticateRequest(pool: Pool, header: string | undefined): Promise<string> {
+export interface AuthenticateOptions {
+  /** 仅用于注销验证路由：允许已软删/已注销用户读取自己的残留计数，不重建 users 行 */
+  allowDeletedUser?: boolean;
+}
+
+/** 解析 Bearer 并确保 users 行存在；已软删/注销账号在常规路由立即拒绝 401。 */
+export async function authenticateRequest(
+  pool: Pool,
+  header: string | undefined,
+  options: AuthenticateOptions = {},
+): Promise<string> {
   const userId = parseBearerSubject(header);
   if (userId === null) {
     throw new ApiError(401, 'UNAUTHORIZED', '未登录或凭据无效', false);
+  }
+  const deletedRes = await pool.query<{ is_deleted: boolean }>(
+    `select (
+       exists (select 1 from api.user_deletions ud where ud.user_id = $1)
+       or exists (select 1 from public.users u where u.id = $1 and u.deleted_at is not null)
+     ) as is_deleted`,
+    [userId],
+  );
+  const isDeleted = deletedRes.rows[0]?.is_deleted === true;
+  if (isDeleted) {
+    if (options.allowDeletedUser === true) return userId;
+    throw new ApiError(401, 'UNAUTHORIZED', '账号已注销', false);
+  }
+  if (options.allowDeletedUser === true) {
+    // 验证路由不隐式创建不存在的用户
+    return userId;
   }
   await withUserContext(pool, userId, async (client) => {
     await client.query(

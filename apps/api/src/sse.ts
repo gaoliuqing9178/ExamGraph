@@ -135,12 +135,26 @@ export function streamJobEvents(options: StreamJobEventsOptions): () => void {
   const pump = async (): Promise<void> => {
     if (closed) return;
     try {
+      const activeCheck = await pool.query(
+        `select 1 from public.jobs j
+         join public.courses c on c.id = j.course_id
+         where j.id = $1 and c.user_id = $2
+           and not exists (select 1 from api.course_deletions cd where cd.course_id = c.id)
+           and not exists (select 1 from api.user_deletions ud where ud.user_id = c.user_id)`,
+        [jobId, userId],
+      );
+      if ((activeCheck.rowCount ?? 0) === 0) {
+        cleanup();
+        return;
+      }
       const result = await pool.query<{ seq: number; type: string; payload: unknown }>(
         `select e.seq, e.type, e.payload
          from public.job_events e
          join public.jobs j on j.id = e.job_id
          join public.courses c on c.id = j.course_id
          where e.job_id = $1 and c.user_id = $2 and e.seq > $3
+           and not exists (select 1 from api.course_deletions cd where cd.course_id = c.id)
+           and not exists (select 1 from api.user_deletions ud where ud.user_id = c.user_id)
          order by e.seq asc`,
         [jobId, userId, cursor],
       );
