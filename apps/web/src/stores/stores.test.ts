@@ -6,6 +6,7 @@ import type { AudioAsset, CourseGraph, DiagramSpec, Lecture, Plan } from '@examg
 import { useAudioStore } from './audio.js';
 import { useCourseStore } from './course.js';
 import { useDiagramStore } from './diagram.js';
+import { useLearnStore } from './learn.js';
 import { useLectureStore } from './lecture.js';
 import { usePlanStore } from './plan.js';
 import { useUiStore } from './ui.js';
@@ -70,5 +71,22 @@ describe('六个 store 分层', () => {
     expect(diagram.getSpec('n_1')).not.toBeNull();
     expect(diagram.nextVariant('n_1')).toBe(1);
     expect(diagram.nextVariant('n_1')).toBe(2);
+  });
+
+  it('learn：audio/diagram 404 缺失缓存按 courseId+nodeId 隔离，并支持清除', () => {
+    const learn = useLearnStore();
+    learn.markAudioMissing('c_1', 'n_1');
+    learn.markDiagramMissing('c_1', 'n_1');
+    expect(learn.isAudioMissing('c_1', 'n_1')).toBe(true);
+    expect(learn.isAudioMissing('c_1', 'n_2')).toBe(false);
+    expect(learn.isAudioMissing('c_2', 'n_1')).toBe(false);
+    expect(learn.isDiagramMissing('c_1', 'n_1')).toBe(true);
+    expect(learn.isDiagramMissing('c_1', 'n_2')).toBe(false);
+    expect(learn.isDiagramMissing('c_2', 'n_1')).toBe(false);
+
+    learn.clearAudioMissing('c_1', 'n_1');
+    learn.clearDiagramMissing('c_1', 'n_1');
+    expect(learn.isAudioMissing('c_1', 'n_1')).toBe(false);
+    expect(learn.isDiagramMissing('c_1', 'n_1')).toBe(false);
   });
 });

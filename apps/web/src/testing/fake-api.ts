@@ -103,6 +103,11 @@ export function createFakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
       pageMap: { kind: 'unknown' as const, visiblePages: 1, pdfPages: 0, reason: 'mock' },
     })),
     getAudio: vi.fn(async () => ({ status: 'missing' as const })),
+    generateAudio: vi.fn(async () => ({ jobId: 'j_audio_1' })),
+    fetchAuthenticatedBlob: vi.fn(async () => ({
+      blob: new Blob(['mock'], { type: 'application/octet-stream' }),
+      contentType: 'application/octet-stream',
+    })),
     getDiagram: vi.fn(async () => ({ status: 'missing' as const })),
     postEvents: vi.fn(async () => undefined),
     getQuiz: vi.fn(async () => []),
@@ -113,6 +118,19 @@ export function createFakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     ),
     createPlan: vi.fn(async (_courseId: string, _request: PlanRequest) => emptyPlan()),
     dryRunPlan: vi.fn(async (_courseId: string) => ({ ...emptyPlan(), dryRun: true as const })),
+    exportAll: vi.fn(async () => ({
+      blob: new Blob(['zip'], { type: 'application/zip' }),
+      contentType: 'application/zip',
+      filename: 'examgraph-export.zip',
+    })),
+    deleteCourse: vi.fn(async () => undefined),
+    verifyCourseDeletion: vi.fn(async (courseId: string) => ({
+      courseId,
+      status: 'purged' as const,
+      allClear: true,
+      residuals: {},
+      sharedAudioPreserved: 0,
+    })),
     subscribeJobEvents: vi.fn(),
     ...overrides,
   };

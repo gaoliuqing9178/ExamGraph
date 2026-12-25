@@ -16,7 +16,7 @@ import type {
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
-import { getApiClient, type QuizQuestionProjection } from '../api/client.js';
+import { getApiClient, type AudioPendingMeta, type QuizQuestionProjection } from '../api/client.js';
 import { ApiError } from '../api/errors.js';
 import LearnAuxPanel from '../components/learn/LearnAuxPanel.vue';
 import EvidenceDrawer from '../components/EvidenceDrawer.vue';
@@ -33,9 +33,10 @@ import {
   viewToMode,
   visibleLearnViews,
 } from '../lib/learn.js';
+import { formatQuotaExceededMessage } from '../lib/listen.js';
 import { diffPlans, paramsFromState } from '../lib/plan.js';
 import { computeCompleteMastery, computeInlineMastery, computeSelfcheckMastery } from '../lib/practice.js';
-import { getOrCreateSubject, isAiExplainEnabled } from '../settings.js';
+import { getOrCreateSubject, getVoiceProfileId, isAiExplainEnabled } from '../settings.js';
 import { useAudioStore } from '../stores/audio.js';
 import { useDiagramStore } from '../stores/diagram.js';
 import { useLectureStore } from '../stores/lecture.js';
@@ -73,7 +74,13 @@ const lectureGeneratedAt = ref<string | null>(null);
 const lectureStatus = ref<'loading' | 'ready' | 'pending' | 'error'>('loading');
 const lectureError = ref('');
 const audioAsset = ref<AudioAsset | null>(null);
-const audioStatus = ref<'loading' | 'ready' | 'pending' | 'missing' | 'error'>('loading');
+const audioStatus = ref<'loading' | 'ready' | 'pending' | 'none' | 'failed' | 'missing' | 'error'>('loading');
+const audioMeta = ref<AudioPendingMeta | null>(null);
+const audioGenerateError = ref('');
+const audioGenerating = ref(false);
+const voiceProfileId = ref(getVoiceProfileId());
+let audioPollTimer: ReturnType<typeof setTimeout> | null = null;
+let audioPollSeq = 0;
 const diagramSpec = ref<DiagramSpec | null>(null);
 const diagramStatus = ref<'loading' | 'ready' | 'pending' | 'missing' | 'error'>('loading');
 const docPage = ref<DocPage | null>(null);
@@ -154,7 +161,7 @@ const diagramBadge = computed(() => {
 });
 
 const audioBadge = computed(() => {
-  if (audioStatus.value === 'pending') return '生成中';
+  if (audioStatus.value === 'pending' && Boolean(audioMeta.value?.jobId)) return '生成中';
   return null;
 });
 
@@ -251,8 +258,62 @@ async function persistProgress(
   }
 }
 
+function clearAudioPoll(): void {
+  audioPollSeq += 1;
+  if (audioPollTimer !== null) {
+    clearTimeout(audioPollTimer);
+    audioPollTimer = null;
+  }
+}
+
+function scheduleAudioPoll(targetCourseId: string, targetNodeId: string, attempt = 0): void {
+  clearAudioPoll();
+  if (attempt >= 180) {
+    audioGenerating.value = false;
+    return;
+  }
+  const seq = audioPollSeq;
+  const delayMs = attempt < 10 ? 150 : attempt < 25 ? 400 : 1000;
+  audioPollTimer = setTimeout(async () => {
+    audioPollTimer = null;
+    if (seq !== audioPollSeq || targetCourseId !== courseId.value || targetNodeId !== nodeId.value) {
+      return;
+    }
+    const res = await getApiClient().getAudio(targetCourseId, targetNodeId);
+    if (seq !== audioPollSeq || targetCourseId !== courseId.value || targetNodeId !== nodeId.value) {
+      return;
+    }
+    if (res.status === 'ready') {
+      audioAsset.value = res.asset;
+      audioStatus.value = 'ready';
+      audioMeta.value = null;
+      audioGenerating.value = false;
+      audioStore.setAsset(targetNodeId, res.asset);
+      learnStore.clearAudioMissing(targetCourseId, targetNodeId);
+      return;
+    }
+    if (res.status === 'failed' || res.status === 'none') {
+      audioStatus.value = res.status;
+      audioMeta.value = res.meta ?? null;
+      audioGenerating.value = false;
+      return;
+    }
+    if (res.status === 'missing') {
+      audioStatus.value = 'missing';
+      audioMeta.value = null;
+      audioGenerating.value = false;
+      return;
+    }
+    if (res.status === 'pending') {
+      audioStatus.value = 'pending';
+      audioMeta.value = res.meta ?? audioMeta.value;
+    }
+    scheduleAudioPoll(targetCourseId, targetNodeId, attempt + 1);
+  }, delayMs);
+}
+
 function queueLearningEvent(
-  action: 'open' | 'view' | 'practice' | 'complete',
+  action: 'open' | 'view' | 'audio_play' | 'audio_end' | 'practice' | 'complete',
   targetCourseId = courseId.value,
   targetNodeId = nodeId.value,
   view: LearnView = activeView.value,
@@ -443,6 +504,7 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
   loadSeq += 1;
   const seq = loadSeq;
   clearScrollSaveTimer();
+  clearAudioPoll();
   userInteractedOnNode = false;
   progressDirtyOnNode = false;
   loading.value = true;
@@ -450,6 +512,10 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
   feedbackMessage.value = '';
   inlineSummary.value = null;
   selfcheckSummary.value = null;
+  audioGenerateError.value = '';
+  audioGenerating.value = false;
+  audioMeta.value = null;
+  voiceProfileId.value = getVoiceProfileId();
   aiExplainEnabled.value = isAiExplainEnabled();
 
   try {
@@ -526,7 +592,7 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
     audioStatus.value =
       cachedAudio !== null
         ? 'ready'
-        : learnStore.audioMissingCourses[targetCourseId] === true
+        : learnStore.isAudioMissing(targetCourseId, targetNodeId)
           ? 'missing'
           : 'loading';
     const cachedDiagram = diagramStore.getSpec(targetNodeId);
@@ -534,7 +600,7 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
     diagramStatus.value =
       cachedDiagram !== null
         ? 'ready'
-        : learnStore.diagramMissingCourses[targetCourseId] === true
+        : learnStore.isDiagramMissing(targetCourseId, targetNodeId)
           ? 'missing'
           : 'loading';
 
@@ -562,13 +628,13 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
     const audioPromise =
       cachedAudio !== null
         ? Promise.resolve({ status: 'ready' as const, asset: cachedAudio })
-        : learnStore.audioMissingCourses[targetCourseId] === true
+        : learnStore.isAudioMissing(targetCourseId, targetNodeId)
           ? Promise.resolve({ status: 'missing' as const })
           : client.getAudio(targetCourseId, targetNodeId);
     const diagramPromise =
       cachedDiagram !== null
         ? Promise.resolve({ status: 'ready' as const, spec: cachedDiagram })
-        : learnStore.diagramMissingCourses[targetCourseId] === true
+        : learnStore.isDiagramMissing(targetCourseId, targetNodeId)
           ? Promise.resolve({ status: 'missing' as const })
           : client.getDiagram(targetCourseId, targetNodeId);
     const quizPromise =
@@ -588,19 +654,30 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
     if (audioRes.status === 'ready') {
       audioAsset.value = audioRes.asset;
       audioStatus.value = 'ready';
+      audioMeta.value = null;
       audioStore.setAsset(targetNodeId, audioRes.asset);
+      learnStore.clearAudioMissing(targetCourseId, targetNodeId);
+    } else if (audioRes.status === 'pending' || audioRes.status === 'none' || audioRes.status === 'failed') {
+      audioStatus.value = audioRes.status;
+      audioMeta.value = audioRes.meta ?? null;
+      if (audioRes.status === 'pending' && Boolean(audioRes.meta?.jobId)) {
+        audioGenerating.value = true;
+        scheduleAudioPoll(targetCourseId, targetNodeId, 0);
+      }
     } else {
       audioStatus.value = audioRes.status;
-      if (audioRes.status === 'missing') learnStore.markAudioMissing(targetCourseId);
+      audioMeta.value = null;
+      if (audioRes.status === 'missing') learnStore.markAudioMissing(targetCourseId, targetNodeId);
     }
 
     if (diagramRes.status === 'ready') {
       diagramSpec.value = diagramRes.spec;
       diagramStatus.value = 'ready';
       diagramStore.setSpec(targetNodeId, diagramRes.spec);
+      learnStore.clearDiagramMissing(targetCourseId, targetNodeId);
     } else {
       diagramStatus.value = diagramRes.status;
-      if (diagramRes.status === 'missing') learnStore.markDiagramMissing(targetCourseId);
+      if (diagramRes.status === 'missing') learnStore.markDiagramMissing(targetCourseId, targetNodeId);
     }
 
     await nextTick();
@@ -754,6 +831,49 @@ function handleUpdateAudioMs(ms: number): void {
   progressDirtyOnNode = true;
   audioMs.value = ms;
   void persistProgress(courseId.value, nodeId.value, { audioMs: ms });
+}
+
+async function handleRequestGenerateAudio(requestedVoiceId: string): Promise<void> {
+  if (audioGenerating.value) return;
+  const targetCourseId = courseId.value;
+  const targetNodeId = nodeId.value;
+  audioGenerateError.value = '';
+  audioGenerating.value = true;
+  learnStore.clearAudioMissing(targetCourseId, targetNodeId);
+  try {
+    const res = await getApiClient().generateAudio(
+      targetCourseId,
+      targetNodeId,
+      { voiceProfileId: requestedVoiceId },
+      { silentError: true },
+    );
+    if (targetCourseId !== courseId.value || targetNodeId !== nodeId.value) return;
+    audioStatus.value = 'pending';
+    audioMeta.value = {
+      ...(audioMeta.value ?? {}),
+      status: 'queued',
+      jobId: res.jobId,
+    };
+    scheduleAudioPoll(targetCourseId, targetNodeId, 0);
+  } catch (error) {
+    if (targetCourseId !== courseId.value || targetNodeId !== nodeId.value) return;
+    audioGenerating.value = false;
+    if (error instanceof ApiError && error.code === 'TTS_BUDGET_EXCEEDED') {
+      audioGenerateError.value = formatQuotaExceededMessage(error.details);
+    } else {
+      audioGenerateError.value = errorMessage(error);
+    }
+  }
+}
+
+function handleAudioPlayStarted(): void {
+  queueLearningEvent('audio_play', courseId.value, nodeId.value, 'listen');
+}
+
+function handleAudioHeard(): void {
+  // §4.8：听完 ≥90% 仅记 audio_end 学习事件作推荐信号，不直接修改 nodeStates[nodeId].p
+  queueLearningEvent('audio_end', courseId.value, nodeId.value, 'listen');
+  void flushPendingEvents();
 }
 
 function handleLocateEvidence(ev: Evidence): void {
@@ -1006,6 +1126,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('pagehide', handlePageHide);
   clearScrollSaveTimer();
+  clearAudioPoll();
   if (elapsedTimer !== null) clearInterval(elapsedTimer);
   void persistCurrentIfDirty(courseId.value, nodeId.value);
   void flushPendingEvents();
@@ -1076,7 +1197,11 @@ onBeforeUnmount(() => {
               :lecture-generated-at="lectureGeneratedAt"
               :audio-asset="audioAsset"
               :audio-status="audioStatus"
+              :audio-meta="audioMeta"
               :audio-ms="audioMs"
+              :voice-profile-id="voiceProfileId"
+              :audio-generate-error="audioGenerateError"
+              :audio-generating="audioGenerating"
               :diagram-spec="diagramSpec"
               :diagram-status="diagramStatus"
               :doc-page="docPage"
@@ -1092,6 +1217,9 @@ onBeforeUnmount(() => {
               @locate-evidence="handleLocateEvidence"
               @open-evidence-drawer="handleOpenEvidenceDrawer"
               @update-audio-ms="handleUpdateAudioMs"
+              @request-generate-audio="handleRequestGenerateAudio"
+              @audio-play-started="handleAudioPlayStarted"
+              @audio-heard="handleAudioHeard"
               @switch-view="handleSelectView"
               @retry-lecture="handleRetryLecture"
               @retry-source="handleRetrySource"

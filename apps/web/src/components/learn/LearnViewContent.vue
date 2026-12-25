@@ -9,8 +9,9 @@ import type {
   Lecture,
 } from '@examgraph/schema';
 
-import type { QuizQuestionProjection } from '../../api/client.js';
+import type { AudioPendingMeta, QuizQuestionProjection } from '../../api/client.js';
 import LectureView from './LectureView.vue';
+import ListenView from './ListenView.vue';
 import PracticeView, {
   type InlineSummaryInfo,
   type SelfcheckSummaryInfo,
@@ -26,8 +27,12 @@ defineProps<{
   lectureError?: string;
   lectureGeneratedAt: string | null;
   audioAsset: AudioAsset | null;
-  audioStatus: 'loading' | 'ready' | 'pending' | 'missing' | 'error';
+  audioStatus: 'loading' | 'ready' | 'pending' | 'none' | 'failed' | 'missing' | 'error';
+  audioMeta: AudioPendingMeta | null;
   audioMs: number;
+  voiceProfileId: string;
+  audioGenerateError?: string;
+  audioGenerating?: boolean;
   diagramSpec: DiagramSpec | null;
   diagramStatus: 'loading' | 'ready' | 'pending' | 'missing' | 'error';
   docPage: DocPage | null;
@@ -46,6 +51,9 @@ const emit = defineEmits<{
   locateEvidence: [ev: Evidence];
   openEvidenceDrawer: [];
   updateAudioMs: [ms: number];
+  requestGenerateAudio: [voiceProfileId: string];
+  audioPlayStarted: [];
+  audioHeard: [playedRatio: number];
   switchView: [view: LearnView];
   retryLecture: [];
   retrySource: [];
@@ -55,11 +63,6 @@ const emit = defineEmits<{
   selfcheckCompleted: [payload: { passed: boolean }];
   selfcheckSkipped: [];
 }>();
-
-function handleAudioInput(event: Event): void {
-  const value = Number((event.target as HTMLInputElement).value);
-  if (Number.isFinite(value) && value >= 0) emit('updateAudioMs', Math.round(value));
-}
 </script>
 
 <template>
@@ -83,43 +86,22 @@ function handleAudioInput(event: Event): void {
     </template>
 
     <template v-else-if="activeView === 'listen'">
-      <section class="listen-panel" data-testid="listen-panel">
-        <div v-if="audioStatus === 'ready' && audioAsset !== null" class="audio-status ready">
-          音频已就绪（总时长 {{ Math.round(audioAsset.durationMs / 1000) }} 秒，播放器由 WEB-12 接入）
-        </div>
-        <div v-else class="placeholder" data-testid="listen-placeholder">
-          <p>
-            {{
-              audioStatus === 'error'
-                ? '音频加载失败（可能触发限流），可稍后重试或继续阅读讲义。'
-                : audioStatus === 'pending'
-                  ? '音频生成中，可先阅读下方讲义或切换原页/练习。'
-                  : '音频尚未就绪（可继续阅读讲义或练习）。'
-            }}
-          </p>
-        </div>
-
-        <label class="audio-pos-control">
-          <span>播放位置（毫秒）：{{ audioMs }} ms</span>
-          <input
-            type="number"
-            min="0"
-            step="500"
-            :value="audioMs"
-            data-testid="audio-position-ms"
-            @input="handleAudioInput"
-            @change="handleAudioInput"
-          />
-        </label>
-
-        <div v-if="lecture !== null" class="sync-lecture">
-          <h3>对应讲义原文（§8.3）</h3>
-          <p>{{ lecture.tldr }}</p>
-          <p v-for="sec in lecture.outline" :key="sec.id">
-            <strong>{{ sec.title }}：</strong>{{ sec.body }}
-          </p>
-        </div>
-      </section>
+      <ListenView
+        :course-id="courseId"
+        :node-id="nodeId"
+        :lecture="lecture"
+        :audio-asset="audioAsset"
+        :audio-status="audioStatus"
+        :audio-meta="audioMeta"
+        :audio-ms="audioMs"
+        :voice-profile-id="voiceProfileId"
+        :generate-error="audioGenerateError ?? ''"
+        :generating="audioGenerating ?? false"
+        @update-audio-ms="emit('updateAudioMs', $event)"
+        @request-generate="emit('requestGenerateAudio', $event)"
+        @play-started="emit('audioPlayStarted')"
+        @heard="emit('audioHeard', $event)"
+      />
     </template>
 
     <template v-else-if="activeView === 'diagram'">

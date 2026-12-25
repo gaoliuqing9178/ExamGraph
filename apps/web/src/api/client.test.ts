@@ -515,3 +515,150 @@ describe('WEB-03/WEB-05 API 客户端契约', () => {
     ]);
   });
 });
+
+describe('WEB-12 音频 API 客户端契约', () => {
+  it('getAudio 保留 202 pending/none/failed 元数据且区分 404 missing', async () => {
+    const client = createApiClient({
+      getAuthToken: () => 'qa_user_a',
+      fetchImpl: async (input) => {
+        const url = String(input);
+        if (url.endsWith('/n_pending')) {
+          return jsonResponse(
+            {
+              status: 'running',
+              jobId: 'j_a1',
+              readyChunks: 1,
+              firstChunkUrl: '/api/v1/courses/c_1/audio/n_pending/chunks/0',
+            },
+            202,
+          );
+        }
+        if (url.endsWith('/n_none')) {
+          return jsonResponse(
+            {
+              status: 'none',
+              reason: 'TTS_BUDGET_EXCEEDED',
+              scriptText: '测试口播',
+            },
+            202,
+          );
+        }
+        if (url.endsWith('/n_failed')) {
+          return jsonResponse({ status: 'failed', reason: 'TTS_TIMEOUT', scriptText: '保留稿件' }, 202);
+        }
+        return new Response(null, { status: 404 });
+      },
+    });
+
+    await expect(client.getAudio('c_1', 'n_pending')).resolves.toEqual({
+      status: 'pending',
+      meta: {
+        status: 'running',
+        jobId: 'j_a1',
+        readyChunks: 1,
+        firstChunkUrl: '/api/v1/courses/c_1/audio/n_pending/chunks/0',
+      },
+    });
+    await expect(client.getAudio('c_1', 'n_none')).resolves.toEqual({
+      status: 'none',
+      meta: { status: 'none', reason: 'TTS_BUDGET_EXCEEDED', scriptText: '测试口播' },
+    });
+    await expect(client.getAudio('c_1', 'n_failed')).resolves.toEqual({
+      status: 'failed',
+      meta: { status: 'failed', reason: 'TTS_TIMEOUT', scriptText: '保留稿件' },
+    });
+    await expect(client.getAudio('c_1', 'n_missing')).resolves.toEqual({ status: 'missing' });
+  });
+
+  it('generateAudio 与 fetchAuthenticatedBlob 携带 Bearer 且不重复拼 /api/v1', async () => {
+    const seen: { url: string; method: string; auth?: string; body?: unknown }[] = [];
+    const client = createApiClient({
+      getAuthToken: () => 'qa_user_a',
+      fetchImpl: async (input, init) => {
+        const headers = (init?.headers ?? {}) as Record<string, string>;
+        seen.push({
+          url: String(input),
+          method: init?.method ?? 'GET',
+          ...(headers['Authorization'] === undefined ? {} : { auth: headers['Authorization'] }),
+          ...(typeof init?.body === 'string' ? { body: JSON.parse(init.body) } : {}),
+        });
+        if (init?.method === 'POST') return jsonResponse({ jobId: 'j_gen_1', cached: true }, 202);
+        return new Response(new Uint8Array([1, 2, 3]), {
+          status: 200,
+          headers: { 'content-type': 'audio/mpeg' },
+        });
+      },
+    });
+
+    await expect(
+      client.generateAudio('c_1', 'n_1', { voiceProfileId: 'zh-female-warm' }),
+    ).resolves.toEqual({ jobId: 'j_gen_1', cached: true });
+
+    const fetched = await client.fetchAuthenticatedBlob('/api/v1/courses/c_1/audio/n_1/stream');
+    expect(fetched.contentType).toBe('audio/mpeg');
+    expect(fetched.blob.size).toBe(3);
+
+    expect(seen).toEqual([
+      {
+        url: '/api/v1/courses/c_1/audio/n_1',
+        method: 'POST',
+        auth: 'Bearer qa_user_a',
+        body: { voiceProfileId: 'zh-female-warm' },
+      },
+      {
+        url: '/api/v1/courses/c_1/audio/n_1/stream',
+        method: 'GET',
+        auth: 'Bearer qa_user_a',
+      },
+    ]);
+  });
+});
+
+describe('WEB-16 导出与删除 API 客户端契约', () => {
+  it('exportAll / deleteCourse / verifyCourseDeletion 走对应方法路径与 Bearer', async () => {
+    const seen: { url: string; method: string; auth?: string }[] = [];
+    const client = createApiClient({
+      getAuthToken: () => 'qa_user_a',
+      fetchImpl: async (input, init) => {
+        const headers = (init?.headers ?? {}) as Record<string, string>;
+        seen.push({
+          url: String(input),
+          method: init?.method ?? 'GET',
+          ...(headers['Authorization'] === undefined ? {} : { auth: headers['Authorization'] }),
+        });
+        const url = String(input);
+        if (url.endsWith('/export')) {
+          return new Response(new Uint8Array([80, 75]), {
+            status: 200,
+            headers: {
+              'content-type': 'application/zip',
+              'content-disposition': 'attachment; filename="examgraph-export-2026-12-25.zip"',
+            },
+          });
+        }
+        if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+        return jsonResponse({
+          courseId: 'c_1',
+          status: 'purged',
+          allClear: true,
+          residuals: { courses: 0, objects: 0 },
+          sharedAudioPreserved: 0,
+        });
+      },
+    });
+
+    const exported = await client.exportAll();
+    expect(exported.filename).toBe('examgraph-export-2026-12-25.zip');
+    expect(exported.contentType).toBe('application/zip');
+
+    await client.deleteCourse('c_1');
+    const verified = await client.verifyCourseDeletion('c_1');
+    expect(verified.allClear).toBe(true);
+
+    expect(seen).toEqual([
+      { url: '/api/v1/export', method: 'GET', auth: 'Bearer qa_user_a' },
+      { url: '/api/v1/courses/c_1', method: 'DELETE', auth: 'Bearer qa_user_a' },
+      { url: '/api/v1/courses/c_1/deletion-verify', method: 'GET', auth: 'Bearer qa_user_a' },
+    ]);
+  });
+});

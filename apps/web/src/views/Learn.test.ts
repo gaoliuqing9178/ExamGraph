@@ -305,7 +305,7 @@ describe('Learn（WEB-07）', () => {
     expect(getState().progress['n2']?.scrollY ?? 0).toBe(0);
   });
 
-  it('课程级缓存与设置保留：同课切节点不重复拉图/计划/404 媒体，acknowledgePrivacy 保留 aiExplainEnabled', async () => {
+  it('节点级 404 媒体缓存与设置保留：同课切节点按 nodeId 独立查询、回切命中缓存，acknowledgePrivacy 保留 aiExplainEnabled', async () => {
     setAiExplainEnabled(false);
     acknowledgePrivacy();
     expect(isAiExplainEnabled()).toBe(false);
@@ -326,12 +326,113 @@ describe('Learn（WEB-07）', () => {
     expect(getAudio).toHaveBeenCalledTimes(1);
     expect(getDiagram).toHaveBeenCalledTimes(1);
 
+    // 切到 n2：按 nodeId 隔离，必须独立检查 n2 是否已有音频/图表
     await wrapper.get('[data-testid="nav-next"]').trigger('click');
     await flushPromises();
     expect(wrapper.get('[data-testid="learn-page"]').attributes('data-node-id')).toBe('n2');
     expect(getGraph).toHaveBeenCalledTimes(1);
-    expect(getAudio).toHaveBeenCalledTimes(1);
-    expect(getDiagram).toHaveBeenCalledTimes(1);
+    expect(getAudio).toHaveBeenCalledTimes(2);
+    expect(getDiagram).toHaveBeenCalledTimes(2);
+
+    // 切回 n1：命中 n1 的节点级缺失缓存，不重复触发 404
+    await wrapper.get('[data-testid="nav-prev"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[data-testid="learn-page"]').attributes('data-node-id')).toBe('n1');
+    expect(getAudio).toHaveBeenCalledTimes(2);
+    expect(getDiagram).toHaveBeenCalledTimes(2);
+  });
+
+  it('WEB-12：按需生成清除节点级 missing 缓存、轮询就绪并切换为播放器，配额耗尽展示恢复时间', async () => {
+    vi.useFakeTimers();
+    const generateAudio = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new ApiError('配额不足', {
+          status: 422,
+          code: 'TTS_BUDGET_EXCEEDED',
+          url: '/api/v1/courses/c_1/audio/n1',
+          details: { resetsAt: '2027-01-01T00:00:00.000Z' },
+        }),
+      )
+      .mockResolvedValueOnce({ jobId: 'j_gen_1', cached: true });
+    const getAudio = vi
+      .fn()
+      .mockResolvedValueOnce({ status: 'missing' as const })
+      .mockResolvedValueOnce({
+        status: 'ready' as const,
+        asset: {
+          hash: 'h_ready',
+          nodeId: 'n1',
+          voiceProfileId: 'zh-female-warm',
+          storageKey: 'audio/h_ready.mp3',
+          format: 'mp3' as const,
+          durationMs: 12_000,
+          status: 'ready' as const,
+          segments: [{ sentenceId: 's0', startMs: 0, endMs: 12_000, text: '测试音频句' }],
+        },
+      });
+    const postEvents = vi.fn(async () => undefined);
+    const { wrapper, getState, saveState } = await mountLearn({
+      state: {
+        ...emptyStudyState('c_1'),
+        nodeStates: {
+          n1: { p: 0.4, source: 'quiz', updatedAt: '2026-12-25T00:00:00.000Z' },
+        },
+      },
+      plan: makePlan('listen'),
+      overrides: {
+        getAudio: getAudio as unknown as ApiClient['getAudio'],
+        generateAudio: generateAudio as unknown as ApiClient['generateAudio'],
+        postEvents: postEvents as unknown as ApiClient['postEvents'],
+      },
+    });
+    expect(wrapper.get('[data-testid="listen-placeholder"]').text()).toContain('语音未生成');
+
+    // 第一次点击：422 配额耗尽，提示恢复时间
+    await wrapper.get('[data-testid="listen-generate-btn"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[data-testid="listen-generate-error"]').text()).toContain(
+      '2027-01-01T00:00:00.000Z',
+    );
+
+    // 第二次点击：成功入队，轮询返回 ready
+    await wrapper.get('[data-testid="listen-generate-btn"]').trigger('click');
+    await flushPromises();
+    vi.advanceTimersByTime(200);
+    await flushPromises();
+
+    expect(wrapper.get('[data-testid="listen-panel"]').attributes('data-audio-status')).toBe('ready');
+    expect(wrapper.get('[data-testid="subtitle-line-0"]').text()).toContain('测试音频句');
+
+    // 听完 ≥90% 仅上报 audio_end，不改变掌握度 p（既不写服务端 nodeStates，也不发 saveState）
+    saveState.mockClear();
+    const audioEl = wrapper.get('audio').element as HTMLAudioElement;
+    // 暂停态直接拖动至 95%（无实际 played 区间）不得上报 audio_end
+    audioEl.currentTime = 11.4;
+    await wrapper.get('[data-testid="listen-seek-bar"]').setValue('11400');
+    await wrapper.get('[data-testid="listen-seek-bar"]').trigger('input');
+    await flushPromises();
+    expect(postEvents).not.toHaveBeenCalledWith(
+      'c_1',
+      expect.arrayContaining([expect.objectContaining({ action: 'audio_end', nodeId: 'n1' })]),
+    );
+
+    // 真实播放累计 11s / 12s >= 90% 时上报 audio_end 且不改 p（不调 saveState）
+    saveState.mockClear();
+    Object.defineProperty(audioEl, 'played', {
+      configurable: true,
+      value: { length: 1, start: () => 0, end: () => 11 },
+    });
+    audioEl.currentTime = 11;
+    await wrapper.get('audio').trigger('timeupdate');
+    await flushPromises();
+    expect(postEvents).toHaveBeenCalledWith(
+      'c_1',
+      expect.arrayContaining([expect.objectContaining({ action: 'audio_end', nodeId: 'n1' })]),
+    );
+    expect(saveState).not.toHaveBeenCalled();
+    expect(getState().nodeStates['n1']?.p).toBe(0.4);
+    vi.useRealTimers();
   });
 
   it('P2 去重回归：navigateNode 切节点仅发 1 次 POST /state（不再与 watch 重复）', async () => {

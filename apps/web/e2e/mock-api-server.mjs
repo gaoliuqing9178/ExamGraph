@@ -31,6 +31,31 @@ function makeMockPdf(pageCount = 4) {
 
 const MOCK_PDF_BYTES = makeMockPdf(4);
 
+/** 构造合法 MPEG-2 Layer III 24kHz 64kbps 静音帧（每帧 192B = 24ms），供 Chromium 实测播放/寻址/倍速。 */
+function makeMockMp3(frameCount = 1250) {
+  const frameSize = 192;
+  const buf = Buffer.alloc(frameCount * frameSize, 0);
+  for (let i = 0; i < frameCount; i += 1) {
+    const off = i * frameSize;
+    buf[off] = 0xff;
+    buf[off + 1] = 0xf3;
+    buf[off + 2] = 0x84;
+    buf[off + 3] = 0xc0;
+  }
+  return buf;
+}
+
+const MOCK_MP3_30S = makeMockMp3(1250);
+const MOCK_MP3_CHUNK = makeMockMp3(250);
+
+const MOCK_LISTEN_SEGMENTS = [
+  { sentenceId: 'tldr-0', startMs: 0, endMs: 5600, text: '一句话结论：路由表按最长前缀匹配选择下一跳。' },
+  { sentenceId: 's1-0', startMs: 6000, endMs: 11800, text: '当多条表项同时命中目的地址时，优先选前缀最长的条目。' },
+  { sentenceId: 's1-1', startMs: 12200, endMs: 17800, text: '例如斜线二十六比斜线二十四更具体，所以优先级更高。' },
+  { sentenceId: 's2-0', startMs: 18200, endMs: 23800, text: '默认路由斜线零匹配所有地址，仅在无更长匹配时生效。' },
+  { sentenceId: 's3-0', startMs: 24200, endMs: 29800, text: '常见误区是按表项顺序匹配，真实路由器只比较前缀长度。' },
+];
+
 const SSE_CLOSE_AFTER_MS = 1500;
 
 let courseSeq = 0;
@@ -44,6 +69,10 @@ let documents = [];
 let states = new Map();
 /** @type {Map<string, { misunderstood: Set<string>; selfcheckFailed: Set<string> }>} */
 let feedbackByCourse = new Map();
+/** @type {Map<string, { requestedAt: string; purgeAfter: string; purgedAt: string }>} */
+let deletedCourses = new Map();
+/** @type {Map<string, { pollCount: number; jobId: string }>} */
+let generatedAudio = new Map();
 
 function resetState() {
   courseSeq = 0;
@@ -53,6 +82,8 @@ function resetState() {
   documents = [];
   states = new Map();
   feedbackByCourse = new Map();
+  deletedCourses = new Map();
+  generatedAudio = new Map();
 }
 
 function getCourseFeedback(courseId) {
@@ -890,9 +921,170 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  const audioStreamMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/audio\/([^/]+)\/stream$/u);
+  if (audioStreamMatch !== null && method === 'GET') {
+    const total = MOCK_MP3_30S.byteLength;
+    const range = request.headers.range;
+    if (typeof range === 'string' && range.startsWith('bytes=')) {
+      const m = /^bytes=(\d*)-(\d*)$/u.exec(range.trim());
+      if (m !== null) {
+        const start = m[1] === '' ? 0 : Number(m[1]);
+        const end = m[2] === '' ? total - 1 : Math.min(total - 1, Number(m[2]));
+        const slice = MOCK_MP3_30S.subarray(start, end + 1);
+        response.writeHead(206, {
+          'content-type': 'audio/mpeg',
+          'accept-ranges': 'bytes',
+          'content-range': `bytes ${start}-${end}/${total}`,
+          'content-length': String(slice.byteLength),
+        });
+        response.end(slice);
+        return;
+      }
+    }
+    response.writeHead(200, {
+      'content-type': 'audio/mpeg',
+      'accept-ranges': 'bytes',
+      'content-length': String(total),
+    });
+    response.end(MOCK_MP3_30S);
+    return;
+  }
+
+  const audioChunkMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/audio\/([^/]+)\/chunks\/(\d+)$/u);
+  if (audioChunkMatch !== null && method === 'GET') {
+    response.writeHead(200, {
+      'content-type': 'audio/mpeg',
+      'content-length': String(MOCK_MP3_CHUNK.byteLength),
+    });
+    response.end(MOCK_MP3_CHUNK);
+    return;
+  }
+
   const audioMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/audio\/([^/]+)$/u);
   if (audioMatch !== null && method === 'GET') {
+    const courseId = decodeURIComponent(audioMatch[1] ?? '');
+    const nodeId = decodeURIComponent(audioMatch[2] ?? '');
+    if (courseId === 'c_learn' && nodeId === 'n_listen') {
+      sendJson(response, 200, {
+        hash: 'h_mock_listen',
+        nodeId,
+        voiceProfileId: 'zh-female-warm',
+        storageKey: 'audio/h_mock_listen.mp3',
+        format: 'mp3',
+        durationMs: 30_000,
+        segments: MOCK_LISTEN_SEGMENTS,
+        status: 'ready',
+      });
+      return;
+    }
+    if (courseId === 'c_learn' && nodeId === 'n_prac') {
+      const genKey = `${courseId}::${nodeId}`;
+      const gen = generatedAudio.get(genKey);
+      if (gen === undefined) {
+        sendJson(response, 202, {
+          status: 'none',
+          reason: 'TTS_BUDGET_EXCEEDED',
+          scriptText: '子网划分示例口播稿。'.repeat(32),
+        });
+        return;
+      }
+      gen.pollCount += 1;
+      if (gen.pollCount <= 1) {
+        sendJson(response, 202, {
+          status: 'running',
+          jobId: gen.jobId,
+          readyChunks: 1,
+          firstChunkUrl: `/api/v1/courses/${courseId}/audio/${nodeId}/chunks/0`,
+          readyChunkUrls: [`/api/v1/courses/${courseId}/audio/${nodeId}/chunks/0`],
+        });
+        return;
+      }
+      sendJson(response, 200, {
+        hash: 'h_mock_gen',
+        nodeId,
+        voiceProfileId: 'zh-female-warm',
+        storageKey: 'audio/h_mock_gen.mp3',
+        format: 'mp3',
+        durationMs: 30_000,
+        segments: MOCK_LISTEN_SEGMENTS,
+        status: 'ready',
+      });
+      return;
+    }
     sendJson(response, 202, { status: 'pending' });
+    return;
+  }
+
+  if (audioMatch !== null && method === 'POST') {
+    const courseId = decodeURIComponent(audioMatch[1] ?? '');
+    const nodeId = decodeURIComponent(audioMatch[2] ?? '');
+    await readBody(request);
+    if (courseId === 'c_learn' && nodeId === 'n_read') {
+      sendError(response, 422, 'TTS_BUDGET_EXCEEDED', '本月语音字符额度不足', {
+        kind: 'chars',
+        used: 200000,
+        needed: 320,
+        limit: 200000,
+        resetsAt: '2027-01-01T00:00:00.000Z',
+      });
+      return;
+    }
+    const jobId = `j_audio_${nodeId}`;
+    generatedAudio.set(`${courseId}::${nodeId}`, { pollCount: 0, jobId });
+    sendJson(response, 202, { jobId });
+    return;
+  }
+
+  if (url.pathname === '/api/v1/export' && method === 'GET') {
+    const fakeZip = Buffer.from('PK\x05\x06' + '\x00'.repeat(18), 'binary');
+    response.writeHead(200, {
+      'content-type': 'application/zip',
+      'content-disposition': 'attachment; filename="examgraph-export-2026-12-25.zip"',
+      'cache-control': 'private, no-store',
+    });
+    response.end(fakeZip);
+    return;
+  }
+
+  const deletionVerifyMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)\/deletion-verify$/u);
+  if (deletionVerifyMatch !== null && method === 'GET') {
+    const courseId = decodeURIComponent(deletionVerifyMatch[1] ?? '');
+    const tomb = deletedCourses.get(courseId);
+    if (tomb !== undefined) {
+      sendJson(response, 200, {
+        courseId,
+        status: 'purged',
+        requestedAt: tomb.requestedAt,
+        purgeAfter: tomb.purgeAfter,
+        purgedAt: tomb.purgedAt,
+        allClear: true,
+        residuals: { courses: 0, documents: 0, lectures: 0, objects: 0 },
+        sharedAudioPreserved: 0,
+      });
+      return;
+    }
+    sendJson(response, 200, {
+      courseId,
+      status: 'active',
+      allClear: false,
+      residuals: { courses: 1, documents: 0, lectures: 0, objects: 0 },
+      sharedAudioPreserved: 0,
+    });
+    return;
+  }
+
+  const deleteCourseMatch = url.pathname.match(/^\/api\/v1\/courses\/([^/]+)$/u);
+  if (deleteCourseMatch !== null && method === 'DELETE') {
+    const courseId = decodeURIComponent(deleteCourseMatch[1] ?? '');
+    courses = courses.filter((course) => course.id !== courseId);
+    const nowIso = new Date().toISOString();
+    deletedCourses.set(courseId, {
+      requestedAt: nowIso,
+      purgeAfter: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
+      purgedAt: nowIso,
+    });
+    response.writeHead(204);
+    response.end();
     return;
   }
 

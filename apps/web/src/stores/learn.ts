@@ -1,4 +1,4 @@
-/** WEB-07 学习页会话状态：记住本会话内手动切换的视图（AC4）、栏宽与课程级缓存标记。 */
+/** WEB-07/WEB-12 学习页会话状态：记住本会话内手动切换的视图、栏宽与按节点隔离的 404 媒体缓存。 */
 import type { DocPage, LearnView } from '@examgraph/schema';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
@@ -19,13 +19,13 @@ export const useLearnStore = defineStore('learn', () => {
   const leftWidth = ref(DEFAULT_LEFT_WIDTH);
   const rightWidth = ref(DEFAULT_RIGHT_WIDTH);
 
-  // 课程级会话缓存，避免快速切换节点时重复触发 404/限流（60 req/min）
+  // 会话缓存：音频/图表 404 按 courseId+nodeId 隔离，支持部分节点有资产（WEB-12/13）
   const planCourseId = ref<string | null>(null);
   const docPages = ref<Record<string, DocPage>>({});
   const pdfInfoCache = ref<Record<string, { data: DocumentPdfInfo; expiresAt: number }>>({});
   const quizByNode = ref<Record<string, QuizQuestionProjection[]>>({});
-  const audioMissingCourses = ref<Record<string, true>>({});
-  const diagramMissingCourses = ref<Record<string, true>>({});
+  const audioMissingNodes = ref<Record<string, true>>({});
+  const diagramMissingNodes = ref<Record<string, true>>({});
   const prefetchedLecturesCourses = ref<Record<string, true>>({});
   const prefetchedDocPagesCourses = ref<Record<string, true>>({});
 
@@ -82,12 +82,36 @@ export const useLearnStore = defineStore('learn', () => {
     return quizByNode.value[sessionKey(courseId, nodeId)] ?? null;
   }
 
-  function markAudioMissing(courseId: string): void {
-    audioMissingCourses.value = { ...audioMissingCourses.value, [courseId]: true };
+  function markAudioMissing(courseId: string, nodeId: string): void {
+    audioMissingNodes.value = { ...audioMissingNodes.value, [sessionKey(courseId, nodeId)]: true };
   }
 
-  function markDiagramMissing(courseId: string): void {
-    diagramMissingCourses.value = { ...diagramMissingCourses.value, [courseId]: true };
+  function isAudioMissing(courseId: string, nodeId: string): boolean {
+    return audioMissingNodes.value[sessionKey(courseId, nodeId)] === true;
+  }
+
+  function clearAudioMissing(courseId: string, nodeId: string): void {
+    const key = sessionKey(courseId, nodeId);
+    if (audioMissingNodes.value[key] === undefined) return;
+    const next = { ...audioMissingNodes.value };
+    delete next[key];
+    audioMissingNodes.value = next;
+  }
+
+  function markDiagramMissing(courseId: string, nodeId: string): void {
+    diagramMissingNodes.value = { ...diagramMissingNodes.value, [sessionKey(courseId, nodeId)]: true };
+  }
+
+  function isDiagramMissing(courseId: string, nodeId: string): boolean {
+    return diagramMissingNodes.value[sessionKey(courseId, nodeId)] === true;
+  }
+
+  function clearDiagramMissing(courseId: string, nodeId: string): void {
+    const key = sessionKey(courseId, nodeId);
+    if (diagramMissingNodes.value[key] === undefined) return;
+    const next = { ...diagramMissingNodes.value };
+    delete next[key];
+    diagramMissingNodes.value = next;
   }
 
   function markLecturesPrefetched(courseId: string): void {
@@ -105,8 +129,8 @@ export const useLearnStore = defineStore('learn', () => {
     planCourseId,
     docPages,
     quizByNode,
-    audioMissingCourses,
-    diagramMissingCourses,
+    audioMissingNodes,
+    diagramMissingNodes,
     prefetchedLecturesCourses,
     prefetchedDocPagesCourses,
     setSessionView,
@@ -121,7 +145,11 @@ export const useLearnStore = defineStore('learn', () => {
     cacheQuiz,
     getCachedQuiz,
     markAudioMissing,
+    isAudioMissing,
+    clearAudioMissing,
     markDiagramMissing,
+    isDiagramMissing,
+    clearDiagramMissing,
     markLecturesPrefetched,
     markDocPagesPrefetched,
   };

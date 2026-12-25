@@ -1,14 +1,21 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  DEFAULT_VOICE_PROFILE_ID,
   PRIVACY_NOTICE_TEXT,
   PRIVACY_NOTICE_VERSION,
   SETTINGS_STORAGE_KEY,
   acknowledgePrivacy,
+  clearLastDeletedCourse,
+  getLastDeletedCourse,
   getOrCreateSubject,
+  getVoiceProfileId,
   hasPrivacyAck,
   readSettings,
+  recordDeletedCourse,
+  setAiExplainEnabled,
   setSubject,
+  setVoiceProfileId,
 } from './settings.js';
 
 beforeEach(() => {
@@ -54,5 +61,28 @@ describe('客户端 settings（隐私告知授权与账号 subject）', () => {
     window.localStorage.setItem(SETTINGS_STORAGE_KEY, '{bad json');
     expect(() => readSettings()).not.toThrow();
     expect(getOrCreateSubject()).toMatch(/^[A-Za-z0-9._:-]{1,128}$/u);
+  });
+
+  it('WEB-12/WEB-16：音色偏好与最近删除课程可持久化并在隐私确认/AI 开关更新时保留', () => {
+    expect(getVoiceProfileId()).toBe(DEFAULT_VOICE_PROFILE_ID);
+    setVoiceProfileId('zh-female-calm');
+    recordDeletedCourse({
+      courseId: 'c_del_1',
+      name: '已删课程',
+      deletedAt: '2026-12-25T10:00:00.000Z',
+    });
+    acknowledgePrivacy(new Date('2026-12-25T10:01:00.000Z'));
+    setAiExplainEnabled(false);
+
+    expect(getVoiceProfileId()).toBe('zh-female-calm');
+    expect(getLastDeletedCourse()).toEqual({
+      courseId: 'c_del_1',
+      name: '已删课程',
+      deletedAt: '2026-12-25T10:00:00.000Z',
+    });
+    expect(() => setVoiceProfileId('azure-not-supported')).toThrow(/不支持的音色/u);
+
+    clearLastDeletedCourse();
+    expect(getLastDeletedCourse()).toBeNull();
   });
 });

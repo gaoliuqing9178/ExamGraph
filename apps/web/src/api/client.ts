@@ -119,9 +119,45 @@ export type LectureFetchResult =
   | { status: 'ready'; lecture: Lecture; generatedAt?: string }
   | { status: 'pending' | 'queued' | 'running'; jobId?: string };
 
+export interface AudioPendingMeta {
+  status: 'pending' | 'queued' | 'running' | 'failed' | 'none';
+  jobId?: string;
+  readyChunks?: number;
+  readyChunkUrls?: string[];
+  firstChunkUrl?: string;
+  scriptText?: string;
+  reason?: string;
+}
+
 export type AudioFetchResult =
   | { status: 'ready'; asset: AudioAsset }
-  | { status: 'pending' | 'missing' | 'error' };
+  | { status: 'pending'; meta?: AudioPendingMeta }
+  | { status: 'none'; meta?: AudioPendingMeta }
+  | { status: 'failed'; meta?: AudioPendingMeta }
+  | { status: 'missing' | 'error' };
+
+export interface GenerateAudioResponse {
+  jobId: string;
+  cached?: boolean;
+}
+
+export interface AuthenticatedBlobResponse {
+  blob: Blob;
+  contentType: string;
+  filename?: string;
+}
+
+/** API-04 / WEB-16：`GET /courses/:id/deletion-verify` 响应 */
+export interface CourseDeletionVerifyResponse {
+  courseId: string;
+  status: 'active' | 'pending' | 'purged' | 'failed';
+  requestedAt?: string;
+  purgeAfter?: string;
+  purgedAt?: string;
+  allClear: boolean;
+  residuals: Record<string, number>;
+  sharedAudioPreserved: number;
+}
 
 export type DiagramFetchResult =
   | { status: 'ready'; spec: DiagramSpec }
@@ -201,6 +237,16 @@ export interface ApiClient {
   getDocPages: (courseId: string, docId: string, pages: readonly number[]) => Promise<DocPage[]>;
   getDocumentPdfInfo: (courseId: string, docId: string) => Promise<DocumentPdfInfo>;
   getAudio: (courseId: string, nodeId: string) => Promise<AudioFetchResult>;
+  generateAudio: (
+    courseId: string,
+    nodeId: string,
+    body?: { voiceProfileId?: string },
+    options?: ApiRequestOptions,
+  ) => Promise<GenerateAudioResponse>;
+  fetchAuthenticatedBlob: (
+    url: string,
+    options?: { signal?: AbortSignal; silentError?: boolean },
+  ) => Promise<AuthenticatedBlobResponse>;
   getDiagram: (courseId: string, nodeId: string) => Promise<DiagramFetchResult>;
   postEvents: (courseId: string, events: LearningEvent[]) => Promise<void>;
   getQuiz: (courseId: string, query?: QuizQuery) => Promise<QuizQuestionProjection[]>;
@@ -217,12 +263,16 @@ export interface ApiClient {
     request: PlanDryRunRequest,
     options?: ApiRequestOptions,
   ) => Promise<PlanDryRunResponse>;
+  exportAll: () => Promise<AuthenticatedBlobResponse>;
+  deleteCourse: (courseId: string) => Promise<void>;
+  verifyCourseDeletion: (courseId: string) => Promise<CourseDeletionVerifyResponse>;
   subscribeJobEvents: (jobId: string, options: SseSubscribeOptions) => SseSubscription;
 }
 
 function joinUrl(baseUrl: string, path: string): string {
   if (/^https?:\/\//u.test(path)) return path;
   const base = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+  if (base !== '' && (path === base || path.startsWith(`${base}/`))) return path;
   const suffix = path.startsWith('/') ? path : `/${path}`;
   return `${base}${suffix}`;
 }
@@ -489,6 +539,31 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       true,
     );
 
+  const parseAudioPendingMeta = (raw: unknown): AudioPendingMeta | undefined => {
+    if (raw === null || typeof raw !== 'object') return undefined;
+    const record = raw as Record<string, unknown>;
+    const rawStatus = record['status'];
+    const status: AudioPendingMeta['status'] =
+      rawStatus === 'queued' ||
+      rawStatus === 'running' ||
+      rawStatus === 'failed' ||
+      rawStatus === 'none'
+        ? rawStatus
+        : 'pending';
+    const meta: AudioPendingMeta = { status };
+    if (typeof record['jobId'] === 'string') meta.jobId = record['jobId'];
+    if (typeof record['readyChunks'] === 'number') meta.readyChunks = record['readyChunks'];
+    if (Array.isArray(record['readyChunkUrls'])) {
+      meta.readyChunkUrls = record['readyChunkUrls'].filter(
+        (item): item is string => typeof item === 'string',
+      );
+    }
+    if (typeof record['firstChunkUrl'] === 'string') meta.firstChunkUrl = record['firstChunkUrl'];
+    if (typeof record['scriptText'] === 'string') meta.scriptText = record['scriptText'];
+    if (typeof record['reason'] === 'string') meta.reason = record['reason'];
+    return meta;
+  };
+
   const getAudio = async (courseId: string, nodeId: string): Promise<AudioFetchResult> => {
     try {
       const result = await fetchWithStatus(
@@ -496,11 +571,70 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         true,
       );
       if (result.status === 404) return { status: 'missing' };
-      if (result.status === 202) return { status: 'pending' };
+      if (result.status === 202) {
+        const meta = parseAudioPendingMeta(result.body);
+        if (meta?.status === 'none') return { status: 'none', meta };
+        if (meta?.status === 'failed') return { status: 'failed', meta };
+        return meta === undefined ? { status: 'pending' } : { status: 'pending', meta };
+      }
       return { status: 'ready', asset: result.body as AudioAsset };
     } catch {
       return { status: 'error' };
     }
+  };
+
+  const generateAudio = (
+    courseId: string,
+    nodeId: string,
+    body: { voiceProfileId?: string } = {},
+    requestOptions?: ApiRequestOptions,
+  ): Promise<GenerateAudioResponse> =>
+    post<GenerateAudioResponse>(
+      `/courses/${encodeURIComponent(courseId)}/audio/${encodeURIComponent(nodeId)}`,
+      body,
+      undefined,
+      requestOptions?.silentError === true,
+    );
+
+  const fetchAuthenticatedBlob = async (
+    path: string,
+    blobOptions: { signal?: AbortSignal; silentError?: boolean } = {},
+  ): Promise<AuthenticatedBlobResponse> => {
+    const url = joinUrl(baseUrl, path);
+    let response: Response;
+    try {
+      response = await fetchImpl(url, {
+        method: 'GET',
+        headers: authHeaders(),
+        ...(blobOptions.signal === undefined ? {} : { signal: blobOptions.signal }),
+      });
+    } catch (error) {
+      if (isAbortError(error)) throw error;
+      const apiError = new ApiError(`请求失败：${url}`, { status: 0, url, cause: error });
+      if (blobOptions.silentError !== true) onError?.(apiError);
+      throw apiError;
+    }
+    if (!response.ok) {
+      let text: string | null;
+      try {
+        text = await response.text();
+      } catch {
+        text = null;
+      }
+      throw buildApiError(
+        response.status,
+        url,
+        text,
+        blobOptions.silentError === true ? undefined : onError,
+      );
+    }
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const filenameMatch = /filename="([^"]+)"/i.exec(disposition);
+    return {
+      blob: await response.blob(),
+      contentType: response.headers.get('content-type') ?? 'application/octet-stream',
+      ...(filenameMatch?.[1] === undefined ? {} : { filename: filenameMatch[1] }),
+    };
   };
 
   const getDiagram = async (courseId: string, nodeId: string): Promise<DiagramFetchResult> => {
@@ -604,6 +738,19 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       xhr.send(form);
     });
 
+  const exportAll = (): Promise<AuthenticatedBlobResponse> =>
+    fetchAuthenticatedBlob('/export');
+
+  const deleteCourse = (courseId: string): Promise<void> =>
+    request<void>(`/courses/${encodeURIComponent(courseId)}`, { method: 'DELETE' });
+
+  const verifyCourseDeletion = (courseId: string): Promise<CourseDeletionVerifyResponse> =>
+    request<CourseDeletionVerifyResponse>(
+      `/courses/${encodeURIComponent(courseId)}/deletion-verify`,
+      undefined,
+      true,
+    );
+
   const subscribeJobEvents = (
     jobId: string,
     sseOptions: SseSubscribeOptions,
@@ -632,6 +779,8 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     getDocPages,
     getDocumentPdfInfo,
     getAudio,
+    generateAudio,
+    fetchAuthenticatedBlob,
     getDiagram,
     postEvents,
     getQuiz,
@@ -640,6 +789,9 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     saveState,
     createPlan,
     dryRunPlan,
+    exportAll,
+    deleteCourse,
+    verifyCourseDeletion,
     subscribeJobEvents,
   };
 }
