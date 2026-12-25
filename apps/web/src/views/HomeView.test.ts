@@ -1,11 +1,16 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
+import type { ApiClient, CourseSummary } from '../api/client.js';
 import { setApiClient } from '../api/client.js';
-import type { CourseSummary } from '../api/client.js';
+import { getLastDeletedCourse, recordDeletedCourse } from '../settings.js';
 import { createFakeApi } from '../testing/fake-api.js';
 import HomeView from './HomeView.vue';
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
 
 async function mountHome(): Promise<ReturnType<typeof mount>> {
   const router = createRouter({
@@ -65,5 +70,37 @@ describe('HomeView', () => {
     expect(wrapper.findAll('[data-testid="course-card"]')).toHaveLength(0);
     expect(wrapper.get('[data-testid="course-empty"]').text()).toContain('还没有课程');
     expect(wrapper.get('[data-testid="new-course-link"]').attributes('href')).toBe('/new');
+  });
+
+  it('WEB-16：存在最近删除课程时展示验证删除快捷横幅并支持关闭', async () => {
+    recordDeletedCourse({
+      courseId: 'c_del',
+      name: '旧网络课',
+      deletedAt: '2026-12-25T09:00:00.000Z',
+    });
+    const verifyCourseDeletion = vi.fn(async () => ({
+      courseId: 'c_del',
+      status: 'purged' as const,
+      allClear: true,
+      residuals: { courses: 0, objects: 0 },
+      sharedAudioPreserved: 0,
+    }));
+    setApiClient(
+      createFakeApi({
+        verifyCourseDeletion: verifyCourseDeletion as unknown as ApiClient['verifyCourseDeletion'],
+      }),
+    );
+    const wrapper = await mountHome();
+    await flushPromises();
+
+    expect(wrapper.get('[data-testid="deleted-course-banner"]').text()).toContain('旧网络课');
+    await wrapper.get('[data-testid="home-verify-deletion"]').trigger('click');
+    await flushPromises();
+    expect(verifyCourseDeletion).toHaveBeenCalledWith('c_del');
+    expect(wrapper.get('[data-testid="home-verify-result"]').text()).toContain('全部清除');
+
+    await wrapper.get('[data-testid="home-dismiss-deleted"]').trigger('click');
+    expect(getLastDeletedCourse()).toBeNull();
+    expect(wrapper.find('[data-testid="deleted-course-banner"]').exists()).toBe(false);
   });
 });

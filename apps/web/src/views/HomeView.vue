@@ -3,12 +3,21 @@ import { SCHEMA_VERSION } from '@examgraph/schema';
 import { onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 
-import type { CourseSummary } from '../api/client.js';
+import type { CourseDeletionVerifyResponse, CourseSummary } from '../api/client.js';
 import { getApiClient } from '../api/client.js';
+import {
+  clearLastDeletedCourse,
+  getLastDeletedCourse,
+  type LastDeletedCourse,
+} from '../settings.js';
 
 const courses = ref<CourseSummary[]>([]);
 const loading = ref(false);
 const loadError = ref('');
+const lastDeleted = ref<LastDeletedCourse | null>(null);
+const verifyingDeleted = ref(false);
+const deletedVerifyResult = ref<CourseDeletionVerifyResponse | null>(null);
+const deletedVerifyError = ref('');
 
 const STATUS_LABELS: Record<string, string> = {
   parsing: '解析中',
@@ -50,7 +59,31 @@ async function loadCourses(): Promise<void> {
   }
 }
 
+async function handleVerifyLastDeleted(): Promise<void> {
+  if (lastDeleted.value === null || verifyingDeleted.value) return;
+  verifyingDeleted.value = true;
+  deletedVerifyError.value = '';
+  try {
+    deletedVerifyResult.value = await getApiClient().verifyCourseDeletion(
+      lastDeleted.value.courseId,
+    );
+  } catch (error) {
+    deletedVerifyResult.value = null;
+    deletedVerifyError.value = error instanceof Error ? error.message : String(error);
+  } finally {
+    verifyingDeleted.value = false;
+  }
+}
+
+function handleDismissDeleted(): void {
+  clearLastDeletedCourse();
+  lastDeleted.value = null;
+  deletedVerifyResult.value = null;
+  deletedVerifyError.value = '';
+}
+
 onMounted(() => {
+  lastDeleted.value = getLastDeletedCourse();
   void loadCourses();
 });
 </script>
@@ -68,6 +101,48 @@ onMounted(() => {
     </header>
 
     <p class="meta">共享契约版本：v{{ SCHEMA_VERSION }}</p>
+
+    <aside
+      v-if="lastDeleted !== null"
+      class="deleted-banner"
+      role="status"
+      data-testid="deleted-course-banner"
+    >
+      <div class="deleted-banner-head">
+        <span>
+          已提交删除「<strong>{{ lastDeleted.name }}</strong>」（<code>{{ lastDeleted.courseId }}</code>），24 小时内物理清除。
+        </span>
+        <div class="deleted-banner-actions">
+          <button
+            type="button"
+            class="banner-btn"
+            :disabled="verifyingDeleted"
+            data-testid="home-verify-deletion"
+            @click="handleVerifyLastDeleted"
+          >
+            {{ verifyingDeleted ? '核验中…' : '验证删除' }}
+          </button>
+          <button
+            type="button"
+            class="banner-btn ghost"
+            data-testid="home-dismiss-deleted"
+            @click="handleDismissDeleted"
+          >
+            关闭
+          </button>
+        </div>
+      </div>
+      <p v-if="deletedVerifyError !== ''" class="deleted-error">{{ deletedVerifyError }}</p>
+      <p v-if="deletedVerifyResult !== null" class="deleted-result" data-testid="home-verify-result">
+        状态：{{ deletedVerifyResult.status }} ·
+        {{
+          deletedVerifyResult.allClear
+            ? '全部清除（残留计数全为 0）'
+            : `存在待清理项（剩余对象 ${deletedVerifyResult.residuals['objects'] ?? 0}）`
+        }}
+        · 保留共享音频：{{ deletedVerifyResult.sharedAudioPreserved }}
+      </p>
+    </aside>
 
     <p v-if="loading" class="state-line" data-testid="course-loading">正在加载课程…</p>
     <p v-else-if="loadError !== ''" class="state-line error" data-testid="course-error">
@@ -252,5 +327,49 @@ onMounted(() => {
   font-size: 11px;
   font-weight: 600;
   color: #344054;
+}
+.deleted-banner {
+  margin: 12px 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 13px;
+}
+.deleted-banner-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.deleted-banner-actions {
+  display: flex;
+  gap: 8px;
+}
+.banner-btn {
+  border: 1px solid #1d4ed8;
+  border-radius: 6px;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.banner-btn.ghost {
+  border-color: #94a3b8;
+  background: #ffffff;
+  color: #1e293b;
+}
+.deleted-result {
+  margin: 8px 0 0;
+  color: #166534;
+  font-weight: 500;
+}
+.deleted-error {
+  margin: 8px 0 0;
+  color: #991b1b;
 }
 </style>
