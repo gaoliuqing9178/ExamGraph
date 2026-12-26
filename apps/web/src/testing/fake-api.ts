@@ -109,6 +109,8 @@ export function createFakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
       contentType: 'application/octet-stream',
     })),
     getDiagram: vi.fn(async () => ({ status: 'missing' as const })),
+    requestDiagram: vi.fn(async () => ({ jobId: 'j_diag_1', seq: 0, reused: false })),
+    getDiagramSvg: vi.fn(async () => '<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
     postEvents: vi.fn(async () => undefined),
     getQuiz: vi.fn(async () => []),
     grade: vi.fn(async () => ({ correct: true, explanation: '解析' })),

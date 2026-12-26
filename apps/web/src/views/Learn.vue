@@ -83,6 +83,14 @@ let audioPollTimer: ReturnType<typeof setTimeout> | null = null;
 let audioPollSeq = 0;
 const diagramSpec = ref<DiagramSpec | null>(null);
 const diagramStatus = ref<'loading' | 'ready' | 'pending' | 'missing' | 'error'>('loading');
+const diagramSeq = ref(0);
+const diagramAnchorHits = ref<number | null>(null);
+const diagramAnchorTotal = ref<number | null>(null);
+const diagramVariantBusy = ref(false);
+const diagramVariantError = ref('');
+let diagramSseSub: { close: () => void } | null = null;
+let diagramPollTimer: ReturnType<typeof setTimeout> | null = null;
+let diagramWatchSeq = 0;
 const docPage = ref<DocPage | null>(null);
 const docPageStatus = ref<'idle' | 'loading' | 'ready' | 'missing' | 'error'>('idle');
 const docPageError = ref('');
@@ -595,10 +603,16 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
         : learnStore.isAudioMissing(targetCourseId, targetNodeId)
           ? 'missing'
           : 'loading';
-    const cachedDiagram = diagramStore.getSpec(targetNodeId);
-    diagramSpec.value = cachedDiagram;
+    const cachedDiagramEntry = diagramStore.getEntry(targetCourseId, targetNodeId);
+    diagramSpec.value = cachedDiagramEntry?.spec ?? null;
+    diagramSeq.value = cachedDiagramEntry?.seq ?? 0;
+    diagramAnchorHits.value = cachedDiagramEntry?.anchorHits ?? null;
+    diagramAnchorTotal.value = cachedDiagramEntry?.anchorTotal ?? null;
+    diagramVariantError.value = '';
+    diagramVariantBusy.value = false;
+    clearDiagramWatch();
     diagramStatus.value =
-      cachedDiagram !== null
+      cachedDiagramEntry !== null
         ? 'ready'
         : learnStore.isDiagramMissing(targetCourseId, targetNodeId)
           ? 'missing'
@@ -632,8 +646,15 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
           ? Promise.resolve({ status: 'missing' as const })
           : client.getAudio(targetCourseId, targetNodeId);
     const diagramPromise =
-      cachedDiagram !== null
-        ? Promise.resolve({ status: 'ready' as const, spec: cachedDiagram })
+      cachedDiagramEntry !== null
+        ? Promise.resolve({
+            status: 'ready' as const,
+            spec: cachedDiagramEntry.spec,
+            seq: cachedDiagramEntry.seq,
+            svgUrl: cachedDiagramEntry.svgUrl,
+            anchorHits: cachedDiagramEntry.anchorHits,
+            anchorTotal: cachedDiagramEntry.anchorTotal,
+          })
         : learnStore.isDiagramMissing(targetCourseId, targetNodeId)
           ? Promise.resolve({ status: 'missing' as const })
           : client.getDiagram(targetCourseId, targetNodeId);
@@ -671,13 +692,15 @@ async function loadNode(targetCourseId: string, targetNodeId: string): Promise<v
     }
 
     if (diagramRes.status === 'ready') {
-      diagramSpec.value = diagramRes.spec;
-      diagramStatus.value = 'ready';
-      diagramStore.setSpec(targetNodeId, diagramRes.spec);
-      learnStore.clearDiagramMissing(targetCourseId, targetNodeId);
+      applyDiagramReady(targetCourseId, targetNodeId, diagramRes);
+      prefetchQueuedDiagrams(targetCourseId, targetNodeId);
     } else {
       diagramStatus.value = diagramRes.status;
-      if (diagramRes.status === 'missing') learnStore.markDiagramMissing(targetCourseId, targetNodeId);
+      if (diagramRes.status === 'missing') {
+        learnStore.markDiagramMissing(targetCourseId, targetNodeId);
+      } else if (diagramRes.status === 'pending') {
+        watchDiagramJob(targetCourseId, targetNodeId, diagramRes.jobId);
+      }
     }
 
     await nextTick();
@@ -1054,6 +1077,224 @@ async function handleSelfcheckCompleted(payload: { passed: boolean }): Promise<v
   }
 }
 
+function clearDiagramWatch(): void {
+  diagramWatchSeq += 1;
+  if (diagramSseSub !== null) {
+    diagramSseSub.close();
+    diagramSseSub = null;
+  }
+  if (diagramPollTimer !== null) {
+    clearTimeout(diagramPollTimer);
+    diagramPollTimer = null;
+  }
+}
+
+function applyDiagramReady(
+  targetCourseId: string,
+  targetNodeId: string,
+  res: {
+    spec: DiagramSpec;
+    seq: number;
+    svgUrl: string | null;
+    anchorHits: number | null;
+    anchorTotal: number | null;
+  },
+): void {
+  diagramSpec.value = res.spec;
+  diagramSeq.value = res.seq;
+  diagramAnchorHits.value = res.anchorHits;
+  diagramAnchorTotal.value = res.anchorTotal;
+  diagramStatus.value = 'ready';
+  diagramVariantBusy.value = false;
+  diagramStore.setEntry(targetCourseId, targetNodeId, {
+    spec: res.spec,
+    seq: res.seq,
+    svgUrl: res.svgUrl,
+    anchorHits: res.anchorHits,
+    anchorTotal: res.anchorTotal,
+  });
+  learnStore.clearDiagramMissing(targetCourseId, targetNodeId);
+}
+
+async function refreshDiagramFor(
+  targetCourseId: string,
+  targetNodeId: string,
+  watchSeq: number,
+  expectedSeq?: number,
+): Promise<boolean> {
+  const res = await getApiClient().getDiagram(targetCourseId, targetNodeId, expectedSeq);
+  if (watchSeq !== diagramWatchSeq || targetCourseId !== courseId.value || targetNodeId !== nodeId.value) {
+    return true;
+  }
+  if (res.status === 'ready') {
+    applyDiagramReady(targetCourseId, targetNodeId, res);
+    clearDiagramWatch();
+    return true;
+  }
+  if (res.status === 'missing') {
+    diagramStatus.value = 'missing';
+    diagramVariantBusy.value = false;
+    learnStore.markDiagramMissing(targetCourseId, targetNodeId);
+    clearDiagramWatch();
+    return true;
+  }
+  if (res.status === 'error') {
+    diagramStatus.value = 'error';
+    diagramVariantBusy.value = false;
+    clearDiagramWatch();
+    return true;
+  }
+  return false;
+}
+
+function watchDiagramJob(
+  targetCourseId: string,
+  targetNodeId: string,
+  jobId?: string,
+  expectedSeq?: number,
+): void {
+  clearDiagramWatch();
+  const mySeq = diagramWatchSeq;
+
+  const schedulePoll = (delayMs: number): void => {
+    diagramPollTimer = setTimeout(async () => {
+      diagramPollTimer = null;
+      if (mySeq !== diagramWatchSeq) return;
+      const done = await refreshDiagramFor(targetCourseId, targetNodeId, mySeq, expectedSeq);
+      if (!done && mySeq === diagramWatchSeq) schedulePoll(1500);
+    }, delayMs);
+  };
+
+  if (jobId !== undefined && jobId !== '') {
+    diagramSseSub = getApiClient().subscribeJobEvents(jobId, {
+      onEvent: (event) => {
+        if (mySeq !== diagramWatchSeq) return;
+        let data: Record<string, unknown> | null = null;
+        try {
+          const parsed: unknown = JSON.parse(event.data);
+          if (typeof parsed === 'object' && parsed !== null) {
+            data = parsed as Record<string, unknown>;
+          }
+        } catch {
+          return;
+        }
+        if (
+          (event.event === 'asset_ready' || event.event === 'asset_failed') &&
+          data?.['kind'] === 'diagram' &&
+          data?.['nodeId'] === targetNodeId
+        ) {
+          void refreshDiagramFor(targetCourseId, targetNodeId, mySeq, expectedSeq);
+        }
+      },
+      onStatusChange: (status) => {
+        if (mySeq === diagramWatchSeq && status === 'closed' && diagramPollTimer === null) {
+          schedulePoll(1500);
+        }
+      },
+    });
+    return;
+  }
+
+  schedulePoll(1200);
+}
+
+function prefetchQueuedDiagrams(targetCourseId: string, currentNodeId: string): void {
+  const queue = planStore.plan?.design.diagramQueue ?? [];
+  const idx = queue.indexOf(currentNodeId);
+  if (idx < 0) return;
+  const nextIds = queue.slice(idx + 1, idx + 3);
+  for (const nextId of nextIds) {
+    if (diagramStore.getEntry(targetCourseId, nextId) !== null || learnStore.isDiagramMissing(targetCourseId, nextId)) {
+      continue;
+    }
+    void getApiClient()
+      .getDiagram(targetCourseId, nextId)
+      .then((res) => {
+        if (res.status === 'ready') {
+          diagramStore.setEntry(targetCourseId, nextId, {
+            spec: res.spec,
+            seq: res.seq,
+            svgUrl: res.svgUrl,
+            anchorHits: res.anchorHits,
+            anchorTotal: res.anchorTotal,
+          });
+          learnStore.clearDiagramMissing(targetCourseId, nextId);
+        } else if (res.status === 'missing') {
+          learnStore.markDiagramMissing(targetCourseId, nextId);
+        }
+      })
+      .catch(() => {
+        // 预取静默失败不干扰当前节点
+      });
+  }
+}
+
+async function handleRequestGenerateDiagram(): Promise<void> {
+  const targetCourseId = courseId.value;
+  const targetNodeId = nodeId.value;
+  diagramVariantError.value = '';
+  diagramStatus.value = 'pending';
+  try {
+    const res = await getApiClient().requestDiagram(targetCourseId, targetNodeId);
+    if (res.reused) {
+      await refreshDiagramFor(targetCourseId, targetNodeId, diagramWatchSeq, res.seq);
+    } else {
+      watchDiagramJob(targetCourseId, targetNodeId, res.jobId, res.seq);
+    }
+  } catch (error) {
+    diagramStatus.value = 'error';
+    ui.pushToast(errorMessage(error), 'error');
+  }
+}
+
+async function handleRequestDiagramVariant(): Promise<void> {
+  const targetCourseId = courseId.value;
+  const targetNodeId = nodeId.value;
+  if (diagramVariantBusy.value) return;
+  diagramVariantBusy.value = true;
+  diagramVariantError.value = '';
+  try {
+    const res = await getApiClient().requestDiagram(targetCourseId, targetNodeId, { variant: true });
+    watchDiagramJob(targetCourseId, targetNodeId, res.jobId, res.seq);
+  } catch (error) {
+    diagramVariantBusy.value = false;
+    diagramVariantError.value = errorMessage(error);
+  }
+}
+
+function handleRetryDiagram(): void {
+  const targetCourseId = courseId.value;
+  const targetNodeId = nodeId.value;
+  diagramStatus.value = 'loading';
+  void getApiClient()
+    .getDiagram(targetCourseId, targetNodeId)
+    .then((res) => {
+      if (targetCourseId !== courseId.value || targetNodeId !== nodeId.value) return;
+      if (res.status === 'ready') {
+        applyDiagramReady(targetCourseId, targetNodeId, res);
+      } else if (res.status === 'pending') {
+        diagramStatus.value = 'pending';
+        watchDiagramJob(targetCourseId, targetNodeId, res.jobId);
+      } else {
+        diagramStatus.value = res.status;
+      }
+    });
+}
+
+function handleOpenDiagramEvidence(ev: Evidence): void {
+  drawerEvidence.value = ev;
+  drawerOpen.value = true;
+}
+
+const fetchDiagramSvg = computed(() => {
+  const cId = courseId.value;
+  const nId = nodeId.value;
+  const s = diagramSeq.value;
+  const entry = diagramStore.getEntry(cId, nId);
+  if (entry?.svgUrl === null || entry === null) return null;
+  return () => getApiClient().getDiagramSvg(cId, nId, s);
+});
+
 function handleSelfcheckSkipped(): void {
   selfcheckSummary.value = null;
 }
@@ -1127,6 +1368,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('pagehide', handlePageHide);
   clearScrollSaveTimer();
   clearAudioPoll();
+  clearDiagramWatch();
   if (elapsedTimer !== null) clearInterval(elapsedTimer);
   void persistCurrentIfDirty(courseId.value, nodeId.value);
   void flushPendingEvents();
@@ -1204,6 +1446,12 @@ onBeforeUnmount(() => {
               :audio-generating="audioGenerating"
               :diagram-spec="diagramSpec"
               :diagram-status="diagramStatus"
+              :diagram-seq="diagramSeq"
+              :diagram-anchor-hits="diagramAnchorHits"
+              :diagram-anchor-total="diagramAnchorTotal"
+              :diagram-variant-busy="diagramVariantBusy"
+              :diagram-variant-error="diagramVariantError"
+              :fetch-diagram-svg="fetchDiagramSvg"
               :doc-page="docPage"
               :doc-page-status="docPageStatus"
               :doc-page-error="docPageError"
@@ -1216,6 +1464,10 @@ onBeforeUnmount(() => {
               :busy="busy"
               @locate-evidence="handleLocateEvidence"
               @open-evidence-drawer="handleOpenEvidenceDrawer"
+              @open-diagram-evidence="handleOpenDiagramEvidence"
+              @request-generate-diagram="handleRequestGenerateDiagram"
+              @request-diagram-variant="handleRequestDiagramVariant"
+              @retry-diagram="handleRetryDiagram"
               @update-audio-ms="handleUpdateAudioMs"
               @request-generate-audio="handleRequestGenerateAudio"
               @audio-play-started="handleAudioPlayStarted"

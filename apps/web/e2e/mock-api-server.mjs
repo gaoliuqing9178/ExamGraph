@@ -1094,12 +1094,22 @@ const server = createServer(async (request, response) => {
     const nodeId = decodeURIComponent(diagramMatch[2] ?? '');
     if (courseId === 'c_learn' && nodeId === 'n_vis') {
       sendJson(response, 200, {
-        kind: 'flow',
-        nodes: [
-          { id: 'd1', label: '接收分组', shape: 'rect' },
-          { id: 'd2', label: '查表转发', shape: 'rect' },
+        nodeId: 'n_vis',
+        kind: 'compare',
+        title: '转发流程（降级版）',
+        caption: '部分节点未通过原文锚定校验，已降级为分步与原文依据对比表。',
+        groups: [
+          { id: 'step', label: '步骤' },
+          { id: 'evidence', label: '原文依据' },
         ],
-        edges: [{ id: 'de1', source: 'd1', target: 'd2', label: '下一步' }],
+        nodes: [
+          { id: 'step-01', label: '接收分组', shape: 'rect', group: 'step' },
+          { id: 'ev-01', label: '第 1 页 b1', shape: 'note', group: 'evidence' },
+          { id: 'step-02', label: '查表转发', shape: 'rect', group: 'step' },
+          { id: 'ev-02', label: '第 1 页 b2', shape: 'note', group: 'evidence' },
+        ],
+        edges: [],
+        evidence: [{ docId: 'd_1', page: 1, blocks: ['b1'] }],
         status: 'degraded',
       });
       return;

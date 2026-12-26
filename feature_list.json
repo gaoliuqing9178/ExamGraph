@@ -1202,7 +1202,7 @@
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "T7 用户能上传真实 PPTX，取得合法图谱，再保存设置并完成诊断微测", "check": "用主金标走 WEB-02/03/04/05 的真实入口，记录图谱就绪耗时与图、题、状态", "evidence": "12 分钟内图谱可用，设置和微测产生持久结果；含讲义的 12 分钟交付另由 QA-01、TRACK-03 验" },
-        { "id": "AC2", "criterion": "实报主金标节点与 hard/soft 边的 P/R/F1", "check": "用 TRACK-02 同一版真值与匹配口径复算，核对 AGENT-03/04 的各自门槛", "evidence": "逐类 P/R/F1 及分母，节点 F1 ≥0.70、hard 边 F1 ≥0.65" },
+        { "id": "AC2", "criterion": "使用 TRACK-02 同一版真值及固定节点配对规则，分别报告 S3 节点 F1、S4 gold-input hard 边 F1 及 S1–S7 最终图全类指标", "check": "固定共同基线、输入产物与哈希；以 TRACK-02 真值和 scripts/agent03-pair.ts 复算组件指标（S3 节点、S4 gold-input hard 边）与 S1–S7 最终图全图指标（节点、hard、soft、allEdges）；诱导子图仅作诊断", "evidence": "逐类 P/R/F1、分母及输入哈希；组件门槛验证 AGENT-03/04，GATE-01 门槛（节点 F1 ≥0.70、hard 边 F1 ≥0.65）以 S1–S7 最终图为准" },
         { "id": "AC3", "criterion": "已持久化阶段在 worker 重启后可重放", "check": "在 checkpoint 已提交后中断，再恢复任务并检查各阶段调用", "evidence": "从下一未完成步继续，已提交步骤无重复模型调用及计费" }
       ],
       "artifacts": ["qa_reports/GATE-01-round<N>.md"],
@@ -1654,7 +1654,7 @@
       "owner": "apps/web",
       "priority": "P0",
       "level": "L1",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["AGENT-09", "WEB-07"],
       "specRefs": ["§6.5", "§3.5", "§5.10", "§8.3", "§11.2"],
       "summary": "图表画布：渲染 layout 坐标、平移缩放、悬浮 detail、导出、换一张、降级态与诚实性标注。",

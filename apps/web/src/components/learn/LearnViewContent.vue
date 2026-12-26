@@ -10,6 +10,7 @@ import type {
 } from '@examgraph/schema';
 
 import type { AudioPendingMeta, QuizQuestionProjection } from '../../api/client.js';
+import DiagramView from './DiagramView.vue';
 import LectureView from './LectureView.vue';
 import ListenView from './ListenView.vue';
 import PracticeView, {
@@ -35,6 +36,12 @@ defineProps<{
   audioGenerating?: boolean;
   diagramSpec: DiagramSpec | null;
   diagramStatus: 'loading' | 'ready' | 'pending' | 'missing' | 'error';
+  diagramSeq?: number;
+  diagramAnchorHits?: number | null;
+  diagramAnchorTotal?: number | null;
+  diagramVariantBusy?: boolean;
+  diagramVariantError?: string;
+  fetchDiagramSvg?: (() => Promise<string>) | null;
   docPage: DocPage | null;
   docPageStatus: 'idle' | 'loading' | 'ready' | 'missing' | 'error';
   docPageError?: string;
@@ -50,6 +57,10 @@ defineProps<{
 const emit = defineEmits<{
   locateEvidence: [ev: Evidence];
   openEvidenceDrawer: [];
+  openDiagramEvidence: [ev: Evidence];
+  requestGenerateDiagram: [];
+  requestDiagramVariant: [];
+  retryDiagram: [];
   updateAudioMs: [ms: number];
   requestGenerateAudio: [voiceProfileId: string];
   audioPlayStarted: [];
@@ -105,31 +116,22 @@ const emit = defineEmits<{
     </template>
 
     <template v-else-if="activeView === 'diagram'">
-      <section class="diagram-panel" data-testid="diagram-panel">
-        <div v-if="diagramStatus === 'loading' || diagramStatus === 'pending'" class="placeholder" data-testid="diagram-placeholder">
-          <p>图表生成中，可先阅读讲义或查看原页（完整画布由 WEB-13 接入）。</p>
-        </div>
-        <div v-else-if="diagramStatus === 'error'" class="placeholder error-placeholder" role="alert" data-testid="diagram-error">
-          <p>图表加载失败（可能触发限流），可稍后重试或继续阅读讲义。</p>
-        </div>
-        <div v-else-if="diagramStatus === 'missing' || diagramSpec === null" class="placeholder" data-testid="diagram-placeholder">
-          <p>当前节点暂无图表（可继续阅读讲义、原页或练习）。</p>
-        </div>
-        <div v-else class="diagram-ready">
-          <div class="attribution">
-            <span>AI 生成图表 · {{ diagramSpec.kind }}</span>
-            <span v-if="diagramSpec.status === 'degraded'" class="coverage-badge degraded">
-              精简版
-            </span>
-          </div>
-          <p v-if="diagramSpec.status === 'degraded'" class="muted">
-            这张图的部分内容未能在原文中找到依据，已退化为文字版：
-          </p>
-          <ul class="step-list">
-            <li v-for="dNode in diagramSpec.nodes" :key="dNode.id">{{ dNode.label }}</li>
-          </ul>
-        </div>
-      </section>
+      <DiagramView
+        :course-id="courseId"
+        :node-id="nodeId"
+        :spec="diagramSpec"
+        :status="diagramStatus"
+        :seq="diagramSeq ?? 0"
+        :anchor-hits="diagramAnchorHits ?? null"
+        :anchor-total="diagramAnchorTotal ?? null"
+        :variant-busy="diagramVariantBusy ?? false"
+        :variant-error="diagramVariantError ?? ''"
+        :fetch-svg="fetchDiagramSvg ?? null"
+        @open-evidence="emit('openDiagramEvidence', $event)"
+        @request-generate="emit('requestGenerateDiagram')"
+        @request-variant="emit('requestDiagramVariant')"
+        @retry="emit('retryDiagram')"
+      />
     </template>
 
     <template v-else-if="activeView === 'source'">

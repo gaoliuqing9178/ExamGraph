@@ -65,12 +65,15 @@ describe('六个 store 分层', () => {
     expect(audio.getAsset('n_1')).not.toBeNull();
   });
 
-  it('diagram：按节点保存图表并递增变体序号', () => {
+  it('diagram：按 courseId+nodeId 隔离保存图表并递增变体序号', () => {
     const diagram = useDiagramStore();
-    diagram.setSpec('n_1', { nodeId: 'n_1' } as unknown as DiagramSpec);
-    expect(diagram.getSpec('n_1')).not.toBeNull();
-    expect(diagram.nextVariant('n_1')).toBe(1);
-    expect(diagram.nextVariant('n_1')).toBe(2);
+    diagram.setSpec('c_1', 'n_1', { nodeId: 'n_1', title: 'C1' } as unknown as DiagramSpec);
+    expect(diagram.getSpec('c_1', 'n_1')?.title).toBe('C1');
+    expect(diagram.getSpec('c_2', 'n_1')).toBeNull();
+    expect(diagram.getEntry('c_2', 'n_1')).toBeNull();
+    expect(diagram.nextVariant('c_1', 'n_1')).toBe(1);
+    expect(diagram.nextVariant('c_1', 'n_1')).toBe(2);
+    expect(diagram.nextVariant('c_2', 'n_1')).toBe(1);
   });
 
   it('learn：audio/diagram 404 缺失缓存按 courseId+nodeId 隔离，并支持清除', () => {

@@ -160,8 +160,22 @@ export interface CourseDeletionVerifyResponse {
 }
 
 export type DiagramFetchResult =
-  | { status: 'ready'; spec: DiagramSpec }
-  | { status: 'pending' | 'missing' | 'error' };
+  | {
+      status: 'ready';
+      spec: DiagramSpec;
+      seq: number;
+      svgUrl: string | null;
+      anchorHits: number | null;
+      anchorTotal: number | null;
+    }
+  | { status: 'pending'; jobId?: string }
+  | { status: 'missing' | 'error' };
+
+export interface DiagramGenerateResponse {
+  jobId: string;
+  seq: number;
+  reused: boolean;
+}
 
 /** D2-6：可见页 → 渲染 PDF 页号映射 */
 export type RenderPageMapDto =
@@ -247,7 +261,13 @@ export interface ApiClient {
     url: string,
     options?: { signal?: AbortSignal; silentError?: boolean },
   ) => Promise<AuthenticatedBlobResponse>;
-  getDiagram: (courseId: string, nodeId: string) => Promise<DiagramFetchResult>;
+  getDiagram: (courseId: string, nodeId: string, seq?: number) => Promise<DiagramFetchResult>;
+  requestDiagram: (
+    courseId: string,
+    nodeId: string,
+    options?: { variant?: boolean },
+  ) => Promise<DiagramGenerateResponse>;
+  getDiagramSvg: (courseId: string, nodeId: string, seq?: number) => Promise<string>;
   postEvents: (courseId: string, events: LearningEvent[]) => Promise<void>;
   getQuiz: (courseId: string, query?: QuizQuery) => Promise<QuizQuestionProjection[]>;
   grade: (itemId: string, answer: string) => Promise<GradeResponse>;
@@ -637,18 +657,80 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     };
   };
 
-  const getDiagram = async (courseId: string, nodeId: string): Promise<DiagramFetchResult> => {
+  const getDiagram = async (
+    courseId: string,
+    nodeId: string,
+    seq?: number,
+  ): Promise<DiagramFetchResult> => {
     try {
-      const result = await fetchWithStatus(
-        `/courses/${encodeURIComponent(courseId)}/diagrams/${encodeURIComponent(nodeId)}`,
-        true,
+      const qs = seq === undefined ? '' : `?seq=${encodeURIComponent(String(seq))}`;
+      const url = joinUrl(
+        baseUrl,
+        `/courses/${encodeURIComponent(courseId)}/diagrams/${encodeURIComponent(nodeId)}${qs}`,
       );
-      if (result.status === 404) return { status: 'missing' };
-      if (result.status === 202) return { status: 'pending' };
-      return { status: 'ready', spec: result.body as DiagramSpec };
+      const response = await fetchImpl(url, {
+        method: 'GET',
+        headers: authHeaders(),
+      });
+      if (response.status === 404) return { status: 'missing' };
+      const rawText = await response.text();
+      if (!response.ok) return { status: 'error' };
+      const parsed: unknown = rawText === '' ? {} : JSON.parse(rawText);
+      if (response.status === 202) {
+        const jobId =
+          typeof parsed === 'object' &&
+          parsed !== null &&
+          typeof (parsed as Record<string, unknown>)['jobId'] === 'string'
+            ? ((parsed as Record<string, unknown>)['jobId'] as string)
+            : undefined;
+        return jobId === undefined ? { status: 'pending' } : { status: 'pending', jobId };
+      }
+      const parseNum = (name: string): number | null => {
+        const raw = response.headers.get(name);
+        if (raw === null || raw.trim() === '') return null;
+        const n = Number(raw);
+        return Number.isFinite(n) && n >= 0 ? n : null;
+      };
+      return {
+        status: 'ready',
+        spec: parsed as DiagramSpec,
+        seq: parseNum('x-diagram-seq') ?? 0,
+        svgUrl: response.headers.get('x-diagram-svg-url'),
+        anchorHits: parseNum('x-diagram-anchor-hits'),
+        anchorTotal: parseNum('x-diagram-anchor-total'),
+      };
     } catch {
       return { status: 'error' };
     }
+  };
+
+  const requestDiagram = (
+    courseId: string,
+    nodeId: string,
+    options: { variant?: boolean } = {},
+  ): Promise<DiagramGenerateResponse> =>
+    post<DiagramGenerateResponse>(
+      `/courses/${encodeURIComponent(courseId)}/diagrams/${encodeURIComponent(nodeId)}`,
+      options.variant === true ? { variant: true } : {},
+    );
+
+  const getDiagramSvg = async (
+    courseId: string,
+    nodeId: string,
+    seq?: number,
+  ): Promise<string> => {
+    const qs = seq === undefined ? '' : `?seq=${encodeURIComponent(String(seq))}`;
+    const url = joinUrl(
+      baseUrl,
+      `/courses/${encodeURIComponent(courseId)}/diagrams/${encodeURIComponent(nodeId)}/svg${qs}`,
+    );
+    const response = await fetchImpl(url, {
+      method: 'GET',
+      headers: authHeaders(),
+    });
+    const text = await response.text();
+    if (!response.ok) throw buildApiError(response.status, url, text, onError);
+    return text;
   };
 
   const postEvents = (courseId: string, events: LearningEvent[]): Promise<void> =>
@@ -782,6 +864,8 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     generateAudio,
     fetchAuthenticatedBlob,
     getDiagram,
+    requestDiagram,
+    getDiagramSvg,
     postEvents,
     getQuiz,
     grade,
