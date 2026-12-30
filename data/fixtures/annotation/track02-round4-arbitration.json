@@ -1,0 +1,108 @@
+{
+  "courseId": "tcpip-routing-2026",
+  "round": 4,
+  "kind": "round4-human-independent-review-and-arbitration",
+  "status": "owner_confirmed_supplemental_v1_unchanged",
+  "decidedAt": "2026-12-26",
+  "decidedBy": "独立真人 GLQ（A）与 GCZ（B）盲评一致（4/4）；已获负责人授权代表（Codex）书面确认（2026-12-26）",
+  "ownerConfirmed": true,
+  "noteOnV1": "按 2026-12-26 负责人 §6.1 裁决，本复核仅作为 TRACK-02 独立质量工作留档，不修改 v1 graph.json，不替代 GATE-01 AC2 判定。",
+  "v1GoldPath": "data/presets/tcpip-routing-2026/graph.json",
+  "v1GoldSha256": "40902911afcb0e9334cbd7f3defd3fbdbbc3e7ff689b9292208330ee2f2e395e",
+  "blindPacketPath": "data/fixtures/annotation/track02-round4-blind-packet.md",
+  "blindPacketSha256": "078cba5feadeb17dcf1dad0934006eff40d06d143d3805b8e36720ceed62d4c8",
+  "annotatorA": {
+    "name": "GLQ",
+    "date": "2026-12-26",
+    "file": "data/fixtures/annotation/track02-round4-annotator-a-blank.csv",
+    "sha256": "e67070ff8de7926a2b5475a3a520d4fc0ce3162abaff39af1a18eb8f521e2f68",
+    "declarationFile": "data/fixtures/annotation/track02-round4-annotator-a-declaration.md",
+    "declarationSha256": "a7de3c510ea78aca527de79d7acd31987b4f4f320150f4662a5b9404c23e2035",
+    "filenameNote": "声明正文引用路径 track02-round4-annotator-a.csv，实际写入并匹配 SHA-256 的文件为 track02-round4-annotator-a-blank.csv；为保留签名哈希一致性未改名。"
+  },
+  "annotatorB": {
+    "name": "GCZ",
+    "date": "2026-12-26",
+    "file": "data/fixtures/annotation/track02-round4-annotator-b-blank.csv",
+    "sha256": "3e9757fb00ad97f3a09c6b0a6ae7ada68908fcf6f69a934a6c0ef46fdc392da6",
+    "declarationFile": "data/fixtures/annotation/track02-round4-annotator-b-declaration.md",
+    "declarationSha256": "6d7b006893288c656ea98ffe5dcf9bfbef95f9c720b55120f6b7c473048e3904",
+    "filenameNote": "声明正文引用路径 track02-round4-annotator-b.csv，实际写入并匹配 SHA-256 的文件为 track02-round4-annotator-b-blank.csv；为保留签名哈希一致性未改名。"
+  },
+  "tieBreakRuleChosen": "not_triggered_unanimous_4_of_4",
+  "blockIdVerification": {
+    "method": "parsePptx on data/presets/tcpip-routing-2026/source/TCPIP_Concepts_and_IP_Routing_2026_enUS.pptx",
+    "missingBlocks": 0
+  },
+  "agreementBeforeArbitration": {
+    "binaryExists": "4/4 (100%)",
+    "direction": "4/4 forward (100%)",
+    "ordinalType": "4/4 (100%)",
+    "evidencePage": "4/4 (100%)"
+  },
+  "priorConflictReview": {
+    "pairId": "r4-01",
+    "priorRoundPairId": "r3-01",
+    "priorRoundFile": "data/fixtures/annotation/track02-round3-arbitration.json",
+    "priorApplied": false,
+    "priorStrength": "hard",
+    "priorEvidencePageCited": 115,
+    "verifiedActualAdEvidencePage": 117,
+    "proposedResolution": "supersede_r3_01_as_soft",
+    "rationale": "两名独立真人 GLQ 与 GCZ 在未见旧结论前提下均判定 r4-01 为 exists=true, direction=forward, type=soft, evidencePage=117；均指出 Slide 115–116 单向重分发与 seed metric 可独立理解，仅 Slide 117 双向回馈防御复用 AD（external 170 > RIP 120）。同时勘误 r3-01 原引用 evidencePage=115 的事实错误（parsePptx 验证 Slide 115–116 命中 0 块，全部 3 处 AD 块均在 Slide 117：sp235!r5c2、sp38、note!sp3）。已于 2026-12-26 经 Codex 书面裁决确认（r4-01 替代未入图的 r3-01），v1 graph.json 保持原样不另存 v2。"
+  },
+  "entries": [
+    {
+      "pairId": "r4-01",
+      "prereqNodeId": "n-admin-distance",
+      "targetNodeId": "n-redistribution",
+      "a": { "exists": true, "direction": "forward", "type": "soft", "evidencePage": 117, "evidenceBlockIds": ["sp38", "note!sp3"] },
+      "b": { "exists": true, "direction": "forward", "type": "soft", "evidencePage": 117, "evidenceBlockIds": ["sp235!r5c2", "sp38", "note!sp3"] },
+      "finalExists": true,
+      "finalDirection": "forward",
+      "finalType": "soft",
+      "evidencePage": 117,
+      "evidenceBlockIds": ["sp235!r5c2", "sp38", "note!sp3"],
+      "rationale": "A/B 一致：核心讲解（115–116）可独立理解，仅 117 双向重分发防御复用 AD（170 vs 120）。拟替代未入图的 r3-01（原引 115 有误）。"
+    },
+    {
+      "pairId": "r4-02",
+      "prereqNodeId": "n-ipv6-addressing",
+      "targetNodeId": "n-multicast-basics",
+      "a": { "exists": true, "direction": "forward", "type": "soft", "evidencePage": 160, "evidenceBlockIds": ["sp9", "sp10"] },
+      "b": { "exists": true, "direction": "forward", "type": "soft", "evidencePage": 160, "evidenceBlockIds": ["sp9", "sp10", "note!sp3"] },
+      "finalExists": true,
+      "finalDirection": "forward",
+      "finalType": "soft",
+      "evidencePage": 160,
+      "evidenceBlockIds": ["sp9", "sp10", "note!sp3"],
+      "rationale": "A/B 一致：组播核心概念与 IPv4 D 类/01-00-5E 自成体系，IPv6 ff00::/8 与 33-33 仅属扩展部分复用。"
+    },
+    {
+      "pairId": "r4-03",
+      "prereqNodeId": "n-ipv4-header",
+      "targetNodeId": "n-demux",
+      "a": { "exists": true, "direction": "forward", "type": "hard", "evidencePage": 53, "evidenceBlockIds": ["sp15", "note!sp3"] },
+      "b": { "exists": true, "direction": "forward", "type": "hard", "evidencePage": 53, "evidenceBlockIds": ["sp15", "sp23", "note!sp3"] },
+      "finalExists": true,
+      "finalDirection": "forward",
+      "finalType": "hard",
+      "evidencePage": 53,
+      "evidenceBlockIds": ["sp15", "sp23", "note!sp3"],
+      "rationale": "A/B 一致：Slide 53 第二层解复用直接依赖 Slide 50 IPv4 报头校验与 Protocol 字段。"
+    },
+    {
+      "pairId": "r4-04",
+      "prereqNodeId": "n-encapsulation",
+      "targetNodeId": "n-arp",
+      "a": { "exists": true, "direction": "forward", "type": "hard", "evidencePage": 76, "evidenceBlockIds": ["sp4", "note!sp3"] },
+      "b": { "exists": true, "direction": "forward", "type": "hard", "evidencePage": 76, "evidenceBlockIds": ["sp4", "note!sp3"] },
+      "finalExists": true,
+      "finalDirection": "forward",
+      "finalType": "hard",
+      "evidencePage": 76,
+      "evidenceBlockIds": ["sp4", "note!sp3"],
+      "rationale": "A/B 一致：ARP 的存在必要性、EtherType 0x0806 及 46 B 帧填充直接建立在 Slide 18–20 双地址空间与以太网帧封装之上。"
+    }
+  ]
+}
