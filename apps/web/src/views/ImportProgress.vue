@@ -46,9 +46,11 @@ const statusLabels: Record<SseStatus, string> = {
   closed: '已关闭',
 };
 
-const displayStatus = computed(() =>
-  state.value.done ? '已完成' : statusLabels[connectionStatus.value],
-);
+const displayStatus = computed(() => {
+  if (state.value.done) return '已完成';
+  if (state.value.graphReady) return '图谱已就绪（后续资产生成中）';
+  return statusLabels[connectionStatus.value];
+});
 const isFailed = computed(() => state.value.failed || connectionFailed.value);
 const failureMessage = computed(() => {
   if (state.value.failed) return state.value.stageMessage || '导入失败，请重试';
@@ -104,7 +106,7 @@ function handleStatus(next: SseStatus, info: { attempts: number; lastEventId: st
   }
 }
 
-async function alignFinalGraph(): Promise<void> {
+async function alignFinalGraph(closeAfter = true): Promise<void> {
   if (aligning) return;
   aligning = true;
   try {
@@ -116,7 +118,7 @@ async function alignFinalGraph(): Promise<void> {
     push(`最终图谱对齐失败：${error instanceof Error ? error.message : String(error)}`);
   } finally {
     aligning = false;
-    if (!disposed) {
+    if (closeAfter && !disposed) {
       const current = subscription;
       subscription = null;
       current?.close();
@@ -126,11 +128,15 @@ async function alignFinalGraph(): Promise<void> {
 
 function handleEvent(event: SseEvent): void {
   if (disposed) return;
+  const prevGraphReady = state.value.graphReady;
   push(`事件 ${event.event} #${event.id ?? '-'}：${event.data}`);
   if (event.id !== null) cursor.value = event.id;
   state.value = applyImportEvent(state.value, event.event, event.data);
+  if (!prevGraphReady && state.value.graphReady && event.event !== 'done') {
+    void alignFinalGraph(false);
+  }
   if (event.event === 'done') {
-    void alignFinalGraph();
+    void alignFinalGraph(true);
   }
 }
 
@@ -178,6 +184,17 @@ onUnmounted(() => {
       </p>
       <pre class="route-params" data-testid="route-params">{{ paramsText }}</pre>
     </header>
+
+    <div v-if="state.graphReady && !state.done" class="ready-panel" role="status" data-testid="graph-ready-banner">
+      <strong>图谱已就绪，可先设置备考参数或开始微测；</strong>
+      <span>讲义、题库与音视频资产仍在后台生成，全部完成后父任务将标记为完成。</span>
+      <RouterLink :to="{ name: 'setup', params: { id: courseId } }" data-testid="go-setup-link">
+        前往设置
+      </RouterLink>
+      <RouterLink :to="{ name: 'quiz', params: { id: courseId } }" data-testid="go-quiz-link">
+        前往诊断微测
+      </RouterLink>
+    </div>
 
     <div v-if="isFailed" class="failure-panel" role="alert" data-testid="import-failed">
       <strong>导入遇到问题：</strong>
@@ -344,6 +361,22 @@ onUnmounted(() => {
   font-size: 12px;
   white-space: pre-wrap;
   margin: 0;
+}
+.ready-panel {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  border: 1px solid #abefc6;
+  background: #ecfdf3;
+  color: #067647;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.ready-panel a {
+  color: #065f46;
+  font-weight: 600;
+  text-decoration: underline;
 }
 .failure-panel {
   display: flex;

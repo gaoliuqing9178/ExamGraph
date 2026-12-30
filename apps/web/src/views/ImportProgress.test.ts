@@ -75,6 +75,8 @@ async function mountProgress(
     history: createMemoryHistory(),
     routes: [
       { path: '/c/:id/import/:jobId', name: 'import', component: ImportProgress },
+      { path: '/c/:id/setup', name: 'setup', component: { template: '<div />' } },
+      { path: '/c/:id/quiz', name: 'quiz', component: { template: '<div />' } },
       { path: '/c/:id/plan', name: 'plan', component: { template: '<div />' } },
     ],
   });
@@ -343,5 +345,46 @@ describe('ImportProgress（WEB-03）', () => {
     emitStatus(subs[1]!, 'closed', { attempts: 31, lastEventId: '1' });
     await flushPromises();
     expect(wrapper.find('[data-testid="import-failed"]').exists()).toBe(true);
+  });
+
+  it('S7 checkpoint（graphReadyAt）仅开放图谱并保持 SSE 运行，直到 S12 done 才结束', async () => {
+    const { subs, subscribe } = makeSubscriptions();
+    const getGraph = vi.fn(async () =>
+      graphWith([{ id: 'n_1', chapterId: 'ch1', title: '图谱节点一' }]),
+    );
+    const api = createFakeApi({
+      subscribeJobEvents: subscribe as unknown as ApiClient['subscribeJobEvents'],
+      getGraph: getGraph as unknown as ApiClient['getGraph'],
+    });
+    const wrapper = await mountProgress(api);
+    await flushPromises();
+
+    emitStatus(subs[0]!, 'open');
+    emitEvent(subs[0]!, 'checkpoint', '7', {
+      stage: 'S7',
+      payload: { output: { graphReadyAt: '2026-12-25T14:00:00.000Z' } },
+      usage: { prompt: 1000, completion: 500 },
+    });
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="graph-ready-banner"]').exists()).toBe(true);
+    expect(wrapper.get('[data-testid="sse-status"]').text()).toContain('图谱已就绪');
+    expect(wrapper.get('[data-testid="sse-status"]').text()).not.toBe('已完成');
+    expect(getGraph).toHaveBeenCalledTimes(1);
+    expect(subs[0]!.closed).toBe(false);
+    expect(wrapper.find('[data-testid="graph-aligned"]').exists()).toBe(true);
+
+    emitEvent(subs[0]!, 'done', '12', {
+      courseId: 'c_1',
+      stats: { steps: 12 },
+      cost: { tokens: 2400, chars: 300 },
+    });
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="graph-ready-banner"]').exists()).toBe(false);
+    expect(wrapper.get('[data-testid="sse-status"]').text()).toBe('已完成');
+    expect(wrapper.get('[data-testid="usage-tokens"]').text()).toBe('2400');
+    expect(wrapper.get('[data-testid="usage-chars"]').text()).toBe('300');
+    expect(subs[0]!.closed).toBe(true);
   });
 });

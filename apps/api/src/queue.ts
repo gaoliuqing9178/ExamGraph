@@ -51,12 +51,38 @@ function pgStore(db: PoolClient, job: Identity, kind?: Kind): StepStore {
           degraded,
           usage,
         });
-        if (done)
-          await appendEvent(db, job.jobId, 'done', {
-            courseId: job.courseId,
-            stats: { steps: state.completed.length },
-            cost: { tokens: usage.prompt + usage.completion },
-          });
+        if (done) {
+          const doneExists = await db.query(
+            "select 1 from job_events where job_id = $1 and type = 'done' limit 1",
+            [job.jobId],
+          );
+          if (doneExists.rowCount === 0) {
+            const outputObj =
+              state.output !== null && typeof state.output === 'object'
+                ? (state.output as Record<string, unknown>)
+                : undefined;
+            const outCost =
+              outputObj?.['cost'] !== null && typeof outputObj?.['cost'] === 'object'
+                ? (outputObj['cost'] as Record<string, unknown>)
+                : undefined;
+            const chars =
+              typeof outCost?.['chars'] === 'number' && Number.isFinite(outCost['chars'])
+                ? outCost['chars']
+                : undefined;
+            const statsObj =
+              outputObj?.['stats'] !== null && typeof outputObj?.['stats'] === 'object'
+                ? (outputObj['stats'] as Record<string, unknown>)
+                : { steps: state.completed.length };
+            await appendEvent(db, job.jobId, 'done', {
+              courseId: job.courseId,
+              stats: statsObj,
+              cost: {
+                tokens: usage.prompt + usage.completion,
+                ...(chars === undefined ? {} : { chars }),
+              },
+            });
+          }
+        }
       });
     },
   };

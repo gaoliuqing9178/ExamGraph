@@ -249,6 +249,59 @@ function fallbackSkeleton(docs: readonly DocInfo[], reason: string): S2Skeleton 
   };
 }
 
+function mergeTinyAdjacentChapters(raw: S2Chapter[]): S2Chapter[] {
+  const byDoc = new Map<string, S2Chapter[]>();
+  for (const ch of raw) {
+    const list = byDoc.get(ch.docId) ?? [];
+    list.push({ ...ch });
+    byDoc.set(ch.docId, list);
+  }
+  const merged: S2Chapter[] = [];
+  for (const list of byDoc.values()) {
+    list.sort((a, b) => a.pageFrom - b.pageFrom);
+    const totalPages = list.reduce((s, c) => s + Math.max(1, c.pageTo - c.pageFrom + 1), 0);
+    if (totalPages >= 80) {
+      let changed = true;
+      while (changed && list.length > 2) {
+        changed = false;
+        for (let i = 0; i < list.length; i += 1) {
+          const cur = list[i]!;
+          const len = cur.pageTo - cur.pageFrom + 1;
+          if (len >= 8) continue;
+          const prev = i > 0 ? list[i - 1]! : undefined;
+          const next = i + 1 < list.length ? list[i + 1]! : undefined;
+          const prevSum = prev ? prev.pageTo - prev.pageFrom + 1 + len : Infinity;
+          const nextSum = next ? next.pageTo - next.pageFrom + 1 + len : Infinity;
+          if (Math.min(prevSum, nextSum) > 25) continue;
+          if (prev && prevSum <= nextSum) {
+            list[i - 1] = {
+              ...prev,
+              pageTo: cur.pageTo,
+              title: `${prev.title} & ${cur.title}`.slice(0, 80),
+            };
+            list.splice(i, 1);
+          } else if (next) {
+            list[i + 1] = {
+              ...next,
+              pageFrom: cur.pageFrom,
+              title: cur.pageFrom === 1 ? next.title : `${cur.title} & ${next.title}`.slice(0, 80),
+            };
+            list.splice(i, 1);
+          }
+          changed = true;
+          break;
+        }
+      }
+    }
+    merged.push(...list);
+  }
+  return merged.map((ch, index) => ({
+    ...ch,
+    id: `ch${index + 1}`,
+    order: index,
+  }));
+}
+
 export async function splitChapters(
   input: S2SkeletonInput,
   client: StageClient,
@@ -282,7 +335,7 @@ export async function splitChapters(
       (a, b) =>
         (docOrder.get(a.docId) ?? 0) - (docOrder.get(b.docId) ?? 0) || a.pageFrom - b.pageFrom,
     );
-    const chapters = ordered.map(
+    const rawChapters = ordered.map(
       (chapter, index): S2Chapter => ({
         id: `ch${index + 1}`,
         title: collapse(chapter.title),
@@ -292,7 +345,12 @@ export async function splitChapters(
         pageTo: chapter.pageTo,
       }),
     );
-    return { chapters, warnings: [], degraded: false, promptVersion: S2_PROMPT_VERSION };
+    const chapters = mergeTinyAdjacentChapters(rawChapters);
+    const warnings =
+      chapters.length < rawChapters.length
+        ? [`S2: 已自动合并 ${rawChapters.length - chapters.length} 个过短相邻章节（<8 页且合并后 ≤25 页）。`]
+        : [];
+    return { chapters, warnings, degraded: false, promptVersion: S2_PROMPT_VERSION };
   } catch (error) {
     if (options.signal?.aborted) throw error;
     const reason = error instanceof Error ? error.message : String(error);

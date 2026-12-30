@@ -222,6 +222,7 @@ describe('AGENT-03 S3 知识点抽取', () => {
       expect(captured.req.tier).toBe('reasoning');
       expect(captured.req.system).toContain('S3');
       expect(captured.req.user).toContain('本课共 2 章');
+      expect(captured.req.user).toContain('本章页面标题目录');
     }
     expect(first.requests.map((entry) => entry.scope.stepKey).sort()).toEqual(['S3:ch1', 'S3:ch2']);
 
@@ -415,5 +416,30 @@ describe('AGENT-03 S3 知识点抽取', () => {
     expect(requests.map((entry) => entry.scope.stepKey).sort()).toEqual(['S3:ch1', 'S3:ch2']);
     expect(result.warnings.join('\n')).toContain('ch3');
     expect(result.warnings.join('\n')).toContain('跳过');
+  });
+
+  it('长章节（>=8 页）首次有效节点不足 2 个时重试一次并采用更完整结果', async () => {
+    const pages = Array.from({ length: 10 }, (_, idx) =>
+      simplePage('dA', idx + 1, `第 ${idx + 1} 页`, `正文 ${idx + 1}`),
+    );
+    const chapters = [chapter('ch1', 'dA', 1, 10, '大章')];
+    let calls = 0;
+    const { client } = stubClient((req) => {
+      calls += 1;
+      if (calls === 1) {
+        return { nodes: [rawNode({ title: 'Mega node', pageSpan: { from: 1, to: 10 } })] };
+      }
+      expect(req.user).toContain('上次输出有效节点过少');
+      return {
+        nodes: [
+          rawNode({ title: 'Topic A', pageSpan: { from: 1, to: 5 }, evidence: [{ page: 1, blocks: ['sp3'] }] }),
+          rawNode({ title: 'Topic B', pageSpan: { from: 6, to: 10 }, evidence: [{ page: 6, blocks: ['sp3'] }] }),
+        ],
+      };
+    });
+    const result = await extractNodes({ pages, chapters }, client, job);
+    expect(calls).toBe(2);
+    expect(result.nodes.map((node) => node.title)).toEqual(['Topic A', 'Topic B']);
+    expect(result.chapters[0]).toMatchObject({ chapterId: 'ch1', status: 'ok', attempts: 2 });
   });
 });

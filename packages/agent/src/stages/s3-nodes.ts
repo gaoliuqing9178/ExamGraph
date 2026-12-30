@@ -135,19 +135,72 @@ export function buildChapterExtractionInput(
   return { chapterId: chapter.id, text, refs };
 }
 
+function buildChapterTitleOutline(chapter: S2Chapter, pages: readonly DocPage[]): string[] {
+  return pages
+    .filter(
+      (page) =>
+        page.docId === chapter.docId &&
+        page.page >= chapter.pageFrom &&
+        page.page <= chapter.pageTo,
+    )
+    .sort((a, b) => a.page - b.page)
+    .map((page) => {
+      const titles = page.blocks
+        .filter((block) => block.kind !== 'note' && block.role === 'title' && block.text.trim() !== '')
+        .map((block) => block.text.replace(/\s+/g, ' ').trim());
+      return titles.length > 0 ? `- p${page.page}: ${titles.join(' / ')}` : null;
+    })
+    .filter((line): line is string => line !== null);
+}
+
+const AUX_SLIDE_TITLE_RE =
+  /^\s*(module\s+\d+\s+objectives?|objectives?|agenda|summary|module\s+\d+\s+summary|references?|thank\s+you|questions\??|小结|总结|课程目标|学习目标|参考文献|致谢|目录)\b/i;
+
+function countSubstantivePages(chapter: S2Chapter, pages: readonly DocPage[]): number {
+  const chapterPages = pages.filter(
+    (page) =>
+      page.docId === chapter.docId &&
+      page.page >= chapter.pageFrom &&
+      page.page <= chapter.pageTo,
+  );
+  if (chapterPages.length === 0) return Math.max(1, chapter.pageTo - chapter.pageFrom + 1);
+  const substantive = chapterPages.filter((page) => {
+    const title = page.blocks
+      .filter((block) => block.kind !== 'note' && block.role === 'title' && block.text.trim() !== '')
+      .map((block) => block.text.replace(/\s+/g, ' ').trim())
+      .join(' / ');
+    if (title !== '' && AUX_SLIDE_TITLE_RE.test(title)) return false;
+    const bodyChars = page.blocks
+      .filter((block) => block.kind !== 'note' && block.role !== 'title')
+      .reduce((sum, block) => sum + block.text.trim().length, 0);
+    // 跳过仅含章节标题的分隔页
+    return bodyChars > 20;
+  }).length;
+  return Math.max(1, substantive);
+}
+
 function buildUserPrompt(
   input: S3Input,
   chapter: S2Chapter,
   extraction: ChapterExtractionInput,
   chapterCount: number,
 ): string {
-  const perMin = Math.max(2, Math.floor(40 / Math.max(1, chapterCount)));
-  const perMax = Math.max(perMin, Math.ceil(60 / Math.max(1, chapterCount)));
+  const totalPages = Math.max(
+    1,
+    input.chapters.reduce((sum, item) => sum + countSubstantivePages(item, input.pages), 0),
+  );
+  const chapterPages = countSubstantivePages(chapter, input.pages);
+  const share = chapterPages / totalPages;
+  // 按实质内容页占比分配节点预算，降低下限避免强行拆分单一协议，并避免辅助页拉高尾章上限。
+  const perMin = Math.max(chapterPages >= 10 ? 3 : 2, Math.min(5, Math.round(34 * share)));
+  const perMax = Math.max(perMin + 1, Math.min(7, Math.ceil(50 * share)));
+  const outline = buildChapterTitleOutline(chapter, input.pages);
   return [
     `课程：${input.courseName ?? '未命名课程'}`,
-    `章节：${chapter.id} ${chapter.title}（docId=${chapter.docId}，第 ${chapter.pageFrom}–${chapter.pageTo} 页）`,
+    `章节：${chapter.id} ${chapter.title}（docId=${chapter.docId}，第 ${chapter.pageFrom}–${chapter.pageTo} 页，实质内容约 ${chapterPages}/${totalPages} 页）`,
     `全课章节（供避免跨章重复）：${input.chapters.map((item) => `${item.id}:${item.title}`).join('；')}`,
-    `本课共 ${chapterCount} 章；本章建议抽取约 ${perMin}–${perMax} 个知识点（宁缺毋滥，不逐页拆分），全课目标 30–80 个。`,
+    `本课共 ${chapterCount} 章；本章占全课实质页数 ${(share * 100).toFixed(1)}%，**严格抽取 ${perMin}–${perMax} 个核心知识点**（不得超出上限 ${perMax} 个；忽略 objectives/summary/references/thank-you 等辅助页），全课目标 40–52 个。`,
+    ...(outline.length > 0 ? ['', '本章页面标题目录（先按连续页段划分互不重叠的主题，再抽取节点）：', ...outline] : []),
     '',
     '本章抽取输入（每段头行包含 doc/page/block 引用）：',
     extraction.text,
@@ -183,16 +236,21 @@ async function runChapter(
     return { chapter, attempts: 0, ok: true, output: { nodes: [] }, extraction };
   }
   const user = buildUserPrompt(input, chapter, extraction, input.chapters.length);
+  const chapterPages = Math.max(1, chapter.pageTo - chapter.pageFrom + 1);
   const scope = stageScope(job, `S3:${chapter.id}`);
   let attempts = 0;
   let lastError = 'UNKNOWN';
-  for (let attempt = 0; attempt < CHAPTER_MAX_ATTEMPTS; attempt += 1) {
+  let retriedUnderExtracted = false;
+  let bestOutput: S3ChapterOutput | undefined;
+  let bestValidCount = -1;
+  let activeUser = user;
+  while (attempts < CHAPTER_MAX_ATTEMPTS) {
     attempts += 1;
     try {
       const response = await client.request(scope, {
         tier: 'reasoning',
         system,
-        user,
+        user: activeUser,
         schema: S3ChapterOutputSchema,
         temperature: 0.1,
         maxTokens: 4096,
@@ -200,10 +258,28 @@ async function runChapter(
         ...(options.signal === undefined ? {} : { signal: options.signal }),
       });
       const checked = S3ChapterOutputSchema.parse(response.data);
-      return { chapter, attempts, ok: true, output: checked, extraction };
+      const { nodes: valid } = validateChapterNodes(chapter, checked, extraction);
+      if (valid.length > bestValidCount) {
+        bestValidCount = valid.length;
+        bestOutput = checked;
+      }
+      if (
+        chapterPages >= 8 &&
+        valid.length < 2 &&
+        !retriedUnderExtracted &&
+        attempts < CHAPTER_MAX_ATTEMPTS
+      ) {
+        retriedUnderExtracted = true;
+        activeUser = `${user}\n\n提醒：上次输出有效节点过少（仅 ${valid.length} 个），未能覆盖这 ${chapterPages} 页章节的核心知识点。请重新按自然主题完整抽取，确保每个节点引用输入中真实存在的 page 与 blocks。`;
+        continue;
+      }
+      return { chapter, attempts, ok: true, output: bestOutput ?? checked, extraction };
     } catch (error) {
       if (options.signal?.aborted) throw error;
       lastError = error instanceof Error ? error.message : String(error);
+      if (bestOutput !== undefined) {
+        return { chapter, attempts, ok: true, output: bestOutput, extraction };
+      }
     }
   }
   return { chapter, attempts, ok: false, error: lastError, extraction };

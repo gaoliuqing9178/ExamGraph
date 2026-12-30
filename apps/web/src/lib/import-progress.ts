@@ -57,6 +57,8 @@ export interface ImportProgressState {
   chars: number;
   assets: Record<string, AssetStatus>;
   warnings: WarningItem[];
+  graphReady: boolean;
+  graphReadyAt: string | null;
   done: boolean;
   failed: boolean;
   courseId: string | null;
@@ -78,6 +80,8 @@ export function createImportProgressState(): ImportProgressState {
     chars: 0,
     assets: {},
     warnings: [],
+    graphReady: false,
+    graphReadyAt: null,
     done: false,
     failed: false,
     courseId: null,
@@ -168,6 +172,17 @@ function applyCheckpoint(state: ImportProgressState, payload: Record<string, unk
   }
   let tokens = state.tokens;
   let chars = state.chars;
+  let graphReady = state.graphReady;
+  let graphReadyAt = state.graphReadyAt;
+  const outputObj = isRecord(payload['payload']) ? payload['payload'] : undefined;
+  const readyAt =
+    asString(payload['graphReadyAt']) ??
+    asString(outputObj?.['graphReadyAt']) ??
+    (outputObj !== undefined && isRecord(outputObj['output']) ? asString(outputObj['output']['graphReadyAt']) : undefined);
+  if (stage === 'S7' || readyAt !== undefined) {
+    graphReady = true;
+    if (readyAt !== undefined) graphReadyAt = readyAt;
+  }
   const usage = payload['usage'];
   if (isRecord(usage)) {
     const prompt = asNumber(usage['prompt']);
@@ -178,7 +193,7 @@ function applyCheckpoint(state: ImportProgressState, payload: Record<string, unk
     const usageChars = asNumber(usage['chars']);
     if (usageChars !== undefined) chars = usageChars;
   }
-  return { ...state, currentStage, stageStates, stageProgress, tokens, chars };
+  return { ...state, currentStage, stageStates, stageProgress, tokens, chars, graphReady, graphReadyAt };
 }
 
 function applyAsset(state: ImportProgressState, payload: Record<string, unknown>, status: 'ready' | 'failed'): ImportProgressState {
@@ -212,6 +227,7 @@ function applyDone(state: ImportProgressState, payload: Record<string, unknown>)
     stageStates,
     stageProgress: 1,
     done: true,
+    graphReady: true,
     failed: false,
     tokens,
     chars,

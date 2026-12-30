@@ -464,4 +464,237 @@ describe('AGENT-04 S4 先修依赖推理', () => {
     expect(empty.warnings.length).toBeGreaterThan(0);
     expect(emptyRequests).toHaveLength(0);
   });
+
+  it('recall_verify 模式：跨章召回覆盖全图非 top-5 节点，且校验阶段独立执行 flip/downgrade/drop', async () => {
+    const nodes: S4Node[] = [
+      node({
+        id: 'n-a1',
+        chapterId: 'ch1',
+        title: 'A1',
+        weight: { value: 9 },
+        evidence: [{ docId: 'd1', page: 1, blocks: ['b-a1'] }],
+      }),
+      node({ id: 'n-a2', chapterId: 'ch1', title: 'A2', weight: { value: 8 } }),
+      node({ id: 'n-a3', chapterId: 'ch1', title: 'A3', weight: { value: 7 } }),
+      node({ id: 'n-a4', chapterId: 'ch1', title: 'A4', weight: { value: 6 } }),
+      node({ id: 'n-a5', chapterId: 'ch1', title: 'A5', weight: { value: 5 } }),
+      node({
+        id: 'n-a6',
+        chapterId: 'ch1',
+        title: 'Autonomous Systems',
+        summary: 'Defines AS boundaries.',
+        weight: { value: 1 },
+        evidence: [{ docId: 'd1', page: 6, blocks: ['b-a6'] }],
+      }),
+      node({
+        id: 'n-b1',
+        chapterId: 'ch2',
+        title: 'BGP',
+        summary: 'Routes between autonomous systems.',
+        evidence: [{ docId: 'd1', page: 20, blocks: ['b-b1'] }],
+      }),
+      node({
+        id: 'n-b2',
+        chapterId: 'ch2',
+        title: 'ACL',
+        summary: 'Filters traffic.',
+        evidence: [{ docId: 'd1', page: 21, blocks: ['b-b2'] }],
+      }),
+      node({
+        id: 'n-b3',
+        chapterId: 'ch2',
+        title: 'Summary',
+        summary: 'Recap only.',
+        evidence: [{ docId: 'd1', page: 22, blocks: ['b-b3'] }],
+      }),
+    ];
+    const chapters = [
+      { id: 'ch1', title: '一章', order: 0 },
+      { id: 'ch2', title: '二章', order: 1 },
+    ];
+    const { client, requests } = stubClient((_req, scope) => {
+      if (scope.stepKey === 'S4:intra:ch1') return { edges: [] };
+      if (scope.stepKey === 'S4:intra:ch2') {
+        return {
+          edges: [
+            edge({ source: 'n-b1', target: 'n-b2', type: 'hard', why: 'intra edge' }),
+            edge({ source: 'n-b2', target: 'n-b3', type: 'hard', why: 'chain edge' }),
+            edge({ source: 'n-b1', target: 'n-b3', type: 'hard', why: 'unsupported shortcut' }),
+          ],
+        };
+      }
+      if (scope.stepKey === 'S4:cross') {
+        return {
+          edges: [
+            edge({ source: 'n-a6', target: 'n-b1', type: 'hard', why: 'non-top5 recall hit' }),
+            edge({ source: 'n-b2', target: 'n-a1', type: 'hard', why: 'reversed direction' }),
+            edge({ source: 'n-a2', target: 'n-b2', type: 'hard', why: 'weak background' }),
+          ],
+        };
+      }
+      if (scope.stepKey === 'S4:verify') {
+        return {
+          decisions: [
+            {
+              source: 'n-a6',
+              target: 'n-b1',
+              verdict: 'keep',
+              type: 'hard',
+              confidence: 0.92,
+              why: 'BGP directly operates between AS boundaries',
+            },
+            {
+              source: 'n-b2',
+              target: 'n-a1',
+              verdict: 'flip',
+              type: 'hard',
+              confidence: 0.88,
+              why: 'A1 precedes ACL filtering',
+            },
+            {
+              source: 'n-b1',
+              target: 'n-b3',
+              verdict: 'drop',
+              type: 'related',
+              confidence: 0.8,
+              why: 'transitive shortcut without direct dependency',
+            },
+            {
+              source: 'n-a2',
+              target: 'n-b2',
+              verdict: 'downgrade_soft',
+              type: 'soft',
+              confidence: 0.7,
+              why: 'helpful context only',
+            },
+          ],
+        };
+      }
+      return { edges: [] };
+    });
+
+    const result = await extractEdges(
+      { nodes, chapters, courseName: '测试' },
+      client,
+      job,
+      { crossMode: 'recall_verify' },
+    );
+
+    const crossReq = requests.find((entry) => entry.scope.stepKey === 'S4:cross')!;
+    expect(crossReq.req.user).toContain('Autonomous Systems');
+    expect(crossReq.req.user).toContain('n-a6');
+    const verifyReq = requests.find((entry) => entry.scope.stepKey === 'S4:verify')!;
+    expect(verifyReq.req.tier).toBe('verify');
+    expect(verifyReq.req.temperature).toBe(0.2);
+
+    expect(result.edges.map((e) => `${e.source}->${e.target}:${e.type}`)).toEqual([
+      'n-a1->n-b2:hard',
+      'n-a2->n-b2:soft',
+      'n-a6->n-b1:hard',
+      'n-b1->n-b2:hard',
+      'n-b2->n-b3:hard',
+    ]);
+    // 翻转后证据必须重绑到新的 target（n-b2）
+    expect(result.edges.find((e) => e.source === 'n-a1' && e.target === 'n-b2')?.evidence).toEqual([
+      { docId: 'd1', page: 21, blocks: ['b-b2'] },
+    ]);
+    expect(result.stats).toMatchObject({
+      crossCoreNodeIds: nodes.map((n) => n.id),
+      verifyCalls: 1,
+      flippedEdges: 1,
+      downgradedEdges: 1,
+      droppedByVerify: 1,
+    });
+  });
+
+  it('recall_verify 模式：verify 失败时安全降级保留候选边并告警，外部中止直接抛出', async () => {
+    const nodes = [
+      node({ id: 'n1', chapterId: 'ch1' }),
+      node({ id: 'n2', chapterId: 'ch2' }),
+    ];
+    const chapters = [
+      { id: 'ch1', title: '一', order: 0 },
+      { id: 'ch2', title: '二', order: 1 },
+    ];
+    const { client } = stubClient((_req, scope) => {
+      if (scope.stepKey === 'S4:cross') {
+        return { edges: [edge({ source: 'n1', target: 'n2', why: 'direct cross' })] };
+      }
+      if (scope.stepKey === 'S4:verify') return new Error('VERIFY_TIMEOUT');
+      return { edges: [] };
+    });
+    const degraded = await extractEdges({ nodes, chapters }, client, job, {
+      crossMode: 'recall_verify',
+    });
+    expect(degraded.edges.map((e) => `${e.source}->${e.target}:${e.type}`)).toEqual(['n1->n2:hard']);
+    expect(degraded.warnings.join('\n')).toContain('校验');
+    expect(degraded.stats.verifyCalls).toBe(0);
+
+    const controller = new AbortController();
+    const { client: abortClient } = stubClient((_req, scope) => {
+      if (scope.stepKey === 'S4:cross') {
+        return { edges: [edge({ source: 'n1', target: 'n2', why: 'direct cross' })] };
+      }
+      if (scope.stepKey === 'S4:verify') {
+        controller.abort();
+        return new Error('ABORTED');
+      }
+      return { edges: [] };
+    });
+    await expect(
+      extractEdges({ nodes, chapters }, abortClient, job, {
+        crossMode: 'recall_verify',
+        signal: controller.signal,
+      }),
+    ).rejects.toThrow('ABORTED');
+  });
+
+  it('可观测性守卫：crossPlusVerifyToIntraRatio 超过 60% 时显式告警，且 attemptedCalls 统一含失败调用', async () => {
+    const nodes = [
+      node({ id: 'n1', chapterId: 'ch1' }),
+      node({ id: 'n2', chapterId: 'ch2' }),
+      node({ id: 'n3', chapterId: 'ch3' }),
+    ];
+    const chapters = [
+      { id: 'ch1', title: '一', order: 0 },
+      { id: 'ch2', title: '二', order: 1 },
+      { id: 'ch3', title: '三', order: 2 },
+    ];
+    const { client } = stubClient(
+      (_req, scope) => {
+        if (scope.stepKey === 'S4:intra:ch2') return new Error('INTRA_FAIL');
+        if (scope.stepKey === 'S4:cross') {
+          return { edges: [edge({ source: 'n1', target: 'n3', why: 'direct cross' })] };
+        }
+        if (scope.stepKey === 'S4:verify') {
+          return {
+            decisions: [{ source: 'n1', target: 'n3', verdict: 'keep', type: 'hard', confidence: 0.9, why: 'ok' }],
+          };
+        }
+        return { edges: [] };
+      },
+      (_req, scope) => ({
+        promptTokens: scope.stepKey === 'S4:verify' ? 220 : scope.stepKey === 'S4:cross' ? 80 : 100,
+        completionTokens: 10,
+      }),
+    );
+    const res = await extractEdges({ nodes, chapters }, client, job, {
+      crossMode: 'recall_verify',
+    });
+    expect(res.stats).toMatchObject({
+      crossMode: 'recall_verify',
+      intraCalls: 2,
+      crossCalls: 1,
+      verifyCalls: 1,
+      attemptedCalls: 5,
+      failedCalls: 1,
+      intraPromptTokens: 200,
+      crossPromptTokens: 80,
+      verifyPromptTokens: 220,
+      crossToIntraRatio: 0.4,
+      crossPlusVerifyToIntraRatio: 1.5,
+    });
+    expect(res.warnings.join('\n')).toContain('合并输入 token');
+    expect(res.warnings.join('\n')).toContain('60%');
+  });
 });

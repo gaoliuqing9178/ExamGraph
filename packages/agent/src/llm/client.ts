@@ -93,10 +93,15 @@ export class LLMClient {
     const timeout = AbortSignal.timeout(timeoutMs);
     const signal = external ? AbortSignal.any([timeout, external]) : timeout;
     const usage = { promptTokens: 0, completionTokens: 0 };
-    const charge = async (u: Usage) => {
+    const charge = async (u: Usage, attemptId: string) => {
       if (![u.promptTokens, u.completionTokens].every((n) => Number.isSafeInteger(n) && n >= 0))
         throw new ModelFailure('INVALID_USAGE');
-      await this.ledger.add(scope, u);
+      const recordedAttemptId = u.attemptId ?? attemptId;
+      await this.ledger.add(scope, {
+        promptTokens: u.promptTokens,
+        completionTokens: u.completionTokens,
+        attemptId: recordedAttemptId,
+      });
       usage.promptTokens += u.promptTokens;
       usage.completionTokens += u.completionTokens;
       if (
@@ -136,11 +141,12 @@ export class LLMClient {
         values.add(temperature);
         this.temperatures.set(own, values);
       }
+      const attemptId = globalThis.crypto.randomUUID();
       let result: Awaited<ReturnType<Provider>>;
       try {
         const persist = async (u: Usage) => {
           try {
-            await charge(u);
+            await charge(u, attemptId);
           } catch (error) {
             if (!(error instanceof ModelFailure)) {
               this.accountingErrors.push(error);

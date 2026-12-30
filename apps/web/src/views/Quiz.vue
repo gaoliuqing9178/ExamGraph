@@ -88,6 +88,13 @@ const chaptersWithNodes = computed(() => {
     .filter((chapter) => current.nodes.some((node) => node.chapterId === chapter.id));
 });
 
+const isSampledDiagnostic = computed(
+  () =>
+    graph.value !== null &&
+    chapterGroups.value.length > 0 &&
+    chapterGroups.value.length < chaptersWithNodes.value.length,
+);
+
 const elapsedText = computed(() => formatElapsed(elapsedSeconds.value));
 
 function formatElapsed(seconds: number): string {
@@ -225,6 +232,11 @@ onUnmounted(() => {
 
     <p v-if="loading" data-testid="quiz-loading">正在加载微测题…</p>
     <p v-if="loadError !== ''" class="error" role="alert" data-testid="load-error">{{ loadError }}</p>
+
+    <p v-if="!loading && loadError === '' && isSampledDiagnostic" class="sample-notice" data-testid="diagnostic-sample-notice">
+      本次抽样 {{ chapterGroups.length }} 章（共 {{ totalQuestions }} 道客观题），未覆盖全部
+      {{ chaptersWithNodes.length }} 章；开放自检题不计入客观题数量。
+    </p>
 
     <div v-if="!loading && loadError === ''" class="progress-panel">
       <div class="progress-head">
@@ -482,6 +494,15 @@ onUnmounted(() => {
 .lead {
   color: #475467;
   margin: 4px 0 0;
+  font-size: 13px;
+}
+.sample-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #fec84b;
+  background: #fffaeb;
+  color: #93370d;
   font-size: 13px;
 }
 .header-meta {

@@ -337,4 +337,24 @@ describe('Quiz（WEB-05）', () => {
     await flushPromises();
     expect(saveState).toHaveBeenCalledTimes(1);
   });
+
+  it('抽样章数少于全课有节点章数时显示「本次抽样 N 章」提示', async () => {
+    const graph = makeGraph();
+    const extendedGraph = {
+      ...graph,
+      chapters: [...graph.chapters, { id: 'ch4', title: '第四章', order: 3 }],
+      nodes: [
+        ...graph.nodes,
+        { ...graph.nodes[0]!, id: 'n_ch4', chapterId: 'ch4', title: '第四章节点' },
+      ],
+    };
+    const api = createFakeApi({
+      getGraph: vi.fn(async () => extendedGraph) as unknown as ApiClient['getGraph'],
+      getQuiz: vi.fn(async () => makeQuestions()) as unknown as ApiClient['getQuiz'],
+    });
+    const wrapper = await mountQuiz(api);
+    expect(wrapper.get('[data-testid="diagnostic-sample-notice"]').text()).toContain('本次抽样 3 章');
+    expect(wrapper.get('[data-testid="diagnostic-sample-notice"]').text()).toContain('共 9 道客观题');
+    expect(wrapper.get('[data-testid="diagnostic-sample-notice"]').text()).toContain('未覆盖全部 4 章');
+  });
 });
