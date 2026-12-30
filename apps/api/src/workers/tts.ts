@@ -14,7 +14,7 @@
  */
 import { randomUUID } from 'node:crypto';
 
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import {
@@ -47,10 +47,11 @@ import {
 } from '@examgraph/media';
 
 import { requestUser } from '../auth.js';
-import { monthKey, quotaResetAt, type QuotaConfig } from '../config.js';
+import { SIGNED_URL_TTL_SECONDS, monthKey, quotaResetAt, type QuotaConfig } from '../config.js';
 import { withUserContext } from '../db.js';
 import { ApiError } from '../errors.js';
 import { parseInput } from '../http.js';
+import { signAudioToken, verifyAudioToken } from '../signed-url.js';
 import type { ObjectStore } from '../storage.js';
 import { appendEvent } from './ledger.js';
 
@@ -68,6 +69,17 @@ const ParamsAudioChunk = z.object({
   nodeId: z.string().min(1),
   index: z.string().regex(/^\d+$/),
 });
+
+const ParamsSignedAudio = z.object({
+  token: z.string().min(1),
+});
+
+const PlayUrlQuery = z
+  .object({
+    kind: z.enum(['stream', 'chunk']).default('stream'),
+    chunkIndex: z.string().regex(/^\d+$/).optional(),
+  })
+  .strict();
 
 const GenerateAudioBody = z
   .object({
@@ -98,9 +110,47 @@ export interface AudioRouteDeps {
   objectStore: ObjectStore;
   quota: QuotaConfig;
   now: () => Date;
+  signedUrlSecret?: string;
   ttsClient?: TTSClient;
   voiceProfiles?: Readonly<Record<string, VoiceProfile>>;
   trackTask?: (task: Promise<void>) => void;
+}
+
+function sendAudioWithRange(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  body: Uint8Array,
+  maxAgeSeconds: number,
+) {
+  const total = body.byteLength;
+  const safeMaxAge = Math.max(0, Math.floor(maxAgeSeconds));
+  const rangeHeader =
+    typeof request.headers.range === 'string' ? request.headers.range : undefined;
+  const range = parseByteRange(rangeHeader, total);
+  if (rangeHeader !== undefined && range === null) {
+    return reply
+      .code(416)
+      .header('content-range', `bytes */${total}`)
+      .send();
+  }
+  const cacheControl = safeMaxAge > 0 ? `private, max-age=${safeMaxAge}` : 'private, no-store';
+  if (range !== null) {
+    const slice = Buffer.from(body.subarray(range.start, range.end + 1));
+    return reply
+      .code(206)
+      .header('content-type', 'audio/mpeg')
+      .header('accept-ranges', 'bytes')
+      .header('content-range', `bytes ${range.start}-${range.end}/${total}`)
+      .header('content-length', String(slice.byteLength))
+      .header('cache-control', cacheControl)
+      .send(slice);
+  }
+  return reply
+    .header('content-type', 'audio/mpeg')
+    .header('accept-ranges', 'bytes')
+    .header('content-length', String(total))
+    .header('cache-control', cacheControl)
+    .send(Buffer.from(body));
 }
 
 export interface EnqueueAudioBatchOptions {
@@ -1194,33 +1244,138 @@ export function registerAudioRoutes(app: FastifyInstance, deps: AudioRouteDeps):
 
     const stored = await objectStore.get(storageKey);
     if (stored === null) throw NOT_FOUND();
-    const total = stored.body.byteLength;
-    const rangeHeader =
-      typeof request.headers.range === 'string' ? request.headers.range : undefined;
-    const range = parseByteRange(rangeHeader, total);
-    if (rangeHeader !== undefined && range === null) {
-      return reply
-        .code(416)
-        .header('content-range', `bytes */${total}`)
-        .send();
+    return sendAudioWithRange(request, reply, stored.body, 300);
+  });
+
+  app.get('/api/v1/courses/:id/audio/:nodeId/play-url', async (request) => {
+    if (deps.signedUrlSecret === undefined || deps.signedUrlSecret === '') {
+      throw NOT_FOUND();
     }
-    if (range !== null) {
-      const slice = Buffer.from(stored.body.subarray(range.start, range.end + 1));
-      return reply
-        .code(206)
-        .header('content-type', 'audio/mpeg')
-        .header('accept-ranges', 'bytes')
-        .header('content-range', `bytes ${range.start}-${range.end}/${total}`)
-        .header('content-length', String(slice.byteLength))
-        .header('cache-control', 'private, max-age=300')
-        .send(slice);
+    const userId = requestUser(request);
+    const params = parseInput(ParamsAudio, request.params);
+    const query = parseInput(PlayUrlQuery, request.query ?? {});
+    const isChunk = query.kind === 'chunk';
+    const chunkIndex = isChunk ? Number(query.chunkIndex ?? '0') : undefined;
+    if (isChunk && (chunkIndex === undefined || !Number.isSafeInteger(chunkIndex) || chunkIndex < 0)) {
+      throw new ApiError(400, 'INVALID_PAYLOAD', '分片序号必须是非负整数', false);
     }
-    return reply
-      .header('content-type', 'audio/mpeg')
-      .header('accept-ranges', 'bytes')
-      .header('content-length', String(total))
-      .header('cache-control', 'private, max-age=300')
-      .send(Buffer.from(stored.body));
+
+    const exists = await withUserContext(pool, userId, async (client) => {
+      await assertCourseAndNode(client, userId, params.id, params.nodeId);
+      if (isChunk) {
+        const res = await client.query<{ chunk_keys: unknown }>(
+          `select chunk_keys from api.node_audio_assets
+           where course_id = $1 and node_id = $2`,
+          [params.id, params.nodeId],
+        );
+        const metas = parseChunkMetas(res.rows[0]?.chunk_keys);
+        return metas.some((meta) => meta.index === chunkIndex);
+      }
+      const refRes = await client.query<{ storage_key: string | null }>(
+        `select b.storage_key
+         from api.node_audio_assets r
+         join api.audio_blobs b on b.hash = r.hash
+         where r.course_id = $1 and r.node_id = $2 and r.status = 'ready'`,
+        [params.id, params.nodeId],
+      );
+      if (refRes.rows[0]?.storage_key !== undefined && refRes.rows[0]?.storage_key !== null) {
+        return true;
+      }
+      const legacy = await client.query<{ storage_key: string }>(
+        `select a.storage_key from public.audio_assets a
+         join public.nodes n on n.id = a.node_id
+         where n.course_id = $1 and a.node_id = $2 limit 1`,
+        [params.id, params.nodeId],
+      );
+      return (legacy.rows[0]?.storage_key ?? null) !== null;
+    });
+    if (!exists) throw NOT_FOUND();
+
+    const nowSec = Math.floor(now().getTime() / 1000);
+    const exp = nowSec + SIGNED_URL_TTL_SECONDS;
+    const token = signAudioToken(
+      isChunk
+        ? {
+            courseId: params.id,
+            nodeId: params.nodeId,
+            asset: 'chunk',
+            chunkIndex: chunkIndex!,
+            exp,
+          }
+        : {
+            courseId: params.id,
+            nodeId: params.nodeId,
+            asset: 'stream',
+            exp,
+          },
+      deps.signedUrlSecret,
+    );
+    return {
+      url: `/api/v1/audio-files/${token}`,
+      expiresAt: new Date(exp * 1000).toISOString(),
+    };
+  });
+
+  app.get('/api/v1/audio-files/:token', { config: { public: true } }, async (request, reply) => {
+    if (deps.signedUrlSecret === undefined || deps.signedUrlSecret === '') {
+      throw new ApiError(401, 'UNAUTHORIZED', '签名 URL 无效或已过期', false);
+    }
+    const params = parseInput(ParamsSignedAudio, request.params);
+    const nowSec = Math.floor(now().getTime() / 1000);
+    const payload = verifyAudioToken(params.token, deps.signedUrlSecret, nowSec);
+    if (payload === null) {
+      throw new ApiError(401, 'UNAUTHORIZED', '签名 URL 无效或已过期', false);
+    }
+    if (await isCourseDeleted(pool, payload.courseId)) {
+      throw NOT_FOUND();
+    }
+
+    let storageKey: string | null;
+    if (payload.asset === 'chunk') {
+      const res = await pool.query<{ chunk_keys: unknown }>(
+        `select r.chunk_keys
+         from api.node_audio_assets r
+         join public.courses c on c.id = r.course_id
+         where r.course_id = $1 and r.node_id = $2
+           and not exists (select 1 from api.course_deletions cd where cd.course_id = c.id)
+           and not exists (select 1 from api.user_deletions ud where ud.user_id = c.user_id)`,
+        [payload.courseId, payload.nodeId],
+      );
+      const metas = parseChunkMetas(res.rows[0]?.chunk_keys);
+      storageKey = metas.find((meta) => meta.index === payload.chunkIndex)?.storageKey ?? null;
+    } else {
+      const refRes = await pool.query<{ storage_key: string | null }>(
+        `select b.storage_key
+         from api.node_audio_assets r
+         join public.courses c on c.id = r.course_id
+         join api.audio_blobs b on b.hash = r.hash
+         where r.course_id = $1 and r.node_id = $2 and r.status = 'ready'
+           and not exists (select 1 from api.course_deletions cd where cd.course_id = c.id)
+           and not exists (select 1 from api.user_deletions ud where ud.user_id = c.user_id)`,
+        [payload.courseId, payload.nodeId],
+      );
+      if (refRes.rows[0]?.storage_key !== undefined && refRes.rows[0]?.storage_key !== null) {
+        storageKey = refRes.rows[0].storage_key;
+      } else {
+        const legacy = await pool.query<{ storage_key: string }>(
+          `select a.storage_key from public.audio_assets a
+           join public.nodes n on n.id = a.node_id
+           join public.courses c on c.id = n.course_id
+           where n.course_id = $1 and a.node_id = $2
+             and not exists (select 1 from api.course_deletions cd where cd.course_id = c.id)
+             and not exists (select 1 from api.user_deletions ud where ud.user_id = c.user_id)
+           limit 1`,
+          [payload.courseId, payload.nodeId],
+        );
+        storageKey = legacy.rows[0]?.storage_key ?? null;
+      }
+    }
+    if (storageKey === null) throw NOT_FOUND();
+
+    const stored = await objectStore.get(storageKey);
+    if (stored === null) throw NOT_FOUND();
+    const remainingTtl = Math.min(SIGNED_URL_TTL_SECONDS, Math.max(0, payload.exp - nowSec));
+    return sendAudioWithRange(request, reply, stored.body, remainingTtl);
   });
 
   app.get('/api/v1/courses/:id/audio/:nodeId/chunks/:index', async (request, reply) => {

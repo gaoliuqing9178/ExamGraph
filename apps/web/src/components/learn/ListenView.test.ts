@@ -389,4 +389,72 @@ describe('ListenView（WEB-12）', () => {
       expect.anything(),
     );
   });
+
+  it('QA-01 WebKit 兼容：优先使用短期签名 HTTP URL，chunk 与 stream 均走签名直链，签名不可用时回退 blob', async () => {
+    stubAudioMedia();
+    const fetchBlob = vi.fn(async (url: string) => ({
+      blob: new Blob([url], { type: 'audio/mpeg' }),
+      contentType: 'audio/mpeg',
+    }));
+    const getAudioPlayUrl = vi.fn(
+      async (_courseId: string, _nodeId: string, opts?: { kind?: 'stream' | 'chunk'; chunkIndex?: number }) =>
+        opts?.kind === 'chunk'
+          ? { url: '/api/v1/audio-files/signed-chunk-0', expiresAt: '2026-12-26T16:05:00.000Z' }
+          : { url: '/api/v1/audio-files/signed-stream', expiresAt: '2026-12-26T16:05:00.000Z' },
+    );
+    setApiClient(
+      createFakeApi({
+        fetchAuthenticatedBlob: fetchBlob as unknown as ApiClient['fetchAuthenticatedBlob'],
+        getAudioPlayUrl: getAudioPlayUrl as unknown as NonNullable<ApiClient['getAudioPlayUrl']>,
+      }),
+    );
+
+    const wrapper = mount(ListenView, {
+      props: {
+        courseId: 'c_1',
+        nodeId: 'n1',
+        lecture: SAMPLE_LECTURE,
+        audioAsset: null,
+        audioStatus: 'pending',
+        audioMeta: {
+          status: 'running',
+          jobId: 'j_audio_1',
+          readyChunks: 1,
+          firstChunkUrl: '/api/v1/courses/c_1/audio/n1/chunks/0',
+          readyChunkUrls: ['/api/v1/courses/c_1/audio/n1/chunks/0'],
+        },
+        audioMs: 0,
+        voiceProfileId: 'zh-female-warm',
+        generateError: '',
+        generating: true,
+      },
+    });
+    mounted.push(wrapper);
+    await flushPromises();
+
+    expect(getAudioPlayUrl).toHaveBeenCalledWith('c_1', 'n1', { kind: 'chunk', chunkIndex: 0 });
+    expect(wrapper.get('audio').attributes('src')).toBe('/api/v1/audio-files/signed-chunk-0');
+    expect(fetchBlob).not.toHaveBeenCalled();
+
+    await wrapper.setProps({
+      audioStatus: 'ready',
+      audioAsset: SAMPLE_ASSET,
+      generating: false,
+    });
+    await flushPromises();
+
+    expect(getAudioPlayUrl).toHaveBeenCalledWith('c_1', 'n1', { kind: 'stream' });
+    expect(wrapper.get('audio').attributes('src')).toBe('/api/v1/audio-files/signed-stream');
+    expect(fetchBlob).not.toHaveBeenCalled();
+
+    // 签名下发接口不可用时平滑回退到 blob 播放
+    getAudioPlayUrl.mockRejectedValueOnce(new Error('NOT_IMPLEMENTED'));
+    await wrapper.setProps({ nodeId: 'n2' });
+    await flushPromises();
+    expect(fetchBlob).toHaveBeenCalledWith(
+      '/api/v1/courses/c_1/audio/n2/stream',
+      expect.anything(),
+    );
+    expect(wrapper.get('audio').attributes('src')).toBe('blob:mock-audio');
+  });
 });

@@ -1783,7 +1783,7 @@
       "owner": "e2e/",
       "priority": "P0",
       "level": "L1",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["WEB-15", "WEB-14", "WEB-12", "WEB-13", "GATE-02", "WEB-03"],
       "specRefs": ["§1.4", "§10.1", "§1.3", "§5.4"],
       "summary": "Playwright 完整学习链路 E2E：§1.4 的 DoD 一条用例端到端覆盖，含刷新恢复与换设备恢复。",

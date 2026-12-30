@@ -11,6 +11,8 @@ export default tseslint.config(
       '**/dist/**',
       '**/coverage/**',
       '**/.tmp/**',
+      'playwright-report/**',
+      'test-results/**',
       // 其他 agent 的独立 worktree，不属于本工作树源码
       '**/.worktrees/**',
       'qa_reports/**',

@@ -136,6 +136,11 @@ export type AudioFetchResult =
   | { status: 'failed'; meta?: AudioPendingMeta }
   | { status: 'missing' | 'error' };
 
+export interface AudioPlayUrlResponse {
+  url: string;
+  expiresAt: string;
+}
+
 export interface GenerateAudioResponse {
   jobId: string;
   cached?: boolean;
@@ -251,6 +256,11 @@ export interface ApiClient {
   getDocPages: (courseId: string, docId: string, pages: readonly number[]) => Promise<DocPage[]>;
   getDocumentPdfInfo: (courseId: string, docId: string) => Promise<DocumentPdfInfo>;
   getAudio: (courseId: string, nodeId: string) => Promise<AudioFetchResult>;
+  getAudioPlayUrl?: (
+    courseId: string,
+    nodeId: string,
+    options?: { kind?: 'stream' | 'chunk'; chunkIndex?: number },
+  ) => Promise<AudioPlayUrlResponse>;
   generateAudio: (
     courseId: string,
     nodeId: string,
@@ -603,6 +613,25 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     }
   };
 
+  const getAudioPlayUrl = (
+    courseId: string,
+    nodeId: string,
+    playOptions: { kind?: 'stream' | 'chunk'; chunkIndex?: number } = {},
+  ): Promise<AudioPlayUrlResponse> => {
+    const query = new URLSearchParams();
+    if (playOptions.kind === 'chunk') {
+      query.set('kind', 'chunk');
+      query.set('chunkIndex', String(playOptions.chunkIndex ?? 0));
+    } else {
+      query.set('kind', 'stream');
+    }
+    return request<AudioPlayUrlResponse>(
+      `/courses/${encodeURIComponent(courseId)}/audio/${encodeURIComponent(nodeId)}/play-url?${query.toString()}`,
+      undefined,
+      true,
+    );
+  };
+
   const generateAudio = (
     courseId: string,
     nodeId: string,
@@ -861,6 +890,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     getDocPages,
     getDocumentPdfInfo,
     getAudio,
+    getAudioPlayUrl,
     generateAudio,
     fetchAuthenticatedBlob,
     getDiagram,

@@ -59,6 +59,10 @@
 - **elkjs@0.12.2**（`EPL-2.0 OR GPL-3.0-or-later`，双许可双选一，无运行时传递依赖，复用锁文件与 `apps/web` 已使用的同版本）：声明为 `packages/media` 运行时依赖，供服务端 `layoutDiagramSpec`（`layered`/`RIGHT` 自适应间距）与 `renderDiagramSvg` 导出共用。零新增包版本进入 `pnpm-lock.yaml`，仅按发布包未修改调用，保留上游 LICENSE 与版权声明。
 - `@examgraph/agent` 新增工作区依赖 `@examgraph/media: workspace:*`，以复用 `MEDIA-04` 校验器与 `layout`/`svg` 能力。
 
+## QA-01 测试依赖（2026-12-26 Codex 代负责人书面批准）
+
+- **testcontainers@11.11.0** 与 **@testcontainers/postgresql@11.11.0**（均为 MIT，未声明更高 Node 下限，兼容项目 `>=22.12.0 <23.0.0`；未采用要求 `node >= 22.22` 的 `12.2.4`）：仅作为根工作区测试专用 `devDependency`（精确版本固定，绝不进入生产运行时依赖），用于 `QA-01 AC4` 在隔离 `postgres:16-alpine` 容器内执行真实 PPTX `S1–S12` 与故障注入集成测试（`examgraph.md §10.1`）。保留上游 LICENSE 与版权声明。
+
 ## 许可与发布
 
 采用发布包时核对实际安装版本、传递依赖及其许可。移植具体源码或提示词时固定源文件与提交，保留适用的版权、许可证、NOTICE 和改动说明。只借鉴公开行为的项目在记录中标为“参考”。OCR 的代码、模型权重和商业服务分别核对；课件本身的再分发权仍按 §8.1 判断。

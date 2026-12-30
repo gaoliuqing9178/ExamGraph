@@ -18,8 +18,8 @@ describe('CI runtime compatibility', () => {
     expect(webTestConfig.resolve?.alias).toEqual(workspaceAlias);
   });
 
-  it('三个 job 使用兼容 pnpm 11 的 Node 22 LTS', () => {
-    expect(jobs).toHaveLength(3);
+  it('四个 job（含 QA-01 e2e）使用兼容 pnpm 11 的 Node 22 LTS', () => {
+    expect(jobs).toHaveLength(4);
     for (const job of jobs) {
       const version = job.match(/node-version: ['"]?(\d+)\.(\d+)\.(\d+)/);
       expect(version, job.split('\n')[0]).not.toBeNull();

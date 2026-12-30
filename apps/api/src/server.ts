@@ -14,6 +14,7 @@ import Fastify from 'fastify';
 import type { FastifyServerOptions } from 'fastify';
 import { Pool } from 'pg';
 
+import { LLMClient, chatProvider, routesFromEnv } from '@examgraph/agent';
 import type { StageClient } from '@examgraph/agent';
 import type { TTSClient } from '@examgraph/media';
 import { SCHEMA_VERSION } from '@examgraph/schema';
@@ -45,6 +46,9 @@ import { registerLectureRoutes } from './routes/lectures.js';
 import type { LectureGenerator } from './routes/lectures.js';
 import { registerPlanRoutes } from './routes/plans.js';
 import { registerAudioRoutes } from './workers/tts.js';
+import { runCourseIngestJob } from './workers/ingest.js';
+import { PgLedger, appendEvent } from './workers/ledger.js';
+import { withUserContext } from './db.js';
 import { createObjectStoreFromEnv } from './storage.js';
 import type { ObjectStore } from './storage.js';
 
@@ -248,6 +252,7 @@ export function buildServer(options: ServerOptions = {}) {
       objectStore,
       quota,
       now,
+      signedUrlSecret,
       ...(options.ttsClient === undefined ? {} : { ttsClient: options.ttsClient }),
       ...(options.voiceProfiles === undefined ? {} : { voiceProfiles: options.voiceProfiles }),
       trackTask: (task) => {
@@ -300,9 +305,165 @@ export function buildServer(options: ServerOptions = {}) {
   return app;
 }
 
+export function createDefaultIngestJobRunner(
+  pool: Pool,
+  objectStore: ObjectStore,
+  options: { now?: () => Date; quota?: QuotaConfig } = {},
+): (job: IngestJob) => Promise<void> {
+  const now = options.now ?? (() => new Date());
+  const quota = options.quota ?? quotaFromEnv();
+  return async (job) => {
+    const providerId =
+      (process.env['LLM_PROVIDER']?.trim().toLowerCase() || 'dash') === 'deepseek'
+        ? 'deepseek'
+        : 'dash';
+    const apiKey =
+      providerId === 'deepseek'
+        ? process.env['DEEPSEEK_API_KEY']?.trim() ?? ''
+        : process.env['DASHSCOPE_API_KEY']?.trim() ?? '';
+    const baseUrl =
+      providerId === 'deepseek'
+        ? process.env['DEEPSEEK_BASE_URL']?.trim() || 'https://api.deepseek.com'
+        : process.env['DASHSCOPE_BASE_URL']?.trim() ||
+          'https://dashscope.aliyuncs.com/compatible-mode/v1';
+    const model =
+      providerId === 'deepseek'
+        ? process.env['DEEPSEEK_MODEL']?.trim() || 'deepseek-flash'
+        : process.env['DASHSCOPE_REASONING_MODEL']?.trim() || 'qwen3.8-flash';
+    const s4Model =
+      providerId === 'deepseek'
+        ? process.env['DEEPSEEK_S4_MODEL']?.trim() || model
+        : process.env['DASHSCOPE_S4_MODEL']?.trim() || model;
+    const s4CrossMode: 'top5' | 'recall_verify' =
+      process.env['S4_CROSS_MODE'] === 'recall_verify' ? 'recall_verify' : 'top5';
+    const reasoningEffort = process.env['DEEPSEEK_REASONING_EFFORT']?.trim() || 'high';
+    const s4ReasoningEffort =
+      process.env['DEEPSEEK_S4_REASONING_EFFORT']?.trim() || reasoningEffort;
+    if (apiKey === '') {
+      await withUserContext(pool, job.userId, async (client) => {
+        await client.query("update public.jobs set status = 'failed' where id = $1", [job.jobId]);
+        await client.query("update public.courses set status = 'failed' where id = $1", [
+          job.courseId,
+        ]);
+        await appendEvent(client, job.jobId, 'stage', {
+          stage: 'S1',
+          status: 'failed',
+          message: '服务端未配置 LLM API Key，无法启动导入管线。',
+        });
+      });
+      throw new Error('MISSING_LLM_API_KEY');
+    }
+    const buildRoutes = (targetModel: string, override = false) => {
+      const defaults = {
+        LLM_FAST_PRIMARY: `${providerId}:${targetModel}`,
+        LLM_FAST_FALLBACK: `${providerId}:${targetModel}`,
+        LLM_REASONING_PRIMARY: `${providerId}:${targetModel}`,
+        LLM_REASONING_FALLBACK: `${providerId}:${targetModel}`,
+        LLM_VERIFY_PRIMARY: `${providerId}:${targetModel}`,
+        LLM_VERIFY_FALLBACK: `${providerId}:${targetModel}`,
+        LLM_VISION_PRIMARY: `${providerId}:${targetModel}`,
+        LLM_VISION_FALLBACK: `${providerId}:${targetModel}`,
+      };
+      return routesFromEnv(
+        override ? { ...process.env, ...defaults } : { ...defaults, ...process.env },
+      );
+    };
+    const routes = overrideSafeRoutes();
+    function overrideSafeRoutes() {
+      return buildRoutes(model, true);
+    }
+    const disableThinking = process.env['DASHSCOPE_DISABLE_THINKING'] !== '0';
+    const makeSender =
+      (effort: string): typeof fetch =>
+      async (input, init) => {
+        if (typeof init?.body === 'string') {
+          const payload = JSON.parse(init.body) as Record<string, unknown>;
+          if (providerId === 'deepseek') {
+            if (effort === 'off') {
+              payload['thinking'] = { type: 'disabled' };
+            } else {
+              payload['thinking'] = { type: 'enabled' };
+              payload['reasoning_effort'] = effort;
+              const minTokens = effort === 'max' ? 65536 : 32768;
+              if (typeof payload['max_tokens'] === 'number' && payload['max_tokens'] < minTokens) {
+                payload['max_tokens'] = minTokens;
+              }
+            }
+            payload['stream'] = false;
+            return fetch(input, { ...init, body: JSON.stringify(payload) });
+          }
+          if (
+            disableThinking &&
+            payload['enable_thinking'] === undefined &&
+            typeof payload['model'] === 'string' &&
+            /^qwen[34]/i.test(payload['model'])
+          ) {
+            payload['enable_thinking'] = false;
+            return fetch(input, { ...init, body: JSON.stringify(payload) });
+          }
+        }
+        return fetch(input, init);
+      };
+    const provider = chatProvider(baseUrl, apiKey, makeSender(reasoningEffort));
+    const s4Provider =
+      providerId === 'deepseek' && s4ReasoningEffort !== reasoningEffort
+        ? chatProvider(baseUrl, apiKey, makeSender(s4ReasoningEffort))
+        : provider;
+    const ledger = new PgLedger(pool, job.userId, { monthlyTokenLimit: quota.monthlyTokens, now });
+    const llmClient = new LLMClient(routes, { [providerId]: provider }, ledger);
+    const s4StageClient =
+      s4Model === model && s4Provider === provider
+        ? undefined
+        : new LLMClient(buildRoutes(s4Model, true), { [providerId]: s4Provider }, ledger);
+    let lastStage = 'S1';
+    const modelLabels: Record<string, string> = {
+      default: `${providerId}:${model}`,
+      S4: `${providerId}:${s4Model}${providerId === 'deepseek' ? `:${s4ReasoningEffort}` : ''}:${s4CrossMode}`,
+    };
+    try {
+      await runCourseIngestJob(job, {
+        pool,
+        objectStore,
+        llmClient,
+        ...(s4StageClient === undefined ? {} : { s4StageClient }),
+        s4CrossMode,
+        modelLabels,
+        onStepExecuted: (stepKey) => {
+          lastStage = stepKey;
+        },
+        now,
+        monthlyTokenLimit: quota.monthlyTokens,
+      });
+    } catch (error) {
+      await withUserContext(pool, job.userId, async (client) => {
+        await client.query("update public.jobs set status = 'failed' where id = $1", [job.jobId]);
+        await appendEvent(client, job.jobId, 'stage', {
+          stage: lastStage,
+          status: 'failed',
+          message: error instanceof Error ? error.message : '导入管线执行失败',
+        });
+      }).catch(() => {});
+      throw error;
+    }
+  };
+}
+
 /** 仅在作为进程入口执行时启动监听；被 import 时不动。 */
 async function main(): Promise<void> {
-  const app = buildServer();
+  const pool = new Pool({
+    connectionString: process.env['DATABASE_URL'] ?? DEFAULT_LOCAL_DATABASE_URL,
+  });
+  const objectStore = createObjectStoreFromEnv();
+  const quota = quotaFromEnv();
+  const app = buildServer({
+    pool,
+    objectStore,
+    quota,
+    jobRunner: createDefaultIngestJobRunner(pool, objectStore, { quota }),
+  });
+  app.addHook('onClose', async () => {
+    await pool.end();
+  });
   const port = Number(process.env['PORT'] ?? 3000);
   const host = process.env['HOST'] ?? '0.0.0.0';
   await app.listen({ port, host });

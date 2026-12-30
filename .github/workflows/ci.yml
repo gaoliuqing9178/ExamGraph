@@ -64,3 +64,44 @@ jobs:
       - name: Cleanup LibreOffice container
         if: always()
         run: docker rm -f examgraph-libreoffice || true
+
+  e2e:
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev')
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: examgraph
+          POSTGRES_PASSWORD: examgraph_dev
+          POSTGRES_DB: examgraph
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U examgraph -d examgraph"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22.20.0'
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @examgraph/web exec playwright install --with-deps chromium webkit
+      - name: Run QA-01 dual-engine full learning journey E2E
+        env:
+          DATABASE_URL: postgresql://examgraph:examgraph_dev@localhost:5432/examgraph
+          EXAMGRAPH_TEST_DATABASE_URL: postgresql://examgraph:examgraph_dev@localhost:5432/examgraph
+        run: pnpm test:e2e
+      - name: Upload Playwright reports and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa01-playwright-artifacts
+          path: |
+            test-results/qa01
+            playwright-report/qa01

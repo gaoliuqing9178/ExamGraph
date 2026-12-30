@@ -43,6 +43,7 @@ const playbackRate = ref<PlaybackRate>(1);
 const isPlaying = ref(false);
 const heardEmitted = ref(false);
 const activeObjectUrl = ref<string | null>(null);
+const activeAudioSrc = ref<string | null>(null);
 const loadedSourceUrl = ref<string | null>(null);
 const loadedSourceKind = ref<'stream' | 'chunk' | null>(null);
 const mediaError = ref('');
@@ -116,6 +117,7 @@ function revokeObjectUrl(): void {
     URL.revokeObjectURL(activeObjectUrl.value);
     activeObjectUrl.value = null;
   }
+  activeAudioSrc.value = null;
   loadedSourceUrl.value = null;
   loadedSourceKind.value = null;
 }
@@ -165,7 +167,7 @@ function syncFromElement(shouldEmitMs: boolean, checkHeard = true): void {
 
 function tryPlayElement(): void {
   const el = audioEl.value;
-  if (el === null || activeObjectUrl.value === null) {
+  if (el === null || activeAudioSrc.value === null) {
     pendingPlayOnLoad = true;
     return;
   }
@@ -187,7 +189,7 @@ function tryPlayElement(): void {
 }
 
 async function loadSourceBlob(target: { kind: 'stream' | 'chunk'; url: string }): Promise<void> {
-  if (loadedSourceUrl.value === target.url && activeObjectUrl.value !== null) return;
+  if (loadedSourceUrl.value === target.url && activeAudioSrc.value !== null) return;
   loadAbort?.abort();
   const controller = new AbortController();
   loadAbort = controller;
@@ -196,31 +198,25 @@ async function loadSourceBlob(target: { kind: 'stream' | 'chunk'; url: string })
 
   const wasPlaying = isPlaying.value || pendingPlayOnLoad;
   const resumeMs = currentMs.value;
+  const prevKind = loadedSourceKind.value;
 
-  try {
-    const client = getApiClient();
-    const fetched = await client.fetchAuthenticatedBlob(target.url, {
-      signal: controller.signal,
-      silentError: true,
-    });
-    if (controller.signal.aborted) return;
-
-    const nextUrl = URL.createObjectURL(fetched.blob);
+  const applySource = (nextSrc: string, nextObjectUrl: string | null): void => {
     const prevUrl = activeObjectUrl.value;
-    activeObjectUrl.value = nextUrl;
+    activeObjectUrl.value = nextObjectUrl;
+    activeAudioSrc.value = nextSrc;
     loadedSourceUrl.value = target.url;
     loadedSourceKind.value = target.kind;
-    if (prevUrl !== null) URL.revokeObjectURL(prevUrl);
+    if (prevUrl !== null && prevUrl !== nextObjectUrl) URL.revokeObjectURL(prevUrl);
 
     const el = audioEl.value;
     if (el !== null) {
-      if (loadedSourceKind.value === 'chunk' && target.kind === 'stream') {
+      if (prevKind === 'chunk' && target.kind === 'stream') {
         carriedPlayedIntervals = [
           ...carriedPlayedIntervals,
           ...extractPlayedIntervals(el),
         ];
       }
-      el.src = nextUrl;
+      el.src = nextSrc;
       applyPlaybackRate(playbackRate.value);
       if (resumeMs > 0) {
         try {
@@ -234,6 +230,36 @@ async function loadSourceBlob(target: { kind: 'stream' | 'chunk'; url: string })
         tryPlayElement();
       }
     }
+  };
+
+  try {
+    const client = getApiClient();
+    // WebKit（Safari / Playwright WebKit）拒绝 blob:/data: MP3（MEDIA_ERR_SRC_NOT_SUPPORTED），
+    // 因此优先申请短期 HMAC 签名 HTTP 直链（支持 Range 206）；签名接口不可用时平滑回退 blob。
+    if (typeof client.getAudioPlayUrl === 'function') {
+      try {
+        const chunkMatch = /\/chunks\/(\d+)$/u.exec(target.url);
+        const playOptions =
+          target.kind === 'chunk'
+            ? { kind: 'chunk' as const, chunkIndex: Number(chunkMatch?.[1] ?? 0) }
+            : { kind: 'stream' as const };
+        const signed = await client.getAudioPlayUrl(props.courseId, props.nodeId, playOptions);
+        if (controller.signal.aborted) return;
+        applySource(signed.url, null);
+        return;
+      } catch {
+        if (controller.signal.aborted) return;
+      }
+    }
+
+    const fetched = await client.fetchAuthenticatedBlob(target.url, {
+      signal: controller.signal,
+      silentError: true,
+    });
+    if (controller.signal.aborted) return;
+
+    const nextUrl = URL.createObjectURL(fetched.blob);
+    applySource(nextUrl, nextUrl);
   } catch (error) {
     if (controller.signal.aborted) return;
     mediaError.value = error instanceof Error ? `音频加载失败：${error.message}` : '音频加载失败';
@@ -269,7 +295,7 @@ function handleTogglePlay(): void {
     return;
   }
   playAttemptStartMs = performance.now();
-  if (activeObjectUrl.value === null && targetSource.value !== null) {
+  if (activeAudioSrc.value === null && targetSource.value !== null) {
     pendingPlayOnLoad = true;
     void loadSourceBlob(targetSource.value);
     return;

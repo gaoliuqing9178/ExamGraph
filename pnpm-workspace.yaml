@@ -2,7 +2,10 @@ packages:
   - 'apps/*'
   - 'packages/*'
 allowBuilds:
+  cpu-features: false
   esbuild: true
+  protobufjs: false
+  ssh2: false
   vue-demi: true
 minimumReleaseAgeExclude:
   - '@typescript-eslint/eslint-plugin@8.75.0'

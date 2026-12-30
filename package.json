@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json && pnpm -r typecheck",
     "test": "pnpm -r test && vitest run",
+    "test:e2e": "pnpm --filter @examgraph/web exec playwright test -c ../../playwright.config.ts",
     "test:parsers": "tsx scripts/test-parsers.ts",
     "workflow:context": "tsx scripts/workflow-context.ts",
     "verify:scope": "tsx scripts/verify-scope.ts",
@@ -50,6 +51,7 @@
   "devDependencies": {
     "@aws-sdk/client-s3": "3.1186.0",
     "@eslint/js": "10.0.1",
+    "@testcontainers/postgresql": "11.11.0",
     "@types/node": "22.20.7",
     "@types/pg": "8.23.1",
     "drizzle-orm": "0.45.4",
@@ -59,6 +61,7 @@
     "globals": "17.15.0",
     "pg": "8.23.1",
     "prettier": "3.10.2",
+    "testcontainers": "11.11.0",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
     "typescript-eslint": "8.75.0",
