@@ -1202,7 +1202,7 @@
       ],
       "acceptance": [
         { "id": "AC1", "criterion": "T7 用户能上传真实 PPTX，取得合法图谱，再保存设置并完成诊断微测", "check": "用主金标走 WEB-02/03/04/05 的真实入口，记录图谱就绪耗时与图、题、状态", "evidence": "12 分钟内图谱可用，设置和微测产生持久结果；含讲义的 12 分钟交付另由 QA-01、TRACK-03 验" },
-        { "id": "AC2", "criterion": "使用 TRACK-02 同一版真值及固定节点配对规则，分别报告 S3 节点 F1、S4 gold-input hard 边 F1 及 S1–S7 最终图全类指标", "check": "固定共同基线、输入产物与哈希；以 TRACK-02 真值和 scripts/agent03-pair.ts 复算组件指标（S3 节点、S4 gold-input hard 边）与 S1–S7 最终图全图指标（节点、hard、soft、allEdges）；诱导子图仅作诊断", "evidence": "逐类 P/R/F1、分母及输入哈希；组件门槛验证 AGENT-03/04，GATE-01 门槛（节点 F1 ≥0.70、hard 边 F1 ≥0.65）以 S1–S7 最终图为准" },
+        { "id": "AC2", "criterion": "按 2026-12-30 裁决（选项二）使用 TRACK-02 v1 真值与固定配对规则，验证最终图合法性、节点 F1、零反向冲突与分拆后的边质量指标，并继续纵向报告全类 P/R/F1", "check": "固定共同基线、输入产物与哈希；以 TRACK-02 v1 真值和 scripts/agent03-pair.ts 复算 S3/S4 组件诊断及 S1–S7 最终图节点、hard、soft、allEdges P/R/F1，并分拆 FP（未配对/协议字段或机制依赖/gold_soft/扩展）与 FN（不可达/hub 扇出/线性骨架/基础概念先修），核查双端已配对 hard 边反向冲突与可验证合理边精确率", "evidence": "逐类 P/R/F1、分母、分类清单与输入哈希；GATE-01 门槛以 S1–S7 最终图为准：schema/DAG/证据合法、节点 F1 ≥0.70、双端已配对 hard 边反向冲突=0、可验证合理边精确率 ≥0.75，并如实报告 v1 hard 精确匹配 P/R/F1 与骨干召回率（历史 round 1–3 按原 0.65 门槛保留 FAIL 不改判）" },
         { "id": "AC3", "criterion": "已持久化阶段在 worker 重启后可重放", "check": "在 checkpoint 已提交后中断，再恢复任务并检查各阶段调用", "evidence": "从下一未完成步继续，已提交步骤无重复模型调用及计费" }
       ],
       "artifacts": ["qa_reports/GATE-01-round<N>.md"],
@@ -1812,7 +1812,7 @@
       "owner": "e2e/",
       "priority": "P1",
       "level": "L1",
-      "status": "todo",
+      "status": "done",
       "dependsOn": ["QA-01", "API-04", "WEB-16", "PARSE-11"],
       "specRefs": ["§1.3", "§10.2", "§8.2", "§10.1", "§8.1", "§8.3"],
       "summary": "质量门：无障碍扫描、Lighthouse 首屏 LCP、删除无残留、8 门课抽样导入冒烟。",
