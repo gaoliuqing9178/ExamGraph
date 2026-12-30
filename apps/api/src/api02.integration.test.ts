@@ -359,8 +359,8 @@ describe.skipIf(!PG_TEST)('API-02 讲义接口与优先生成队列（真实 Pos
     expect(outcome.nodes.map((item) => item.nodeId)).toEqual(expected);
 
     const rows = await pool.query<{ node_id: string; status: string }>(
-      'select node_id, status from public.lectures where node_id = any($1::text[])',
-      [nodeIds],
+      'select node_id, status from public.lectures where course_id = $1 and node_id = any($2::text[])',
+      [courseId, nodeIds],
     );
     expect(rows.rows.map((r) => r.node_id).sort()).toEqual([...expected].sort());
     expect(rows.rows.every((r) => r.status === 'verified')).toBe(true);

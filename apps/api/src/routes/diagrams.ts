@@ -341,10 +341,14 @@ async function loadGraphAndPages(
   return { graph, pages };
 }
 
-async function loadLectureForNode(client: PoolClient, nodeId: string): Promise<Lecture | null> {
+async function loadLectureForNode(
+  client: PoolClient,
+  courseId: string,
+  nodeId: string,
+): Promise<Lecture | null> {
   const res = await client.query<{ payload: unknown }>(
-    'select payload from public.lectures where node_id = $1',
-    [nodeId],
+    'select payload from public.lectures where course_id = $1 and node_id = $2',
+    [courseId, nodeId],
   );
   const raw = res.rows[0]?.payload;
   if (raw === undefined) return null;
@@ -408,6 +412,7 @@ async function markJobRunning(pool: Pool, userId: string, jobId: string): Promis
 async function persistDiagramRow(
   client: PoolClient,
   params: {
+    courseId: string;
     nodeId: string;
     seq: number;
     contentHash: string;
@@ -416,14 +421,15 @@ async function persistDiagramRow(
   },
 ): Promise<void> {
   await client.query(
-    `insert into public.diagrams(node_id, seq, content_hash, spec, svg_key, status)
-     values($1, $2, $3, $4::jsonb, $5, $6)
-     on conflict (node_id, seq) do update
+    `insert into public.diagrams(course_id, node_id, seq, content_hash, spec, svg_key, status)
+     values($1, $2, $3, $4, $5::jsonb, $6, $7)
+     on conflict (course_id, node_id, seq) do update
      set content_hash = excluded.content_hash,
          spec = excluded.spec,
          svg_key = excluded.svg_key,
          status = excluded.status`,
     [
+      params.courseId,
       params.nodeId,
       params.seq,
       params.contentHash,
@@ -496,6 +502,7 @@ async function executeDiagramJob(options: {
       if (stateRes.rows[0]?.status === 'cancelled') return false;
 
       await persistDiagramRow(client, {
+        courseId,
         nodeId: node.id,
         seq,
         contentHash,
@@ -639,7 +646,7 @@ export async function enqueueDiagramBatch(
         if (node === undefined) throw new Error('NODE_NOT_FOUND');
 
         const lecture = await withUserContext(pool, userId, (client) =>
-          loadLectureForNode(client, nodeId),
+          loadLectureForNode(client, courseId, nodeId),
         );
         if (lecture === null) throw new Error('LECTURE_NOT_READY');
 
@@ -647,8 +654,8 @@ export async function enqueueDiagramBatch(
         const contentHash = computeExpectedDiagramHash(nodeId, lecture.contentHash, seq);
         const existing = await withUserContext(pool, userId, async (client) => {
           const res = await client.query<{ status: string; svg_key: string | null }>(
-            'select status, svg_key from public.diagrams where node_id = $1 and seq = $2 and content_hash = $3',
-            [nodeId, seq, contentHash],
+            'select status, svg_key from public.diagrams where course_id = $1 and node_id = $2 and seq = $3 and content_hash = $4',
+            [courseId, nodeId, seq, contentHash],
           );
           return res.rows[0] ?? null;
         });
@@ -690,7 +697,7 @@ export async function enqueueDiagramBatch(
           );
           if (stateRes.rows[0]?.status === 'cancelled') return;
 
-          await persistDiagramRow(client, { nodeId, seq, contentHash, spec, svgKey });
+          await persistDiagramRow(client, { courseId, nodeId, seq, contentHash, spec, svgKey });
           if (spec.status === 'degraded') {
             degradedCount += 1;
             await appendEvent(client, jobId, 'asset_failed', {
@@ -792,16 +799,16 @@ export function registerDiagramRoutes(app: FastifyInstance, deps: DiagramRouteDe
           ? await client.query<{ seq: number; spec: unknown; svg_key: string | null; status: string }>(
               `select seq, spec, svg_key, status
                from public.diagrams
-               where node_id = $1
+               where course_id = $1 and node_id = $2
                order by seq desc
                limit 1`,
-              [params.nodeId],
+              [params.id, params.nodeId],
             )
           : await client.query<{ seq: number; spec: unknown; svg_key: string | null; status: string }>(
               `select seq, spec, svg_key, status
                from public.diagrams
-               where node_id = $1 and seq = $2`,
-              [params.nodeId, requestedSeq],
+               where course_id = $1 and node_id = $2 and seq = $3`,
+              [params.id, params.nodeId, requestedSeq],
             );
 
       const row = diagRes.rows[0];
@@ -811,7 +818,7 @@ export function registerDiagramRoutes(app: FastifyInstance, deps: DiagramRouteDe
         try {
           const { graph, pages } = await loadGraphAndPages(client, params.id);
           const node = graph.nodes.find((n) => n.id === params.nodeId);
-          const lecture = await loadLectureForNode(client, params.nodeId);
+          const lecture = await loadLectureForNode(client, params.id, params.nodeId);
           const validation = validateDiagramSpec(spec, {
             lectureText: lecture === null ? '' : buildLectureText(lecture),
             pageText: buildPageText(node, pages),
@@ -886,16 +893,16 @@ export function registerDiagramRoutes(app: FastifyInstance, deps: DiagramRouteDe
           ? await client.query<{ seq: number; svg_key: string | null }>(
               `select seq, svg_key
                from public.diagrams
-               where node_id = $1
+               where course_id = $1 and node_id = $2
                order by seq desc
                limit 1`,
-              [params.nodeId],
+              [params.id, params.nodeId],
             )
           : await client.query<{ seq: number; svg_key: string | null }>(
               `select seq, svg_key
                from public.diagrams
-               where node_id = $1 and seq = $2`,
-              [params.nodeId, requestedSeq],
+               where course_id = $1 and node_id = $2 and seq = $3`,
+              [params.id, params.nodeId, requestedSeq],
             );
       return diagRes.rows[0] ?? null;
     });
@@ -929,7 +936,7 @@ export function registerDiagramRoutes(app: FastifyInstance, deps: DiagramRouteDe
         throw new ApiError(422, 'INVALID_PAYLOAD', '当前档位未启用图表变体生成（L2）', false);
       }
 
-      const lecture = await loadLectureForNode(client, params.nodeId);
+      const lecture = await loadLectureForNode(client, params.id, params.nodeId);
       if (lecture === null) {
         throw new ApiError(422, 'INVALID_PAYLOAD', '讲义尚未就绪，暂无法生成图表', true);
       }
@@ -939,8 +946,8 @@ export function registerDiagramRoutes(app: FastifyInstance, deps: DiagramRouteDe
         content_hash: string;
         svg_key: string | null;
       }>(
-        'select seq, content_hash, svg_key from public.diagrams where node_id = $1 order by seq asc',
-        [params.nodeId],
+        'select seq, content_hash, svg_key from public.diagrams where course_id = $1 and node_id = $2 order by seq asc',
+        [params.id, params.nodeId],
       );
 
       if (!isVariant) {

@@ -322,7 +322,7 @@ describe.runIf(PG_TEST)('API-03 真实入口集成验收', () => {
     );
     const events = await pool.query(
       `select e.id, e.node_id, e.action, e.at from public.learning_events e
-       join public.nodes n on n.id = e.node_id where e.user_id = $1 and n.course_id = $2 order by e.id`,
+       join public.nodes n on n.course_id = e.course_id and n.id = e.node_id where e.user_id = $1 and n.course_id = $2 order by e.id`,
       [userId, courseId],
     );
     return {
@@ -357,14 +357,14 @@ describe.runIf(PG_TEST)('API-03 真实入口集成验收', () => {
     const graphNodes = [ids.a, ids.b, ids.c, ids.d, ids.e];
 
     await pool.query(
-      `insert into public.lectures(node_id, content_hash, payload, source_coverage, status)
-       values ($1, 'lec-hash', '{}'::jsonb, 1, 'verified')`,
-      [ids.a],
+      `insert into public.lectures(course_id, node_id, content_hash, payload, source_coverage, status)
+       values ($1, $2, 'lec-hash', '{}'::jsonb, 1, 'verified')`,
+      [courseId, ids.a],
     );
     await pool.query(
-      `insert into public.audio_assets(hash, node_id, voice_profile_id, storage_key, duration_ms, segments)
-       values ($1, $2, 'voice', 'audio/a.mp3', 1000, '[]'::jsonb)`,
-      [`audio_${ids.a}`, ids.a],
+      `insert into public.audio_assets(hash, course_id, node_id, voice_profile_id, storage_key, duration_ms, segments)
+       values ($1, $2, $3, 'voice', 'audio/a.mp3', 1000, '[]'::jsonb)`,
+      [`audio_${ids.a}`, courseId, ids.a],
     );
     await pool.query(
       `insert into public.jobs(id, kind, course_id, status, progress)
@@ -464,14 +464,14 @@ describe.runIf(PG_TEST)('API-03 真实入口集成验收', () => {
     const { courseId, ids } = await setupCourse(app, user);
 
     await pool.query(
-      `insert into public.lectures(node_id, content_hash, payload, source_coverage, status)
-       values ($1, 'lec-hash', '{}'::jsonb, 1, 'verified')`,
-      [ids.a],
+      `insert into public.lectures(course_id, node_id, content_hash, payload, source_coverage, status)
+       values ($1, $2, 'lec-hash', '{}'::jsonb, 1, 'verified')`,
+      [courseId, ids.a],
     );
     await pool.query(
-      `insert into public.audio_assets(hash, node_id, voice_profile_id, storage_key, duration_ms, segments)
-       values ($1, $2, 'voice', 'audio/a.mp3', 1000, '[]'::jsonb)`,
-      [`audio_${ids.a}`, ids.a],
+      `insert into public.audio_assets(hash, course_id, node_id, voice_profile_id, storage_key, duration_ms, segments)
+       values ($1, $2, $3, 'voice', 'audio/a.mp3', 1000, '[]'::jsonb)`,
+      [`audio_${ids.a}`, courseId, ids.a],
     );
 
     const state = makeState(courseId);

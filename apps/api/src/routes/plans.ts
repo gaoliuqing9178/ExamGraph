@@ -333,7 +333,7 @@ async function loadAssetSnapshot(
   if (nodeIds.length === 0) return { lectureStatus, audioReady, audioNone };
   const lectures = await client.query<{ node_id: string; status: string }>(
     `select l.node_id, l.status from public.lectures l
-     join public.nodes n on n.id = l.node_id
+     join public.nodes n on n.course_id = l.course_id and n.id = l.node_id
      where n.course_id = $1 and l.node_id = any($2::text[])`,
     [courseId, nodeIds],
   );
@@ -345,7 +345,7 @@ async function loadAssetSnapshot(
   }
   const audio = await client.query<{ node_id: string }>(
     `select distinct a.node_id from public.audio_assets a
-     join public.nodes n on n.id = a.node_id
+     join public.nodes n on n.course_id = a.course_id and n.id = a.node_id
      where n.course_id = $1 and a.node_id = any($2::text[])
      union
      select distinct r.node_id from api.node_audio_assets r
@@ -443,7 +443,7 @@ async function deriveImplicitLockedTasks(
   const started = new Set<string>();
   const events = await client.query<{ node_id: string }>(
     `select distinct e.node_id from public.learning_events e
-     join public.nodes n on n.id = e.node_id
+     join public.nodes n on n.course_id = e.course_id and n.id = e.node_id
      where e.user_id = $1 and n.course_id = $2
        and (e.at AT TIME ZONE 'UTC')::date = $3::date`,
     [userId, courseId, today],
@@ -585,11 +585,11 @@ async function persistState(
     const parsedAt = new Date(nodeState.updatedAt);
     const updatedAt = Number.isNaN(parsedAt.getTime()) ? now : parsedAt;
     await client.query(
-      `insert into public.user_node_state(user_id, node_id, p, source, updated_at)
-       values ($1, $2, $3, $4, $5)
-       on conflict (user_id, node_id)
+      `insert into public.user_node_state(user_id, course_id, node_id, p, source, updated_at)
+       values ($1, $2, $3, $4, $5, $6)
+       on conflict (user_id, course_id, node_id)
        do update set p = excluded.p, source = excluded.source, updated_at = excluded.updated_at`,
-      [userId, nodeId, nodeState.p, nodeState.source, updatedAt],
+      [userId, courseId, nodeId, nodeState.p, nodeState.source, updatedAt],
     );
   }
 }

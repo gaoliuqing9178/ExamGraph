@@ -412,17 +412,23 @@ async function emitStageEvent(pool: Pool, userId: string, jobId: string, stage: 
   });
 }
 
-async function persistLectureRow(client: PoolClient, nodeId: string, lecture: Lecture): Promise<void> {
+async function persistLectureRow(
+  client: PoolClient,
+  courseId: string,
+  nodeId: string,
+  lecture: Lecture,
+): Promise<void> {
   await client.query(
-    `insert into public.lectures(node_id, content_hash, payload, source_coverage, status, updated_at)
-     values($1, $2, $3::jsonb, $4, $5, now())
-     on conflict (node_id) do update
+    `insert into public.lectures(course_id, node_id, content_hash, payload, source_coverage, status, updated_at)
+     values($1, $2, $3, $4::jsonb, $5, $6, now())
+     on conflict (course_id, node_id) do update
      set content_hash = excluded.content_hash,
          payload = excluded.payload,
          source_coverage = excluded.source_coverage,
          status = excluded.status,
          updated_at = excluded.updated_at`,
     [
+      courseId,
       nodeId,
       lecture.contentHash,
       JSON.stringify(lecture),
@@ -1174,7 +1180,7 @@ export async function runCourseIngestJob(
           degradedLectureCount += 1;
         }
         await withUserContext(pool, job.userId, async (db) => {
-          await persistLectureRow(db, node.id, lecture);
+          await persistLectureRow(db, job.courseId, node.id, lecture);
           await appendEvent(db, job.jobId, 'asset_ready', {
             kind: 'lecture',
             nodeId: node.id,

@@ -426,7 +426,7 @@ describe.runIf(PG_TEST)('API-01 真实入口集成验收', () => {
     await pool.query(
       `insert into public.nodes(id,course_id,chapter_id,title,node_type,difficulty,minutes,weight,evidence,terms)
        values($1,$2,$3,$4,'concept',2,20,$5::jsonb,$6::jsonb,'[]'::jsonb)
-       on conflict (id) do nothing`,
+       on conflict (course_id, id) do nothing`,
       [
         nodeId,
         courseId,
@@ -971,13 +971,13 @@ describe.runIf(PG_TEST)('API-01 真实入口集成验收', () => {
       [jobA, JSON.stringify({ code: 'PRIVATE_EVENT', message: 'A 私有事件' })],
     );
     await pool.query(
-      `insert into public.user_node_state(user_id,node_id,p,source) values($1,$2,0.5,'quiz')`,
-      [userA, 'nA'],
+      `insert into public.user_node_state(user_id,course_id,node_id,p,source) values($1,$2,$3,0.5,'quiz')`,
+      [userA, courseA, 'nA'],
     );
     await pool.query(
-      `insert into public.learning_events(user_id,node_id,mode,action,seconds,at)
-       values($1,$2,'read','open',1,now())`,
-      [userA, 'nA'],
+      `insert into public.learning_events(user_id,course_id,node_id,mode,action,seconds,at)
+       values($1,$2,$3,'read','open',1,now())`,
+      [userA, courseA, 'nA'],
     );
 
     // 授权用户 A 全部可读

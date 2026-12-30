@@ -118,9 +118,9 @@ describe.skipIf(!PG_TEST)('GATE-02 AC2 批量只读讲义与原页接口', () =>
       );
     }
     await pool.query(
-      `insert into public.lectures(node_id, content_hash, payload, source_coverage, status)
-       values($1, $2, $3::jsonb, 1, 'verified'), ($4, $2, $5::jsonb, 1, 'verified')`,
-      [n1, 'a'.repeat(64), JSON.stringify(makeLecture(n1, docId, 1)), n2, JSON.stringify(makeLecture(n2, docId, 3))],
+      `insert into public.lectures(course_id, node_id, content_hash, payload, source_coverage, status)
+       values($1, $2, $3, $4::jsonb, 1, 'verified'), ($1, $5, $3, $6::jsonb, 1, 'verified')`,
+      [courseId, n1, 'a'.repeat(64), JSON.stringify(makeLecture(n1, docId, 1)), n2, JSON.stringify(makeLecture(n2, docId, 3))],
     );
 
     const app = buildServer({ pool, objectStore: new MemoryObjectStore(), signedUrlSecret: 'test-secret', logger: false });

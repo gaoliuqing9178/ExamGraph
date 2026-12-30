@@ -288,9 +288,9 @@ async function seedCourseFixture(
     if (seedLectures) {
       const lec = makeLecture(n.id);
       await pool.query(
-        `insert into public.lectures(node_id, content_hash, payload, source_coverage, status)
-         values($1, $2, $3::jsonb, $4, $5)`,
-        [n.id, lec.contentHash, JSON.stringify(lec), lec.sourceCoverage, lec.status],
+        `insert into public.lectures(course_id, node_id, content_hash, payload, source_coverage, status)
+         values($1, $2, $3, $4::jsonb, $5, $6)`,
+        [courseId, n.id, lec.contentHash, JSON.stringify(lec), lec.sourceCoverage, lec.status],
       );
     }
   }
@@ -512,8 +512,8 @@ describe.skipIf(!PG_TEST)('AGENT-09 diagram API & batch integration', () => {
     expect(v3.statusCode).toBe(422);
 
     const rowCount = await pool.query<{ c: string }>(
-      'select count(*)::text as c from public.diagrams where node_id = $1',
-      ['n01'],
+      'select count(*)::text as c from public.diagrams where course_id = $1 and node_id = $2',
+      [courseId, 'n01'],
     );
     expect(rowCount.rows[0]?.c).toBe('3');
     expect(counter.calls).toBe(3);
@@ -659,7 +659,7 @@ describe.skipIf(!PG_TEST)('AGENT-09 diagram API & batch integration', () => {
     const dbRows = await pool.query<{ node_id: string; status: string; svg_key: string | null }>(
       `select dg.node_id, dg.status, dg.svg_key
        from public.diagrams dg
-       join public.nodes n on n.id = dg.node_id
+       join public.nodes n on n.course_id = dg.course_id and n.id = dg.node_id
        where n.course_id = $1
        order by dg.node_id asc`,
       [courseId],

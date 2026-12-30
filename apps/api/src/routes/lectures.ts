@@ -382,19 +382,21 @@ async function loadGraphAndPages(
 
 async function persistLecture(
   client: PoolClient,
+  courseId: string,
   nodeId: string,
   lecture: Lecture,
 ): Promise<void> {
   await client.query(
-    `insert into public.lectures(node_id, content_hash, payload, source_coverage, status, updated_at)
-     values($1, $2, $3::jsonb, $4, $5, now())
-     on conflict (node_id) do update
+    `insert into public.lectures(course_id, node_id, content_hash, payload, source_coverage, status, updated_at)
+     values($1, $2, $3, $4::jsonb, $5, $6, now())
+     on conflict (course_id, node_id) do update
      set content_hash = excluded.content_hash,
          payload = excluded.payload,
          source_coverage = excluded.source_coverage,
          status = excluded.status,
          updated_at = excluded.updated_at`,
     [
+      courseId,
       nodeId,
       lecture.contentHash,
       JSON.stringify(lecture),
@@ -489,7 +491,7 @@ async function executeRewriteJob(options: {
       );
       if (stateRes.rows[0]?.status === 'cancelled') return;
 
-      await persistLecture(client, nodeId, lecture);
+      await persistLecture(client, courseId, nodeId, lecture);
       await client.query(
         "update public.jobs set status = 'done', progress = 1 where id = $1",
         [jobId],
@@ -693,7 +695,7 @@ export async function enqueueLectureBatch(
           );
           if (stateRes.rows[0]?.status === 'cancelled') return;
 
-          await persistLecture(client, nodeId, lecture);
+          await persistLecture(client, courseId, nodeId, lecture);
           await client.query(
             `update public.jobs
              set progress = $2,
@@ -789,7 +791,7 @@ export function registerLectureRoutes(app: FastifyInstance, deps: LectureRouteDe
       const rows = await client.query<{ node_id: string; payload: unknown; updated_at: Date | string }>(
         `select l.node_id, l.payload, l.updated_at
          from public.lectures l
-         join public.nodes n on n.id = l.node_id
+         join public.nodes n on n.course_id = l.course_id and n.id = l.node_id
          join public.courses c on c.id = n.course_id
          where c.id = $1 and c.user_id = $2 and n.course_id = $1
          order by l.node_id asc`,
@@ -818,8 +820,8 @@ export function registerLectureRoutes(app: FastifyInstance, deps: LectureRouteDe
       await assertCourseAndNode(client, userId, params.id, params.nodeId);
 
       const lectureRes = await client.query<{ payload: unknown; updated_at: Date | string }>(
-        'select payload, updated_at from public.lectures where node_id = $1',
-        [params.nodeId],
+        'select payload, updated_at from public.lectures where course_id = $1 and node_id = $2',
+        [params.id, params.nodeId],
       );
       const row = lectureRes.rows[0];
       if (row !== undefined) {

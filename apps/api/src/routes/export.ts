@@ -137,7 +137,7 @@ export function registerExportRoutes(app: FastifyInstance, deps: ExportRouteDeps
         }>(
           `select l.node_id, l.content_hash, l.payload, l.source_coverage, l.status, l.updated_at
            from public.lectures l
-           join public.nodes n on n.id = l.node_id
+           join public.nodes n on n.course_id = l.course_id and n.id = l.node_id
            where n.course_id = $1
            order by l.node_id asc`,
           [courseId],
@@ -152,7 +152,7 @@ export function registerExportRoutes(app: FastifyInstance, deps: ExportRouteDeps
         }>(
           `select dg.node_id, dg.seq, dg.content_hash, dg.spec, dg.svg_key, dg.status
            from public.diagrams dg
-           join public.nodes n on n.id = dg.node_id
+           join public.nodes n on n.course_id = dg.course_id and n.id = dg.node_id
            where n.course_id = $1
            order by dg.node_id asc, dg.seq asc`,
           [courseId],
@@ -188,7 +188,7 @@ export function registerExportRoutes(app: FastifyInstance, deps: ExportRouteDeps
         }>(
           `select a.hash, a.node_id, a.voice_profile_id, a.storage_key, a.duration_ms, a.segments
            from public.audio_assets a
-           join public.nodes n on n.id = a.node_id
+           join public.nodes n on n.course_id = a.course_id and n.id = a.node_id
            where n.course_id = $1
            order by a.node_id asc, a.hash asc`,
           [courseId],
@@ -238,7 +238,7 @@ export function registerExportRoutes(app: FastifyInstance, deps: ExportRouteDeps
         }>(
           `select s.node_id, s.p, s.source, s.updated_at
            from public.user_node_state s
-           join public.nodes n on n.id = s.node_id
+           join public.nodes n on n.course_id = s.course_id and n.id = s.node_id
            where s.user_id = $1 and n.course_id = $2
            order by s.node_id asc`,
           [userId, courseId],
@@ -253,7 +253,7 @@ export function registerExportRoutes(app: FastifyInstance, deps: ExportRouteDeps
         }>(
           `select e.id, e.node_id, e.mode, e.action, e.seconds, e.at
            from public.learning_events e
-           join public.nodes n on n.id = e.node_id
+           join public.nodes n on n.course_id = e.course_id and n.id = e.node_id
            where e.user_id = $1 and n.course_id = $2
            order by e.at asc, e.id asc`,
           [userId, courseId],

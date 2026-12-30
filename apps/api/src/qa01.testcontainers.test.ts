@@ -169,8 +169,8 @@ async function assertI10(pool: Pool, userId: string, courseId: string, plan: Pla
 
   const modes = await withUserContext(pool, userId, async (db) => {
     const lecRes = await db.query<{ node_id: string }>(
-      `select node_id from public.lectures where node_id = any($1::text[])`,
-      [mainNodeIds],
+      `select node_id from public.lectures where course_id = $1 and node_id = any($2::text[])`,
+      [courseId, mainNodeIds],
     );
     const audRes = await db.query<{ node_id: string }>(
       `select node_id from api.node_audio_assets where course_id = $1 and status = 'ready'`,
@@ -341,8 +341,8 @@ describe.skipIf(!TC_TEST)('QA-01 AC4 Testcontainers S1–S12 integration & fault
       .map((jd) => jd.nodeId);
     const diagRes = await withUserContext(pool, userId, async (db) => {
       return db.query<{ node_id: string; status: string; spec: unknown }>(
-        'select node_id, status, spec from public.diagrams where node_id = any($1::text[]) and seq = 0',
-        [requiredNodeIds],
+        'select node_id, status, spec from public.diagrams where course_id = $1 and node_id = any($2::text[]) and seq = 0',
+        [courseId, requiredNodeIds],
       );
     });
     const diagByNode = new Map(diagRes.rows.map((r) => [r.node_id, r]));
@@ -378,7 +378,7 @@ describe.skipIf(!TC_TEST)('QA-01 AC4 Testcontainers S1–S12 integration & fault
 
     const lecRows = await withUserContext(pool, userId, async (db) => {
       return db.query<{ status: string }>(
-        'select status from public.lectures where node_id in (select id from public.nodes where course_id = $1)',
+        'select status from public.lectures where course_id = $1',
         [courseId],
       );
     });

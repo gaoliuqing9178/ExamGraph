@@ -190,9 +190,9 @@ async function attachGraphAndLecture(
   );
   const lec = makeSharedLecture(nodeId);
   await pool.query(
-    `insert into public.lectures(node_id, content_hash, payload, source_coverage, status)
-     values ($1, $2, $3::jsonb, $4, $5)`,
-    [nodeId, lec.contentHash, JSON.stringify(lec), lec.sourceCoverage, lec.status],
+    `insert into public.lectures(course_id, node_id, content_hash, payload, source_coverage, status)
+     values ($1, $2, $3, $4::jsonb, $5, $6)`,
+    [courseId, nodeId, lec.contentHash, JSON.stringify(lec), lec.sourceCoverage, lec.status],
   );
 }
 
@@ -696,9 +696,9 @@ describe.skipIf(!PG_ENABLED)('API-04 导出、删除、共享音频保护与账�
     const legacyKey = `audio/${legacyHash}.mp3`;
     await store.put(legacyKey, makeMp3(4, 2));
     await pool.query(
-      `insert into public.audio_assets(hash, node_id, voice_profile_id, storage_key, duration_ms, segments)
-       values($1, 'n-legacy', 'zh-female-warm', $2, 96, '[]'::jsonb)`,
-      [legacyHash, legacyKey],
+      `insert into public.audio_assets(hash, course_id, node_id, voice_profile_id, storage_key, duration_ms, segments)
+       values($1, $2, 'n-legacy', 'zh-female-warm', $3, 96, '[]'::jsonb)`,
+      [legacyHash, cid, legacyKey],
     );
 
     expect(
@@ -776,9 +776,9 @@ describe.skipIf(!PG_ENABLED)('API-04 导出、删除、共享音频保护与账�
       [c1, sharedHash],
     );
     await pool.query(
-      `insert into public.audio_assets(hash, node_id, voice_profile_id, storage_key, duration_ms, segments)
-       values($1, 'n-mix-2', 'zh-female-warm', $2, 120, '[]'::jsonb)`,
-      [sharedHash, sharedKey],
+      `insert into public.audio_assets(hash, course_id, node_id, voice_profile_id, storage_key, duration_ms, segments)
+       values($1, $2, 'n-mix-2', 'zh-female-warm', $3, 120, '[]'::jsonb)`,
+      [sharedHash, c2, sharedKey],
     );
 
     await app.inject({
@@ -940,9 +940,9 @@ describe.skipIf(!PG_ENABLED)('API-04 导出、删除、共享音频保护与账�
     const customKey = 'audio/custom-legacy/a.mp3';
     await inner.put(customKey, makeMp3(4, 6));
     await pool.query(
-      `insert into public.audio_assets(hash, node_id, voice_profile_id, storage_key, duration_ms, segments)
-       values($1, 'n-cust-r', 'zh-female-warm', $2, 96, '[]'::jsonb)`,
-      [customHash, customKey],
+      `insert into public.audio_assets(hash, course_id, node_id, voice_profile_id, storage_key, duration_ms, segments)
+       values($1, $2, 'n-cust-r', 'zh-female-warm', $3, 96, '[]'::jsonb)`,
+      [customHash, cid, customKey],
     );
 
     expect(

@@ -628,11 +628,11 @@ export function registerCourseRoutes(app: FastifyInstance, deps: CourseRouteDeps
           const parsedAt = new Date(nodeState.updatedAt);
           const updatedAt = Number.isNaN(parsedAt.getTime()) ? now() : parsedAt;
           await client.query(
-            `insert into public.user_node_state(user_id,node_id,p,source,updated_at)
-             values($1,$2,$3,$4,$5)
-             on conflict (user_id,node_id)
+            `insert into public.user_node_state(user_id,course_id,node_id,p,source,updated_at)
+             values($1,$2,$3,$4,$5,$6)
+             on conflict (user_id,course_id,node_id)
              do update set p=excluded.p, source=excluded.source, updated_at=excluded.updated_at`,
-            [userId, nodeId, nodeState.p, nodeState.source, updatedAt],
+            [userId, params.id, nodeId, nodeState.p, nodeState.source, updatedAt],
           );
         }
       }
@@ -726,9 +726,9 @@ export function registerCourseRoutes(app: FastifyInstance, deps: CourseRouteDeps
       }
       for (const event of events) {
         await client.query(
-          `insert into public.learning_events(user_id,node_id,mode,action,seconds,at)
-           values($1,$2,$3,$4,$5,$6)`,
-          [userId, event.nodeId, event.mode, event.action, event.seconds, new Date(event.at)],
+          `insert into public.learning_events(user_id,course_id,node_id,mode,action,seconds,at)
+           values($1,$2,$3,$4,$5,$6,$7)`,
+          [userId, params.id, event.nodeId, event.mode, event.action, event.seconds, new Date(event.at)],
         );
       }
     });

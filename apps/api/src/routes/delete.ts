@@ -120,7 +120,7 @@ async function collectCourseAssets(
   );
   const svgKeysRes = await client.query<{ svg_key: string | null }>(
     `select dg.svg_key from public.diagrams dg
-     join public.nodes n on n.id = dg.node_id
+     join public.nodes n on n.course_id = dg.course_id and n.id = dg.node_id
      where n.course_id = $1 and dg.svg_key is not null`,
     [courseId],
   );
@@ -131,7 +131,7 @@ async function collectCourseAssets(
   );
   const legacyAudioRes = await client.query<{ hash: string; storage_key: string }>(
     `select a.hash, a.storage_key from public.audio_assets a
-     join public.nodes n on n.id = a.node_id
+     join public.nodes n on n.course_id = a.course_id and n.id = a.node_id
      where n.course_id = $1`,
     [courseId],
   );
@@ -532,26 +532,26 @@ async function countCourseResiduals(
     countOne('select count(*)::text as n from public.nodes where course_id = $1', [courseId]),
     countOne('select count(*)::text as n from public.edges where course_id = $1', [courseId]),
     countOne(
-      'select count(*)::text as n from public.lectures l join public.nodes n on n.id = l.node_id where n.course_id = $1',
+      'select count(*)::text as n from public.lectures l join public.nodes n on n.course_id = l.course_id and n.id = l.node_id where n.course_id = $1',
       [courseId],
     ),
     countOne(
-      'select count(*)::text as n from public.diagrams dg join public.nodes n on n.id = dg.node_id where n.course_id = $1',
+      'select count(*)::text as n from public.diagrams dg join public.nodes n on n.course_id = dg.course_id and n.id = dg.node_id where n.course_id = $1',
       [courseId],
     ),
     countOne('select count(*)::text as n from api.node_audio_assets where course_id = $1', [courseId]),
     countOne(
-      'select count(*)::text as n from public.audio_assets a join public.nodes n on n.id = a.node_id where n.course_id = $1',
+      'select count(*)::text as n from public.audio_assets a join public.nodes n on n.course_id = a.course_id and n.id = a.node_id where n.course_id = $1',
       [courseId],
     ),
     countOne('select count(*)::text as n from public.quiz_items where course_id = $1', [courseId]),
     countOne('select count(*)::text as n from public.plans where course_id = $1', [courseId]),
     countOne(
-      'select count(*)::text as n from public.user_node_state s join public.nodes n on n.id = s.node_id where n.course_id = $1',
+      'select count(*)::text as n from public.user_node_state s join public.nodes n on n.course_id = s.course_id and n.id = s.node_id where n.course_id = $1',
       [courseId],
     ),
     countOne(
-      'select count(*)::text as n from public.learning_events e join public.nodes n on n.id = e.node_id where n.course_id = $1',
+      'select count(*)::text as n from public.learning_events e join public.nodes n on n.course_id = e.course_id and n.id = e.node_id where n.course_id = $1',
       [courseId],
     ),
     countOne('select count(*)::text as n from public.jobs where course_id = $1', [courseId]),

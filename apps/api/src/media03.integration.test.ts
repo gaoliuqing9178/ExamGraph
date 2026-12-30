@@ -232,9 +232,9 @@ async function seedCourseWithLectures(
     const lecture = lectures[node.id];
     if (lecture !== undefined) {
       await pool.query(
-        `insert into public.lectures(node_id, content_hash, payload, source_coverage, status)
-         values ($1, $2, $3::jsonb, $4, $5)`,
-        [node.id, lecture.contentHash, JSON.stringify(lecture), lecture.sourceCoverage, lecture.status],
+        `insert into public.lectures(course_id, node_id, content_hash, payload, source_coverage, status)
+         values ($1, $2, $3, $4::jsonb, $5, $6)`,
+        [courseId, node.id, lecture.contentHash, JSON.stringify(lecture), lecture.sourceCoverage, lecture.status],
       );
     }
   }

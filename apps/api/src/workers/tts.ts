@@ -300,7 +300,7 @@ async function loadLectureAndPages(
   const lecRes = await client.query<{ payload: unknown }>(
     `select l.payload
      from public.lectures l
-     join public.nodes n on n.id = l.node_id
+     join public.nodes n on n.course_id = l.course_id and n.id = l.node_id
      where n.course_id = $1 and l.node_id = $2`,
     [courseId, nodeId],
   );
@@ -438,7 +438,7 @@ async function bindCachedAudio(options: {
          script_text, script_segments, chunk_keys, error_code, updated_at
        )
        values($1, $2, $3, $4, 'ready', $5, $6::jsonb, '[]'::jsonb, null, $7)
-       on conflict (node_id) do update
+       on conflict (course_id, node_id) do update
        set voice_profile_id = excluded.voice_profile_id,
            hash = excluded.hash,
            status = 'ready',
@@ -655,7 +655,7 @@ async function executeAudioJob(options: {
            script_text, script_segments, chunk_keys, error_code, updated_at
          )
          values($1, $2, $3, $4, 'ready', $5, $6::jsonb, '[]'::jsonb, null, $7)
-         on conflict (node_id) do update
+         on conflict (course_id, node_id) do update
          set voice_profile_id = excluded.voice_profile_id,
              hash = excluded.hash,
              status = 'ready',
@@ -725,7 +725,7 @@ async function executeAudioJob(options: {
                script_text, script_segments, chunk_keys, error_code, updated_at
              )
              values($1, $2, $3, null, 'failed', $4, $5::jsonb, '[]'::jsonb, $6, $7)
-             on conflict (node_id) do update
+             on conflict (course_id, node_id) do update
              set voice_profile_id = excluded.voice_profile_id,
                  hash = null,
                  status = 'failed',
@@ -827,7 +827,7 @@ export async function enqueueAudioBatch(
 
     const lectureRes = await client.query<{ node_id: string; payload: unknown }>(
       `select l.node_id, l.payload from public.lectures l
-       join public.nodes n on n.id = l.node_id
+       join public.nodes n on n.course_id = l.course_id and n.id = l.node_id
        where n.course_id = $1
        order by l.node_id asc`,
       [courseId],
@@ -921,7 +921,7 @@ export async function enqueueAudioBatch(
            script_text, script_segments, chunk_keys, error_code, updated_at
          )
          values($1, $2, $3, null, 'none', $4, $5::jsonb, '[]'::jsonb, 'TTS_BUDGET_EXCEEDED', $6)
-         on conflict (node_id) do update
+         on conflict (course_id, node_id) do update
          set voice_profile_id = excluded.voice_profile_id,
              hash = null,
              status = 'none',
@@ -956,7 +956,7 @@ export async function enqueueAudioBatch(
            script_text, script_segments, chunk_keys, error_code, updated_at
          )
          values($1, $2, $3, null, 'pending', $4, $5::jsonb, '[]'::jsonb, null, $6)
-         on conflict (node_id) do update
+         on conflict (course_id, node_id) do update
          set voice_profile_id = excluded.voice_profile_id,
              hash = null,
              status = 'pending',
@@ -1163,7 +1163,7 @@ export function registerAudioRoutes(app: FastifyInstance, deps: AudioRouteDeps):
       }>(
         `select a.hash, a.voice_profile_id, a.storage_key, a.duration_ms, a.segments
          from public.audio_assets a
-         join public.nodes n on n.id = a.node_id
+         join public.nodes n on n.course_id = a.course_id and n.id = a.node_id
          where n.course_id = $1 and a.node_id = $2
          limit 1`,
         [params.id, params.nodeId],
@@ -1234,7 +1234,7 @@ export function registerAudioRoutes(app: FastifyInstance, deps: AudioRouteDeps):
       }
       const legacy = await client.query<{ storage_key: string }>(
         `select a.storage_key from public.audio_assets a
-         join public.nodes n on n.id = a.node_id
+         join public.nodes n on n.course_id = a.course_id and n.id = a.node_id
          where n.course_id = $1 and a.node_id = $2 limit 1`,
         [params.id, params.nodeId],
       );
@@ -1283,7 +1283,7 @@ export function registerAudioRoutes(app: FastifyInstance, deps: AudioRouteDeps):
       }
       const legacy = await client.query<{ storage_key: string }>(
         `select a.storage_key from public.audio_assets a
-         join public.nodes n on n.id = a.node_id
+         join public.nodes n on n.course_id = a.course_id and n.id = a.node_id
          where n.course_id = $1 and a.node_id = $2 limit 1`,
         [params.id, params.nodeId],
       );
@@ -1359,7 +1359,7 @@ export function registerAudioRoutes(app: FastifyInstance, deps: AudioRouteDeps):
       } else {
         const legacy = await pool.query<{ storage_key: string }>(
           `select a.storage_key from public.audio_assets a
-           join public.nodes n on n.id = a.node_id
+           join public.nodes n on n.course_id = a.course_id and n.id = a.node_id
            join public.courses c on c.id = n.course_id
            where n.course_id = $1 and a.node_id = $2
              and not exists (select 1 from api.course_deletions cd where cd.course_id = c.id)
@@ -1466,7 +1466,7 @@ export function registerAudioRoutes(app: FastifyInstance, deps: AudioRouteDeps):
            script_text, script_segments, chunk_keys, error_code, updated_at
          )
          values($1, $2, $3, null, 'pending', $4, $5::jsonb, '[]'::jsonb, null, $6)
-         on conflict (node_id) do update
+         on conflict (course_id, node_id) do update
          set voice_profile_id = excluded.voice_profile_id,
              hash = null,
              status = 'pending',
