@@ -36,6 +36,13 @@
       "when": 1798620000000,
       "tag": "0004_course_scoped_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798625000000,
+      "tag": "0005_deletion_audio_keys_repair",
+      "breakpoints": true
     }
   ]
 }
