@@ -13,6 +13,7 @@ import { DependencyTypeSchema } from '@examgraph/schema';
 import pLimit from 'p-limit';
 import { z } from 'zod';
 
+import { isFatalUpstreamError } from '../llm/client.js';
 import { stageScope, type StageClient, type StageJob, type StageRunOptions } from './common.js';
 import { loadPrompt } from './prompt.js';
 
@@ -453,7 +454,7 @@ async function runPhase(
     const parsed = S4OutputSchema.parse(response.data);
     return { ok: true, edges: parsed.edges, promptTokens: response.usage.promptTokens };
   } catch (error) {
-    if (options.signal?.aborted) throw error;
+    if (options.signal?.aborted || isFatalUpstreamError(error)) throw error;
     return {
       ok: false,
       edges: [],
@@ -640,7 +641,7 @@ async function runVerifyPhase(
     const parsed = S4VerifyOutputSchema.parse(response.data);
     return { ok: true, decisions: parsed.decisions, promptTokens: response.usage.promptTokens };
   } catch (error) {
-    if (options.signal?.aborted) throw error;
+    if (options.signal?.aborted || isFatalUpstreamError(error)) throw error;
     return {
       ok: false,
       decisions: [],

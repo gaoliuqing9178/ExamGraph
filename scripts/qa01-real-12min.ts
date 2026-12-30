@@ -255,7 +255,7 @@ async function main(): Promise<void> {
          j.checkpoint->'output'->>'graphReadyAt' as graph_ready_at,
          (j.checkpoint->'usage'->>'prompt')::int as usage_prompt,
          (j.checkpoint->'usage'->>'completion')::int as usage_completion,
-         (select count(*)::text from public.lectures where node_id in (select id from public.nodes where course_id = $2)) as lectures,
+         (select count(*)::text from public.lectures where course_id = $2) as lectures,
          (select count(*)::text from public.quiz_items where course_id = $2) as quizzes
        from public.jobs j
        where j.id = $1`,
@@ -305,7 +305,7 @@ async function main(): Promise<void> {
       firstLectureHttpStatus,
       totalDoneMs,
       ac2Within12Min: firstLectureReadyMs !== null && firstLectureReadyMs <= TWELVE_MIN_MS,
-      spec13Within6MinRef: firstLectureReadyMs !== null && firstLectureReadyMs <= SIX_MIN_MS,
+      spec13Within6MinRef: totalDoneMs !== null && totalDoneMs <= SIX_MIN_MS,
       lectureCount: Number(row.lectures),
       quizCount: Number(row.quizzes),
       stageHashKeys: Object.keys(row.stage_hashes ?? {}).sort(),

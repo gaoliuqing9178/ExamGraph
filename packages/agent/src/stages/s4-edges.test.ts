@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { LLMRequest, LLMResponse, Scope, Usage } from '../index.js';
 import {
+  ModelFailure,
   S4_CROSS_TOKEN_RATIO_LIMIT,
   S4_PROMPT_VERSION,
   S4OutputSchema,
@@ -340,6 +341,14 @@ describe('AGENT-04 S4 先修依赖推理', () => {
         signal: controller.signal,
       }),
     ).rejects.toThrow('ABORTED');
+
+    const { client: fatalCrossClient } = stubClient((_req, scope) => {
+      if (scope.stepKey === 'S4:cross') return new ModelFailure('LLM_UPSTREAM_HTTP_402', 402);
+      return { edges: [] };
+    });
+    await expect(
+      extractEdges({ nodes, chapters }, fatalCrossClient, job),
+    ).rejects.toThrow('LLM_UPSTREAM_HTTP_402');
   });
 
   it('AC3 统计章内与跨章 promptTokens 及比例，超过 60% 时告警', async () => {

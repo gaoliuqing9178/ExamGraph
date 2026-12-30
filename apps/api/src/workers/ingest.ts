@@ -46,7 +46,7 @@ import {
   type Stage,
   type StageClient,
 } from '@examgraph/agent';
-import { parsePptx } from '@examgraph/docparse';
+import { parsePdf, parsePptx, type PdfOcrAdapter } from '@examgraph/docparse';
 import {
   CourseGraphSchema,
   DocPageSchema,
@@ -62,6 +62,8 @@ import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 
 import { monthKey } from '../config.js';
+import { createPdfJsAdapter } from '../adapters/pdfjs.js';
+import { createTesseractOcrAdapter, resolveTesseractBinary } from '../adapters/tesseract-ocr.js';
 import { withUserContext } from '../db.js';
 import { runJob } from '../queue.js';
 import type { IngestJob } from '../routes/jobs.js';
@@ -305,6 +307,8 @@ export interface IngestPipelineOptions {
   s4StageClient?: StageClient;
   /** 可选 S4 跨章模式（默认 top5；recall_verify 仅作显式实验开关）。 */
   s4CrossMode?: 'top5' | 'recall_verify';
+  /** 可选 PDF OCR 适配器（传 null 强制禁用 OCR；未传时若本机存在 Tesseract 且未设 OCR_DISABLE=1 则自动启用）。 */
+  pdfOcrAdapter?: PdfOcrAdapter | null;
   /** 可选：写入 CourseGraph.pipeline.models 的阶段模型标识。 */
   modelLabels?: Record<string, string>;
   referenceYear?: number;
@@ -666,7 +670,11 @@ export async function runCourseIngestJob(
   const makeStageClient = (ctx: {
     request: <T>(req: LLMRequest<T>) => Promise<LLMResponse<T>>;
   }): StageClient => ({
-    request: (_scope, req) => ctx.request(req),
+    request: (scope, req) =>
+      ctx.request({
+        ...req,
+        ...(req.diagnosticStepKey === undefined ? { diagnosticStepKey: scope.stepKey } : {}),
+      }),
   });
 
   const s1 = defineStep(z.object({}), S1StateSchema, {
@@ -725,6 +733,70 @@ export async function runCourseIngestJob(
             sha256: doc.sha256,
             layoutMismatch: false,
           });
+        } else if (doc.kind === 'pdf') {
+          const existing = await withUserContext(pool, job.userId, async (client) => {
+            const res = await client.query<{ c: string }>(
+              'select count(*)::text as c from public.doc_pages where doc_id = $1',
+              [doc.id],
+            );
+            return Number(res.rows[0]?.c ?? 0);
+          });
+          if (existing > 0) {
+            totalPages += existing;
+            docMetas.push({
+              docId: doc.id,
+              name: doc.filename,
+              kind: doc.kind,
+              pages: Math.max(1, existing),
+              sha256: doc.sha256,
+              layoutMismatch: false,
+            });
+          } else {
+            const plainBytes = new Uint8Array(stored.body.byteLength);
+            plainBytes.set(stored.body);
+            const ocrAdapter =
+              options.pdfOcrAdapter === undefined
+                ? process.env['OCR_DISABLE'] !== '1' && resolveTesseractBinary() !== null
+                  ? createTesseractOcrAdapter()
+                  : undefined
+                : (options.pdfOcrAdapter ?? undefined);
+            const parsedPages = await parsePdf({
+              bytes: plainBytes,
+              docId: doc.id,
+              adapter: createPdfJsAdapter(),
+              ...(ocrAdapter === undefined ? {} : { ocr: ocrAdapter }),
+            });
+            const ocrDegradedCount = parsedPages.filter((p) =>
+              (p.diagnostics ?? []).some((d) => d.code === 'ocr_degraded'),
+            ).length;
+            if (ocrDegradedCount > 0) {
+              warnings.push(
+                `文档 ${doc.filename}（pdf）有 ${ocrDegradedCount}/${parsedPages.length} 页缺少可用文本层，已按 OCR 降级保留页框。`,
+              );
+            }
+            await withUserContext(pool, job.userId, async (client) => {
+              await client.query('delete from public.doc_pages where doc_id = $1', [doc.id]);
+              for (const page of parsedPages) {
+                await client.query(
+                  `insert into public.doc_pages(doc_id, page, layout) values($1, $2, $3::jsonb)`,
+                  [doc.id, page.page, JSON.stringify(page)],
+                );
+              }
+              await client.query(
+                "update public.documents set pages = $2, parse_status = 'done' where id = $1",
+                [doc.id, parsedPages.length],
+              );
+            });
+            totalPages += parsedPages.length;
+            docMetas.push({
+              docId: doc.id,
+              name: doc.filename,
+              kind: doc.kind,
+              pages: Math.max(1, parsedPages.length),
+              sha256: doc.sha256,
+              layoutMismatch: false,
+            });
+          }
         } else {
           const existing = await withUserContext(pool, job.userId, async (client) => {
             const res = await client.query<{ c: string }>(

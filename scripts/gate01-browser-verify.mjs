@@ -270,7 +270,7 @@ async function main() {
     const stateRes = await pool.query(
       `select count(*)::int as n
        from public.user_node_state uns
-       join public.nodes n on n.id = uns.node_id
+       join public.nodes n on n.course_id = uns.course_id and n.id = uns.node_id
        where n.course_id = $1`,
       [courseId],
     );

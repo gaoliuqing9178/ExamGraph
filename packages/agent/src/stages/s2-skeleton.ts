@@ -7,12 +7,16 @@
 import type { DocPage } from '@examgraph/schema';
 import { z } from 'zod';
 
+import { isFatalUpstreamError } from '../llm/client.js';
 import { stageScope, type StageClient, type StageJob, type StageRunOptions } from './common.js';
 import { loadPrompt } from './prompt.js';
 
 export const S2_PROMPT_VERSION = 's2_v1';
 const S2_PROMPT_FILE = 's2_v1.md';
 const FALLBACK_CHUNK_PAGES = 25;
+const OVERSIZED_DOC_MIN_PAGES = 60;
+const OVERSIZED_CHAPTER_MAX_PAGES = 45;
+const OVERSIZED_CANDIDATE_MIN_GAP = 10;
 
 export interface S2SkeletonInput {
   pages: readonly DocPage[];
@@ -302,6 +306,76 @@ function mergeTinyAdjacentChapters(raw: S2Chapter[]): S2Chapter[] {
   }));
 }
 
+function splitOversizedChapters(
+  chapters: readonly S2Chapter[],
+  docs: readonly DocInfo[],
+  candidates: readonly ChapterCandidate[],
+): { chapters: S2Chapter[]; warnings: string[] } {
+  const maxPageByDoc = new Map(docs.map((d) => [d.docId, d.maxPage]));
+  const result: S2Chapter[] = [];
+  const warnings: string[] = [];
+
+  const subChunk = (docId: string, baseTitle: string, from: number, to: number): S2Chapter[] => {
+    const out: S2Chapter[] = [];
+    for (let start = from; start <= to; start += FALLBACK_CHUNK_PAGES) {
+      const end = Math.min(to, start + FALLBACK_CHUNK_PAGES - 1);
+      out.push({
+        id: 'tmp',
+        title: start === from && end === to ? baseTitle : `${baseTitle}（第 ${start}–${end} 页）`,
+        order: 0,
+        docId,
+        pageFrom: start,
+        pageTo: end,
+      });
+    }
+    return out;
+  };
+
+  for (const ch of chapters) {
+    const docMax = maxPageByDoc.get(ch.docId) ?? 0;
+    const span = ch.pageTo - ch.pageFrom + 1;
+    if (docMax < OVERSIZED_DOC_MIN_PAGES || span <= OVERSIZED_CHAPTER_MAX_PAGES) {
+      result.push(ch);
+      continue;
+    }
+    // 优先沿规则候选标题（间距 >= 10 页，避开相邻页重复标题）切分；仍超 45 页的区段再按 25 页细分
+    const splits: ChapterCandidate[] = [];
+    let lastPage = ch.pageFrom;
+    const eligible = candidates
+      .filter((c) => c.docId === ch.docId && c.page > ch.pageFrom && c.page <= ch.pageTo)
+      .sort((a, b) => a.page - b.page);
+    for (const c of eligible) {
+      if (c.page - lastPage < OVERSIZED_CANDIDATE_MIN_GAP) continue;
+      if (ch.pageTo - c.page + 1 < OVERSIZED_CANDIDATE_MIN_GAP) continue;
+      splits.push(c);
+      lastPage = c.page;
+    }
+    const pieces: S2Chapter[] = [];
+    if (splits.length > 0) {
+      let cursor = ch.pageFrom;
+      let cursorTitle = ch.title;
+      for (const s of splits) {
+        const segEnd = s.page - 1;
+        pieces.push(...subChunk(ch.docId, cursorTitle, cursor, segEnd));
+        cursor = s.page;
+        cursorTitle = collapse(s.title).slice(0, 60);
+      }
+      pieces.push(...subChunk(ch.docId, cursorTitle, cursor, ch.pageTo));
+    } else {
+      pieces.push(...subChunk(ch.docId, ch.title, ch.pageFrom, ch.pageTo));
+    }
+    warnings.push(
+      `S2: 检测到超长章节「${ch.title}」（第 ${ch.pageFrom}–${ch.pageTo} 页，共 ${span} 页），已按${splits.length > 0 ? '规则候选与' : ''}页块切分为 ${pieces.length} 章。`,
+    );
+    result.push(...pieces);
+  }
+
+  return {
+    chapters: result.map((ch, index) => ({ ...ch, id: `ch${index + 1}`, order: index })),
+    warnings,
+  };
+}
+
 export async function splitChapters(
   input: S2SkeletonInput,
   client: StageClient,
@@ -327,6 +401,8 @@ export async function splitChapters(
       user: buildS2UserPrompt(input, docs, candidates),
       schema,
       temperature: 0.1,
+      maxTokens: 2048,
+      reasoningEffort: 'off',
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
       ...(options.signal === undefined ? {} : { signal: options.signal }),
     });
@@ -345,14 +421,18 @@ export async function splitChapters(
         pageTo: chapter.pageTo,
       }),
     );
-    const chapters = mergeTinyAdjacentChapters(rawChapters);
-    const warnings =
-      chapters.length < rawChapters.length
-        ? [`S2: 已自动合并 ${rawChapters.length - chapters.length} 个过短相邻章节（<8 页且合并后 ≤25 页）。`]
-        : [];
+    const mergedChapters = mergeTinyAdjacentChapters(rawChapters);
+    const guarded = splitOversizedChapters(mergedChapters, docs, candidates);
+    const chapters = guarded.chapters;
+    const warnings = [
+      ...(mergedChapters.length < rawChapters.length
+        ? [`S2: 已自动合并 ${rawChapters.length - mergedChapters.length} 个过短相邻章节（<8 页且合并后 ≤25 页）。`]
+        : []),
+      ...guarded.warnings,
+    ];
     return { chapters, warnings, degraded: false, promptVersion: S2_PROMPT_VERSION };
   } catch (error) {
-    if (options.signal?.aborted) throw error;
+    if (options.signal?.aborted || isFatalUpstreamError(error)) throw error;
     const reason = error instanceof Error ? error.message : String(error);
     return fallbackSkeleton(docs, reason);
   }

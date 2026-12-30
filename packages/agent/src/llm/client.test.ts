@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { LLMClient, ProviderError, MemoryLedger, routesFromEnv } from '../index.js';
+import {
+  LLMClient,
+  ModelFailure,
+  ProviderError,
+  MemoryLedger,
+  isFatalUpstreamError,
+  routesFromEnv,
+} from '../index.js';
 import type { Provider, ProviderRequest } from '../index.js';
 import { closedFields } from './partial.js';
 const routes = routesFromEnv({
@@ -249,5 +256,45 @@ it('AC4 late persistence failure is observable and blocks further calls', async 
   await expect(client.request(scope, { ...req, timeoutMs: 5 })).rejects.toThrow('TIMEOUT');
   await expect(client.settleUsage()).rejects.toThrow('storage failed');
   await expect(client.request(scope, req)).rejects.toThrow('USAGE_PERSIST_FAILED');
+  expect(calls).toBe(1);
+});
+it.each([401, 402, 403] as const)(
+  'fatal upstream HTTP %i fails fast without retry and preserves status',
+  async (status) => {
+    let calls = 0;
+    const { client, delays } = setup(async () => {
+      calls += 1;
+      throw new ProviderError(status);
+    });
+    let caught: unknown;
+    try {
+      await client.request(scope, req);
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(ModelFailure);
+    expect((caught as ModelFailure).message).toBe(`LLM_UPSTREAM_HTTP_${status}`);
+    expect((caught as ModelFailure).status).toBe(status);
+    expect(isFatalUpstreamError(caught)).toBe(true);
+    expect(calls).toBe(1);
+    expect(delays).toEqual([]);
+  },
+);
+it('HTTP 400 keeps generic LLM_UPSTREAM_ERROR and is not marked fatal billing/auth', async () => {
+  let calls = 0;
+  const { client } = setup(async () => {
+    calls += 1;
+    throw new ProviderError(400);
+  });
+  let caught: unknown;
+  try {
+    await client.request(scope, req);
+  } catch (error) {
+    caught = error;
+  }
+  expect(caught).toBeInstanceOf(ModelFailure);
+  expect((caught as ModelFailure).message).toBe('LLM_UPSTREAM_ERROR');
+  expect((caught as ModelFailure).status).toBe(400);
+  expect(isFatalUpstreamError(caught)).toBe(false);
   expect(calls).toBe(1);
 });

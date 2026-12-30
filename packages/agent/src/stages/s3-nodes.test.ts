@@ -6,8 +6,10 @@ import { describe, expect, it } from 'vitest';
 
 import type { LLMRequest, LLMResponse, Scope } from '../index.js';
 import {
+  ModelFailure,
   S3_PROMPT_VERSION,
   buildChapterExtractionInput,
+  buildCompactChapterExtractionInput,
   extractNodes,
   type S2Chapter,
   type StageClient,
@@ -131,6 +133,40 @@ describe('AGENT-03 S3 知识点抽取', () => {
     expect([...(built.refs.get(1) ?? [])].sort()).toEqual(['note!sp2', 'sp2', 'sp3', 'sp4']);
     expect([...(built.refs.get(2) ?? [])].sort()).toEqual(['sp2', 'sp3']);
     expect(buildChapterExtractionInput(ch, pages).text).toBe(built.text);
+  });
+
+  it('紧凑渲染保留页码/块 ID/顺序/引用集合/非默认标记，省略默认 kind=text role=body', () => {
+    const ch = chapter('ch1', 'dA', 1, 2, '紧凑渲染测试');
+    const pages: DocPage[] = [
+      page('dA', 1, [
+        textBlock('b1', 'title', 0, '标题甲'),
+        textBlock('b2', 'body', 1, '正文乙'),
+        noteBlock('note!b1', '备注丙'),
+        { id: 'b3', kind: 'table', role: 'body', order: 2, text: 'A | B' },
+        { id: 'b4', kind: 'formula', role: 'body', order: 3, text: 'E=mc^2' },
+        imageBlock('b5', 4, '结构图', ['核心词']),
+      ]),
+      page('dA', 2, [textBlock('b1', 'body', 0, '跨页同名块正文')]),
+      page('dB', 1, [textBlock('b1', 'body', 0, '异文档干扰正文')]),
+    ];
+    const legacy = buildChapterExtractionInput(ch, pages);
+    const compact = buildCompactChapterExtractionInput(ch, pages);
+    expect(compact.refs).toEqual(legacy.refs);
+    expect(compact.text).toContain('=== p1 ===');
+    expect(compact.text).toContain('=== p2 ===');
+    expect(compact.text).toContain('[b1 role=title] 标题甲');
+    expect(compact.text).toContain('[b2] 正文乙');
+    expect(compact.text).toContain('[note!b1 kind=note role=note] 备注丙');
+    expect(compact.text).toContain('[b3 kind=table] A | B');
+    expect(compact.text).toContain('[b4 kind=formula] E=mc^2');
+    expect(compact.text).toContain('[b5 kind=image] caption: 结构图 | keyTerms: 核心词');
+    expect(compact.text).toContain('[b1] 跨页同名块正文');
+    expect(compact.text).not.toContain('doc=dA');
+    expect(compact.text).not.toContain('kind=text');
+    expect(compact.text).not.toContain('role=body');
+    expect(compact.text).not.toContain('异文档干扰正文');
+    expect(compact.text.indexOf('[b1 role=title]')).toBeLessThan(compact.text.indexOf('[b2]'));
+    expect(compact.text.indexOf('=== p1 ===')).toBeLessThan(compact.text.indexOf('=== p2 ==='));
   });
 
   it('按章抽取并汇总节点与全课术语表，字段齐全且输出可复现', async () => {
@@ -297,7 +333,7 @@ describe('AGENT-03 S3 知识点抽取', () => {
     const seenUsers: string[] = [];
     const handler = (req: LLMRequest<unknown>) => {
       seenUsers.push(req.user);
-      if (req.user.includes(noteText) && req.user.includes(`block=${noteId}`)) {
+      if (req.user.includes(noteText) && req.user.includes(`[${noteId} kind=note role=note]`)) {
         return {
           nodes: [
             rawNode({
@@ -324,9 +360,8 @@ describe('AGENT-03 S3 知识点抽取', () => {
     const withNotes = await extractNodes({ pages, chapters }, stubClient(handler).client, job);
     expect(seenUsers).toHaveLength(1);
     expect(seenUsers[0]).toContain(noteText);
-    expect(seenUsers[0]).toContain(
-      `[doc=d1 page=1 block=${noteId} kind=note role=note]`,
-    );
+    expect(seenUsers[0]).toContain(`[${noteId} kind=note role=note]`);
+    expect(seenUsers[0]).not.toContain('doc=d1 page=1 block=');
     expect(withNotes.nodes).toHaveLength(1);
     expect(withNotes.nodes[0]?.summary).toContain(noteText);
     expect(withNotes.nodes[0]?.evidence).toEqual([
@@ -344,7 +379,7 @@ describe('AGENT-03 S3 知识点抽取', () => {
     );
     expect(seenUsers).toHaveLength(2);
     expect(seenUsers[1]).not.toContain(noteText);
-    expect(seenUsers[1]).not.toContain(`block=${noteId}`);
+    expect(seenUsers[1]).not.toContain(`[${noteId} kind=note role=note]`);
     expect(withoutNotes.nodes).toHaveLength(1);
     expect(withoutNotes.nodes[0]?.title).toBe('Sliding window body only');
     expect(withoutNotes.nodes[0]?.summary).not.toContain(noteText);
@@ -383,6 +418,24 @@ describe('AGENT-03 S3 知识点抽取', () => {
     expect(result.warnings.join('\n')).toContain('ch1');
     expect(result.warnings.join('\n')).toContain('重试 2 次');
     expect(result.warnings.join('\n')).toContain('待补');
+  });
+
+  it('HTTP 402 上游计费失败立即终止且不重试、不调用后续章节', async () => {
+    const pages = [
+      simplePage('dA', 1, 'A1', '内容 A1'),
+      simplePage('dB', 1, 'B1', '内容 B1'),
+    ];
+    const chapters = [chapter('ch1', 'dA', 1, 1, '章一'), chapter('ch2', 'dB', 1, 1, '章二')];
+    const calls = { 'S3:ch1': 0, 'S3:ch2': 0 };
+    const { client } = stubClient((_req, scope) => {
+      const key = scope.stepKey as 'S3:ch1' | 'S3:ch2';
+      calls[key] += 1;
+      return new ModelFailure('LLM_UPSTREAM_HTTP_402', 402);
+    });
+    await expect(
+      extractNodes({ pages, chapters }, client, job, { concurrency: 1 }),
+    ).rejects.toThrow('LLM_UPSTREAM_HTTP_402');
+    expect(calls).toEqual({ 'S3:ch1': 1, 'S3:ch2': 0 });
   });
 
   it('并发完成顺序打乱时仍按章节顺序汇总，空章节不调用模型', async () => {

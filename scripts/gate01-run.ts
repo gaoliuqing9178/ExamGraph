@@ -10,12 +10,21 @@
  *   （节点 F1 ≥ 0.70、hard 边 F1 ≥ 0.65 以 S1–S7 最终图为准；诱导子图仅作诊断）。
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 
-import { LLMClient, chatProvider, routesFromEnv } from '../packages/agent/src/index.js';
+import {
+  LLMClient,
+  PreCallBudget,
+  SINGLE_COURSE_TEST_BUDGET,
+  chatProvider,
+  routesFromEnv,
+  type CallTelemetryRecord,
+  type StageThinkingPolicy,
+  type ThinkingEffort,
+} from '../packages/agent/src/index.js';
 import { scoreGraph } from '../packages/eval/src/index.js';
 import type { CourseGraph } from '../packages/schema/src/index.js';
 import { buildServer } from '../apps/api/src/server.js';
@@ -110,8 +119,31 @@ async function main() {
       : env['DASHSCOPE_S4_MODEL']?.trim() || model;
   const s4CrossMode =
     env['S4_CROSS_MODE'] === 'recall_verify' ? 'recall_verify' : 'top5';
-  const reasoningEffort = env['DEEPSEEK_REASONING_EFFORT']?.trim() || 'high';
-  const s4ReasoningEffort = env['DEEPSEEK_S4_REASONING_EFFORT']?.trim() || reasoningEffort;
+  const parseEffort = (raw: string | undefined): ThinkingEffort | undefined => {
+    const v = raw?.trim().toLowerCase();
+    return v === 'off' || v === 'low' || v === 'medium' || v === 'high' || v === 'max'
+      ? v
+      : undefined;
+  };
+  const stageEffortOverrides: Partial<StageThinkingPolicy> = {};
+  const globalEffortOverride = parseEffort(env['DEEPSEEK_REASONING_EFFORT']);
+  const s3EffortOverride = parseEffort(env['DEEPSEEK_S3_REASONING_EFFORT']);
+  const s4EffortOverride = parseEffort(env['DEEPSEEK_S4_REASONING_EFFORT']);
+  if (globalEffortOverride !== undefined) {
+    stageEffortOverrides.S3 = globalEffortOverride;
+    stageEffortOverrides.S4 = globalEffortOverride;
+  }
+  if (s3EffortOverride !== undefined) stageEffortOverrides.S3 = s3EffortOverride;
+  if (s4EffortOverride !== undefined) stageEffortOverrides.S4 = s4EffortOverride;
+  const maxTotalTokens = Number(env['GATE01_MAX_TOTAL_TOKENS'] ?? SINGLE_COURSE_TEST_BUDGET.maxTotalTokens);
+  const maxCompletionTokens = Number(
+    env['GATE01_MAX_COMPLETION_TOKENS'] ?? SINGLE_COURSE_TEST_BUDGET.maxCompletionTokens,
+  );
+  const courseBudget = new PreCallBudget({ maxTotalTokens, maxCompletionTokens });
+  const callsLogPath = join(OUTPUT_DIR, 'calls.jsonl');
+  const onCallRecord = (record: CallTelemetryRecord) => {
+    appendFileSync(callsLogPath, `${JSON.stringify(record)}\n`, 'utf8');
+  };
   const userId = `u_gate01_${Date.now()}`;
 
   const db = drizzle(dbUrl);
@@ -124,53 +156,14 @@ async function main() {
   const store = new MemoryObjectStore();
   let llmCallCount = 0;
   const disableThinking = env['DASHSCOPE_DISABLE_THINKING'] !== '0';
-  const makeSender =
-    (effort: string): typeof fetch =>
-    async (input, init) => {
-      if (typeof init?.body === 'string') {
-        const payload = JSON.parse(init.body) as Record<string, unknown>;
-        if (providerId === 'deepseek') {
-          if (effort === 'off') {
-            payload['thinking'] = { type: 'disabled' };
-          } else {
-            payload['thinking'] = { type: 'enabled' };
-            payload['reasoning_effort'] = effort;
-            const minTokens = effort === 'max' ? 65536 : 32768;
-            if (typeof payload['max_tokens'] === 'number' && payload['max_tokens'] < minTokens) {
-              payload['max_tokens'] = minTokens;
-            }
-          }
-          payload['stream'] = false;
-          return fetch(input, { ...init, body: JSON.stringify(payload) });
-        }
-        if (
-          disableThinking &&
-          payload['enable_thinking'] === undefined &&
-          typeof payload['model'] === 'string' &&
-          /^qwen[34]/i.test(payload['model'])
-        ) {
-          payload['enable_thinking'] = false;
-          return fetch(input, { ...init, body: JSON.stringify(payload) });
-        }
-      }
-      return fetch(input, init);
-    };
-  const rawProvider = chatProvider(baseUrl, apiKey, makeSender(reasoningEffort));
+  const rawProvider = chatProvider(baseUrl, apiKey, fetch, {
+    providerKind: providerId === 'deepseek' ? 'deepseek' : 'dash',
+    dashscopeDisableThinking: disableThinking,
+  });
   const countedProvider = async (req: Parameters<typeof rawProvider>[0]) => {
     llmCallCount += 1;
     return rawProvider(req);
   };
-  const rawS4Provider =
-    providerId === 'deepseek' && s4ReasoningEffort !== reasoningEffort
-      ? chatProvider(baseUrl, apiKey, makeSender(s4ReasoningEffort))
-      : rawProvider;
-  const countedS4Provider =
-    rawS4Provider === rawProvider
-      ? countedProvider
-      : async (req: Parameters<typeof rawS4Provider>[0]) => {
-          llmCallCount += 1;
-          return rawS4Provider(req);
-        };
 
   let lastJobPromise: Promise<unknown> | null = null;
   const ingestStarted = performance.now();
@@ -184,14 +177,18 @@ async function main() {
         routesFromEnv(routeEnv(providerId, model)),
         { [providerId]: countedProvider },
         ledger,
+        undefined,
+        { budgets: [courseBudget], onCallRecord, stageEffortOverrides },
       );
       const s4StageClient =
-        s4Model === model && countedS4Provider === countedProvider
+        s4Model === model
           ? undefined
           : new LLMClient(
               routesFromEnv(routeEnv(providerId, s4Model)),
-              { [providerId]: countedS4Provider },
+              { [providerId]: countedProvider },
               ledger,
+              undefined,
+              { budgets: [courseBudget], onCallRecord, stageEffortOverrides },
             );
       lastJobPromise = runCourseIngestJob(job, {
         pool,
@@ -368,8 +365,9 @@ async function main() {
       model,
       s4Model,
       s4CrossMode,
-      reasoningEffort: providerId === 'deepseek' ? reasoningEffort : 'disabled',
-      s4ReasoningEffort: providerId === 'deepseek' ? s4ReasoningEffort : 'disabled',
+      stagePolicy: providerId === 'deepseek' ? stageEffortOverrides : 'disabled',
+      budgetSnapshot: courseBudget.snapshot(),
+      callsLogPath,
       courseId,
       jobId,
       jobStatus: jobRow.rows[0]?.status,

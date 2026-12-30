@@ -14,13 +14,20 @@ import { buildExtractionSegments, renderExtractionInput } from '@examgraph/docpa
 import pLimit from 'p-limit';
 import { z } from 'zod';
 
+import {
+  ModelFailure,
+  isFatalUpstreamError,
+  isNonRetryableOutputError,
+  type SharedAttemptBudget,
+} from '../llm/client.js';
 import { stageScope, type StageClient, type StageJob, type StageRunOptions } from './common.js';
 import { loadPrompt } from './prompt.js';
 import type { S2Chapter } from './s2-skeleton.js';
 
-export const S3_PROMPT_VERSION = 's3_v1';
-const S3_PROMPT_FILE = 's3_v1.md';
+export const S3_PROMPT_VERSION = 's3_v2';
+const S3_PROMPT_FILE = 's3_v2.md';
 const CHAPTER_MAX_ATTEMPTS = 3;
+const CHAPTER_MAX_PHYSICAL_CALLS = 4;
 const DEFAULT_S3_CONCURRENCY = 3;
 
 type Difficulty = 1 | 2 | 3 | 4 | 5;
@@ -135,6 +142,70 @@ export function buildChapterExtractionInput(
   return { chapterId: chapter.id, text, refs };
 }
 
+/**
+ * 紧凑版 S3 章节抽取渲染（仅用于 S3 模型请求，不改变 `buildChapterExtractionInput` 与 `packages/docparse`）：
+ * - 章级头声明一次 `docId`，按真实页码分段输出 `=== p<page> ===`；
+ * - 省略约定的默认 `kind=text` 与 `role=body`，完整保留 `note`、`table`、`formula`、`image` 等非默认标记；
+ * - 正文、真实页码、原始 `blockId`、块顺序与引用集合 `refs` 严格保持不变。
+ */
+export function buildCompactChapterExtractionInput(
+  chapter: S2Chapter,
+  pages: readonly DocPage[],
+): ChapterExtractionInput {
+  const chapterPages = pages
+    .filter(
+      (page) =>
+        page.docId === chapter.docId &&
+        page.page >= chapter.pageFrom &&
+        page.page <= chapter.pageTo,
+    )
+    .sort((a, b) => a.page - b.page);
+  const segments = buildExtractionSegments(chapterPages);
+  const refs = new Map<number, Set<string>>();
+  const addRef = (page: number, blockId: string): void => {
+    let set = refs.get(page);
+    if (set === undefined) {
+      set = new Set();
+      refs.set(page, set);
+    }
+    set.add(blockId);
+  };
+  const pageLines = new Map<number, string[]>();
+  const pushLine = (page: number, line: string): void => {
+    let lines = pageLines.get(page);
+    if (lines === undefined) {
+      lines = [];
+      pageLines.set(page, lines);
+    }
+    lines.push(line);
+  };
+  for (const segment of segments) {
+    addRef(segment.page, segment.blockId);
+    const meta: string[] = [segment.blockId];
+    if (segment.kind !== 'text') meta.push(`kind=${segment.kind}`);
+    if (segment.role !== undefined && segment.role !== 'body') meta.push(`role=${segment.role}`);
+    pushLine(segment.page, `[${meta.join(' ')}] ${segment.text}`);
+  }
+  for (const page of chapterPages) {
+    for (const block of page.blocks) {
+      if (block.kind !== 'image') continue;
+      const caption = block.caption?.trim() ?? '';
+      const keyTerms = (block.keyTerms ?? []).map((term) => term.trim()).filter((term) => term !== '');
+      if (caption === '' && keyTerms.length === 0) continue;
+      addRef(page.page, block.id);
+      const parts: string[] = [];
+      if (caption !== '') parts.push(`caption: ${caption}`);
+      if (keyTerms.length > 0) parts.push(`keyTerms: ${keyTerms.join(', ')}`);
+      pushLine(page.page, `[${block.id} kind=image] ${parts.join(' | ')}`);
+    }
+  }
+  const text = [...pageLines.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([pageNo, lines]) => `=== p${pageNo} ===\n${lines.join('\n')}`)
+    .join('\n\n');
+  return { chapterId: chapter.id, text, refs };
+}
+
 function buildChapterTitleOutline(chapter: S2Chapter, pages: readonly DocPage[]): string[] {
   return pages
     .filter(
@@ -202,7 +273,7 @@ function buildUserPrompt(
     `本课共 ${chapterCount} 章；本章占全课实质页数 ${(share * 100).toFixed(1)}%，**严格抽取 ${perMin}–${perMax} 个核心知识点**（不得超出上限 ${perMax} 个；忽略 objectives/summary/references/thank-you 等辅助页），全课目标 40–52 个。`,
     ...(outline.length > 0 ? ['', '本章页面标题目录（先按连续页段划分互不重叠的主题，再抽取节点）：', ...outline] : []),
     '',
-    '本章抽取输入（每段头行包含 doc/page/block 引用）：',
+    '本章抽取输入（章级 docId 已在上方声明；每页以 === p<页码> === 开头，省略默认 kind=text role=body）：',
     extraction.text,
   ].join('\n');
 }
@@ -231,13 +302,14 @@ async function runChapter(
   job: StageJob,
   options: S3RunOptions,
 ): Promise<ChapterRun> {
-  const extraction = buildChapterExtractionInput(chapter, input.pages);
+  const extraction = buildCompactChapterExtractionInput(chapter, input.pages);
   if (extraction.text.trim() === '') {
     return { chapter, attempts: 0, ok: true, output: { nodes: [] }, extraction };
   }
   const user = buildUserPrompt(input, chapter, extraction, input.chapters.length);
   const chapterPages = Math.max(1, chapter.pageTo - chapter.pageFrom + 1);
   const scope = stageScope(job, `S3:${chapter.id}`);
+  const attemptBudget: SharedAttemptBudget = { used: 0, max: CHAPTER_MAX_PHYSICAL_CALLS };
   let attempts = 0;
   let lastError = 'UNKNOWN';
   let retriedUnderExtracted = false;
@@ -245,6 +317,10 @@ async function runChapter(
   let bestValidCount = -1;
   let activeUser = user;
   while (attempts < CHAPTER_MAX_ATTEMPTS) {
+    if (attemptBudget.used >= attemptBudget.max) {
+      lastError = 'CALL_LIMIT_EXCEEDED';
+      break;
+    }
     attempts += 1;
     try {
       const response = await client.request(scope, {
@@ -254,6 +330,8 @@ async function runChapter(
         schema: S3ChapterOutputSchema,
         temperature: 0.1,
         maxTokens: 4096,
+        attemptBudget,
+        initialRetryReason: attempts > 1 ? 'outer_retry' : 'initial',
         ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
         ...(options.signal === undefined ? {} : { signal: options.signal }),
       });
@@ -275,11 +353,13 @@ async function runChapter(
       }
       return { chapter, attempts, ok: true, output: bestOutput ?? checked, extraction };
     } catch (error) {
-      if (options.signal?.aborted) throw error;
+      if (options.signal?.aborted || isFatalUpstreamError(error)) throw error;
+      if (error instanceof ModelFailure && error.message === 'TOKEN_BUDGET_EXCEEDED') throw error;
       lastError = error instanceof Error ? error.message : String(error);
       if (bestOutput !== undefined) {
         return { chapter, attempts, ok: true, output: bestOutput, extraction };
       }
+      if (isNonRetryableOutputError(error)) break;
     }
   }
   return { chapter, attempts, ok: false, error: lastError, extraction };
@@ -394,9 +474,24 @@ export async function extractNodes(
   const system = loadPrompt(S3_PROMPT_FILE);
   const concurrency = Math.max(1, Math.floor(options.concurrency ?? DEFAULT_S3_CONCURRENCY));
   const limit = pLimit(concurrency);
+  let fatalError: unknown = null;
   const runs = await Promise.all(
     chapters.map((chapter) =>
-      limit(() => runChapter(input, chapter, system, client, job, options)),
+      limit(async () => {
+        if (fatalError !== null) throw fatalError;
+        try {
+          return await runChapter(input, chapter, system, client, job, options);
+        } catch (error) {
+          if (
+            (isFatalUpstreamError(error) ||
+              (error instanceof Error && error.message === 'TOKEN_BUDGET_EXCEEDED')) &&
+            fatalError === null
+          ) {
+            fatalError = error;
+          }
+          throw error;
+        }
+      }),
     ),
   );
 

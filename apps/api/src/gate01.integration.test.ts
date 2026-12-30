@@ -133,7 +133,10 @@ describe.skipIf(!PG_TEST)('GATE-01 S1–S12 lifecycle, ledger accounting & T7 qu
       }
       if (stageTag === 'S3') {
         totalExpectedTokens += 260;
-        const blk = /block=([^\s\]]+)/.exec(req.user)?.[1] ?? 'b1';
+        const blk =
+          /=== p\d+ ===\r?\n\[([^\s\]]+)/.exec(req.user)?.[1] ??
+          /block=([^\s\]]+)/.exec(req.user)?.[1] ??
+          'b1';
         return {
           text: JSON.stringify({
             nodes: [

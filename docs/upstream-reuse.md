@@ -63,6 +63,14 @@
 
 - **testcontainers@11.11.0** 与 **@testcontainers/postgresql@11.11.0**（均为 MIT，未声明更高 Node 下限，兼容项目 `>=22.12.0 <23.0.0`；未采用要求 `node >= 22.22` 的 `12.2.4`）：仅作为根工作区测试专用 `devDependency`（精确版本固定，绝不进入生产运行时依赖），用于 `QA-01 AC4` 在隔离 `postgres:16-alpine` 容器内执行真实 PPTX `S1–S12` 与故障注入集成测试（`examgraph.md §10.1`）。保留上游 LICENSE 与版权声明。
 
+## QA-02 测试依赖（2026-12-30 Codex 裁决 #3 §3 批准）
+
+- **@lhci/cli@0.15.1**（Apache-2.0，未声明更高 Node 下限，兼容项目 `>=22.12.0 <23.0.0`；未采用要求 `node >= 22.19.0` 的 `0.17.0`）：仅作为根工作区测试专用 `devDependency`（精确版本固定，绝不进入生产运行时依赖），不额外单独添加 `lighthouse`，用于 `QA-02 AC2` 对预置课首屏执行 Lighthouse CI `LCP < 2.5s` 校验（`examgraph.md §10.2`）。复用已有 `@axe-core/playwright@4.14.1` 执行 `AC1` 无障碍扫描。保留上游 LICENSE 与版权声明。
+
+## 扫描 PDF 本地 OCR 适配器（2026-12-30 项目负责人批准方案 A）
+
+- **Tesseract OCR CLI（本机 `v5.5.0`，Apache-2.0）** + 既有 `examgraph-libreoffice` 容器内置 **`pdftoppm`（Poppler，GPL）**：零新增 npm 依赖、零新增容器镜像、零外部云 LLM 费用；仅由 `apps/api/src/adapters/tesseract-ocr.ts` 对无文本层扫描 PDF 页面按需调用，解析 TSV 行级文本与真实归一化坐标（支持 `chi_sim+eng`）。未安装 `tesseract` 或设置 `OCR_DISABLE=1` 时安全降级为 `ocr_degraded`。
+
 ## 许可与发布
 
 采用发布包时核对实际安装版本、传递依赖及其许可。移植具体源码或提示词时固定源文件与提交，保留适用的版权、许可证、NOTICE 和改动说明。只借鉴公开行为的项目在记录中标为“参考”。OCR 的代码、模型权重和商业服务分别核对；课件本身的再分发权仍按 §8.1 判断。

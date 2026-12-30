@@ -565,6 +565,7 @@ export async function generateQuizForNode(
           schema: GenerateOutputSchema,
           temperature: 0.1,
           maxTokens: 2048,
+          reasoningEffort: 'off',
           ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
           ...(options.signal === undefined ? {} : { signal: options.signal }),
         });
@@ -594,6 +595,7 @@ export async function generateQuizForNode(
             user: buildVerifyUserPrompt(candidate, material),
             schema: VerifyOutputSchema,
             maxTokens: 1024,
+            reasoningEffort: 'high',
             ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
             ...(options.signal === undefined ? {} : { signal: options.signal }),
           });

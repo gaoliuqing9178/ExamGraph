@@ -14,8 +14,13 @@ import Fastify from 'fastify';
 import type { FastifyServerOptions } from 'fastify';
 import { Pool } from 'pg';
 
-import { LLMClient, chatProvider, routesFromEnv } from '@examgraph/agent';
-import type { StageClient } from '@examgraph/agent';
+import {
+  LLMClient,
+  PreCallBudget,
+  chatProvider,
+  routesFromEnv,
+} from '@examgraph/agent';
+import type { StageClient, StageThinkingPolicy, ThinkingEffort } from '@examgraph/agent';
 import type { TTSClient } from '@examgraph/media';
 import { SCHEMA_VERSION } from '@examgraph/schema';
 import type { VoiceProfile } from '@examgraph/schema';
@@ -336,9 +341,23 @@ export function createDefaultIngestJobRunner(
         : process.env['DASHSCOPE_S4_MODEL']?.trim() || model;
     const s4CrossMode: 'top5' | 'recall_verify' =
       process.env['S4_CROSS_MODE'] === 'recall_verify' ? 'recall_verify' : 'top5';
-    const reasoningEffort = process.env['DEEPSEEK_REASONING_EFFORT']?.trim() || 'high';
-    const s4ReasoningEffort =
-      process.env['DEEPSEEK_S4_REASONING_EFFORT']?.trim() || reasoningEffort;
+    const parseEffort = (raw: string | undefined): ThinkingEffort | undefined => {
+      const v = raw?.trim().toLowerCase();
+      return v === 'off' || v === 'low' || v === 'medium' || v === 'high' || v === 'max'
+        ? v
+        : undefined;
+    };
+    const stageEffortOverrides: Partial<StageThinkingPolicy> = {};
+    const globalEffortOverride = parseEffort(process.env['DEEPSEEK_REASONING_EFFORT']);
+    const s3EffortOverride = parseEffort(process.env['DEEPSEEK_S3_REASONING_EFFORT']);
+    const s4EffortOverride = parseEffort(process.env['DEEPSEEK_S4_REASONING_EFFORT']);
+    if (globalEffortOverride !== undefined) {
+      stageEffortOverrides.S3 = globalEffortOverride;
+      stageEffortOverrides.S4 = globalEffortOverride;
+    }
+    if (s3EffortOverride !== undefined) stageEffortOverrides.S3 = s3EffortOverride;
+    if (s4EffortOverride !== undefined) stageEffortOverrides.S4 = s4EffortOverride;
+    const s4ReasoningEffort = stageEffortOverrides.S4 ?? 'high';
     if (apiKey === '') {
       await withUserContext(pool, job.userId, async (client) => {
         await client.query("update public.jobs set status = 'failed' where id = $1", [job.jobId]);
@@ -373,48 +392,35 @@ export function createDefaultIngestJobRunner(
       return buildRoutes(model, true);
     }
     const disableThinking = process.env['DASHSCOPE_DISABLE_THINKING'] !== '0';
-    const makeSender =
-      (effort: string): typeof fetch =>
-      async (input, init) => {
-        if (typeof init?.body === 'string') {
-          const payload = JSON.parse(init.body) as Record<string, unknown>;
-          if (providerId === 'deepseek') {
-            if (effort === 'off') {
-              payload['thinking'] = { type: 'disabled' };
-            } else {
-              payload['thinking'] = { type: 'enabled' };
-              payload['reasoning_effort'] = effort;
-              const minTokens = effort === 'max' ? 65536 : 32768;
-              if (typeof payload['max_tokens'] === 'number' && payload['max_tokens'] < minTokens) {
-                payload['max_tokens'] = minTokens;
-              }
-            }
-            payload['stream'] = false;
-            return fetch(input, { ...init, body: JSON.stringify(payload) });
-          }
-          if (
-            disableThinking &&
-            payload['enable_thinking'] === undefined &&
-            typeof payload['model'] === 'string' &&
-            /^qwen[34]/i.test(payload['model'])
-          ) {
-            payload['enable_thinking'] = false;
-            return fetch(input, { ...init, body: JSON.stringify(payload) });
-          }
-        }
-        return fetch(input, init);
-      };
-    const provider = chatProvider(baseUrl, apiKey, makeSender(reasoningEffort));
-    const s4Provider =
-      providerId === 'deepseek' && s4ReasoningEffort !== reasoningEffort
-        ? chatProvider(baseUrl, apiKey, makeSender(s4ReasoningEffort))
-        : provider;
+    const provider = chatProvider(baseUrl, apiKey, fetch, {
+      providerKind: providerId,
+      dashscopeDisableThinking: disableThinking,
+    });
     const ledger = new PgLedger(pool, job.userId, { monthlyTokenLimit: quota.monthlyTokens, now });
-    const llmClient = new LLMClient(routes, { [providerId]: provider }, ledger);
+    const courseBudget = new PreCallBudget({ maxTotalTokens: quota.monthlyTokens });
+    const llmClient = new LLMClient(
+      routes,
+      { [providerId]: provider },
+      ledger,
+      undefined,
+      {
+        budgets: [courseBudget],
+        stageEffortOverrides,
+      },
+    );
     const s4StageClient =
-      s4Model === model && s4Provider === provider
+      s4Model === model
         ? undefined
-        : new LLMClient(buildRoutes(s4Model, true), { [providerId]: s4Provider }, ledger);
+        : new LLMClient(
+            buildRoutes(s4Model, true),
+            { [providerId]: provider },
+            ledger,
+            undefined,
+            {
+              budgets: [courseBudget],
+              stageEffortOverrides,
+            },
+          );
     let lastStage = 'S1';
     const modelLabels: Record<string, string> = {
       default: `${providerId}:${model}`,
