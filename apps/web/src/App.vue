@@ -34,7 +34,7 @@ onMounted(() => {
           <NLayout class="app-shell">
             <NLayoutHeader bordered class="app-header">
               <strong>考图急救站</strong>
-              <nav class="app-nav">
+              <nav class="app-nav" aria-label="顶部导航">
                 <RouterLink v-for="item in navItems" :key="item.name" :to="item.to">
                   {{ item.label }}
                 </RouterLink>
@@ -42,7 +42,7 @@ onMounted(() => {
             </NLayoutHeader>
             <NLayout has-sider>
               <NLayoutSider bordered width="200" content-style="padding: 16px;">
-                <nav class="side-nav">
+                <nav class="side-nav" aria-label="侧边导航">
                   <RouterLink v-for="item in navItems" :key="item.name" :to="item.to">
                     {{ item.label }}
                   </RouterLink>
