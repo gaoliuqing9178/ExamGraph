@@ -601,8 +601,12 @@ export function registerCourseRoutes(app: FastifyInstance, deps: CourseRouteDeps
         userId,
       ]);
       if (owned.rowCount === 0) throw ERROR_NOT_FOUND();
+      // 同一 (userId, courseId) 串行化读改写，防止滚动/练习/完成并发 POST /state 发生 READ COMMITTED 丢更新
+      await client.query('select pg_advisory_xact_lock(hashtextextended($1::text, 0))', [
+        `user_study_state:${userId}:${params.id}`,
+      ]);
       const prevRes = await client.query<{ state: unknown }>(
-        'select state from api.user_study_state where user_id=$1 and course_id=$2',
+        'select state from api.user_study_state where user_id=$1 and course_id=$2 for update',
         [userId, params.id],
       );
       const prevRow = prevRes.rows[0];
@@ -616,25 +620,29 @@ export function registerCourseRoutes(app: FastifyInstance, deps: CourseRouteDeps
          do update set state=excluded.state, updated_at=excluded.updated_at`,
         [userId, params.id, JSON.stringify(next), now()],
       );
-      const nodeIds = Object.keys(next.nodeStates);
-      if (nodeIds.length > 0) {
-        const existing = await client.query<{ id: string }>(
-          'select id from public.nodes where course_id=$1 and id = any($2::text[])',
-          [params.id, nodeIds],
-        );
-        const allowed = new Set(existing.rows.map((row) => row.id));
-        for (const [nodeId, nodeState] of Object.entries(next.nodeStates)) {
-          if (!allowed.has(nodeId)) continue;
+      const entries = Object.entries(next.nodeStates);
+      if (entries.length > 0) {
+        const nodeIds: string[] = [];
+        const probs: number[] = [];
+        const sources: string[] = [];
+        const updatedAts: Date[] = [];
+        for (const [nodeId, nodeState] of entries) {
           const parsedAt = new Date(nodeState.updatedAt);
-          const updatedAt = Number.isNaN(parsedAt.getTime()) ? now() : parsedAt;
-          await client.query(
-            `insert into public.user_node_state(user_id,course_id,node_id,p,source,updated_at)
-             values($1,$2,$3,$4,$5,$6)
-             on conflict (user_id,course_id,node_id)
-             do update set p=excluded.p, source=excluded.source, updated_at=excluded.updated_at`,
-            [userId, params.id, nodeId, nodeState.p, nodeState.source, updatedAt],
-          );
+          nodeIds.push(nodeId);
+          probs.push(nodeState.p);
+          sources.push(nodeState.source);
+          updatedAts.push(Number.isNaN(parsedAt.getTime()) ? now() : parsedAt);
         }
+        await client.query(
+          `insert into public.user_node_state(user_id,course_id,node_id,p,source,updated_at)
+           select $1::text,$2::text,u.node_id,u.p,u.source::public.node_state_source,u.updated_at
+           from unnest($3::text[],$4::double precision[],$5::text[],$6::timestamptz[])
+                as u(node_id,p,source,updated_at)
+           join public.nodes n on n.course_id=$2::text and n.id=u.node_id
+           on conflict (user_id,course_id,node_id)
+           do update set p=excluded.p, source=excluded.source, updated_at=excluded.updated_at`,
+          [userId, params.id, nodeIds, probs, sources, updatedAts],
+        );
       }
       return next;
     });

@@ -354,7 +354,6 @@ async function runChapter(
       return { chapter, attempts, ok: true, output: bestOutput ?? checked, extraction };
     } catch (error) {
       if (options.signal?.aborted || isFatalUpstreamError(error)) throw error;
-      if (error instanceof ModelFailure && error.message === 'TOKEN_BUDGET_EXCEEDED') throw error;
       lastError = error instanceof Error ? error.message : String(error);
       if (bestOutput !== undefined) {
         return { chapter, attempts, ok: true, output: bestOutput, extraction };
@@ -475,18 +474,28 @@ export async function extractNodes(
   const concurrency = Math.max(1, Math.floor(options.concurrency ?? DEFAULT_S3_CONCURRENCY));
   const limit = pLimit(concurrency);
   let fatalError: unknown = null;
+  let budgetExhausted = false;
   const runs = await Promise.all(
     chapters.map((chapter) =>
       limit(async () => {
         if (fatalError !== null) throw fatalError;
+        if (budgetExhausted) {
+          return {
+            chapter,
+            attempts: 0,
+            ok: false as const,
+            error: 'TOKEN_BUDGET_EXCEEDED',
+            extraction: { chapterId: chapter.id, text: '', refs: new Map<number, Set<string>>() },
+          };
+        }
         try {
-          return await runChapter(input, chapter, system, client, job, options);
+          const run = await runChapter(input, chapter, system, client, job, options);
+          if (!run.ok && run.error === 'TOKEN_BUDGET_EXCEEDED') {
+            budgetExhausted = true;
+          }
+          return run;
         } catch (error) {
-          if (
-            (isFatalUpstreamError(error) ||
-              (error instanceof Error && error.message === 'TOKEN_BUDGET_EXCEEDED')) &&
-            fatalError === null
-          ) {
+          if (isFatalUpstreamError(error) && fatalError === null) {
             fatalError = error;
           }
           throw error;
@@ -541,6 +550,10 @@ export async function extractNodes(
         error: run.error,
       });
     }
+  }
+
+  if (nodes.length === 0 && budgetExhausted) {
+    throw new ModelFailure('TOKEN_BUDGET_EXCEEDED');
   }
 
   return {

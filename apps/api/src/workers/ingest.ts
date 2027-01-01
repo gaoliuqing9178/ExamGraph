@@ -882,7 +882,7 @@ export async function runCourseIngestJob(
         },
         client,
         stageJob,
-        { concurrency: 4, timeoutMs: 180_000 },
+        { concurrency: 3, timeoutMs: 180_000 },
       );
       await withUserContext(pool, job.userId, async (db) => {
         for (const node of result.nodes) {

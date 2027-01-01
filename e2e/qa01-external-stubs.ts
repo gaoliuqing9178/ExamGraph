@@ -76,6 +76,29 @@ function parseDocRefs(userPrompt: string): ParsedRef[] {
   }
   if (refs.length > 0) return refs;
 
+  // s3_v2 紧凑格式：`=== p<页码> ===` 后接 `[<blockId>(?: kind=... role=...)?] <文本>`
+  let currentPage: number | null = null;
+  for (const rawLine of userPrompt.split(/\r?\n/u)) {
+    const pageHeader = /^=== p(\d+) ===$/u.exec(rawLine.trim());
+    if (pageHeader !== null) {
+      currentPage = Number(pageHeader[1]);
+      continue;
+    }
+    if (currentPage === null) continue;
+    const blockMatch = /^\[([^\s\]]+)(?:\s+[^\]]*)?\]\s*(.*)$/u.exec(rawLine);
+    if (blockMatch !== null) {
+      refs.push({
+        page: currentPage,
+        blockId: blockMatch[1]!,
+        text: (blockMatch[2] ?? '').trim(),
+      });
+    } else if (rawLine.trim() !== '' && refs.length > 0 && refs[refs.length - 1]!.page === currentPage) {
+      const prev = refs[refs.length - 1]!;
+      prev.text = prev.text === '' ? rawLine.trim() : `${prev.text} ${rawLine.trim()}`;
+    }
+  }
+  if (refs.length > 0) return refs;
+
   const lineRe = /\[p(\d+)\s+([^\s\]]+)\]\s*([^\n]*)/gu;
   while ((m = lineRe.exec(userPrompt)) !== null) {
     refs.push({

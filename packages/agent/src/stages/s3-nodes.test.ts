@@ -438,6 +438,49 @@ describe('AGENT-03 S3 知识点抽取', () => {
     expect(calls).toEqual({ 'S3:ch1': 1, 'S3:ch2': 0 });
   });
 
+  it('中途触发 TOKEN_BUDGET_EXCEEDED 时停止后续章节调用并保留已抽节点（受控降级）', async () => {
+    const pages = [
+      simplePage('dA', 1, 'A1', '内容 A1'),
+      simplePage('dB', 1, 'B1', '内容 B1'),
+      simplePage('dC', 1, 'C1', '内容 C1'),
+    ];
+    const chapters = [
+      chapter('ch1', 'dA', 1, 1, '章一'),
+      chapter('ch2', 'dB', 1, 1, '章二'),
+      chapter('ch3', 'dC', 1, 1, '章三'),
+    ];
+    const calls = { 'S3:ch1': 0, 'S3:ch2': 0, 'S3:ch3': 0 };
+    const { client } = stubClient((_req, scope) => {
+      const key = scope.stepKey as 'S3:ch1' | 'S3:ch2' | 'S3:ch3';
+      calls[key] += 1;
+      if (key === 'S3:ch1') return { nodes: [rawNode({ title: 'Chapter 1 node' })] };
+      return new ModelFailure('TOKEN_BUDGET_EXCEEDED');
+    });
+    const result = await extractNodes({ pages, chapters }, client, job, { concurrency: 1 });
+    expect(calls).toEqual({ 'S3:ch1': 1, 'S3:ch2': 1, 'S3:ch3': 0 });
+    expect(result.nodes.map((n) => n.title)).toEqual(['Chapter 1 node']);
+    expect(result.pendingChapters).toEqual(['ch2', 'ch3']);
+    expect(result.warnings.join('\n')).toContain('TOKEN_BUDGET_EXCEEDED');
+  });
+
+  it('首章即触发 TOKEN_BUDGET_EXCEEDED（零可用节点）时显式抛错且不调用后续章节', async () => {
+    const pages = [
+      simplePage('dA', 1, 'A1', '内容 A1'),
+      simplePage('dB', 1, 'B1', '内容 B1'),
+    ];
+    const chapters = [chapter('ch1', 'dA', 1, 1, '章一'), chapter('ch2', 'dB', 1, 1, '章二')];
+    const calls = { 'S3:ch1': 0, 'S3:ch2': 0 };
+    const { client } = stubClient((_req, scope) => {
+      const key = scope.stepKey as 'S3:ch1' | 'S3:ch2';
+      calls[key] += 1;
+      return new ModelFailure('TOKEN_BUDGET_EXCEEDED');
+    });
+    await expect(
+      extractNodes({ pages, chapters }, client, job, { concurrency: 1 }),
+    ).rejects.toThrow('TOKEN_BUDGET_EXCEEDED');
+    expect(calls).toEqual({ 'S3:ch1': 1, 'S3:ch2': 0 });
+  });
+
   it('并发完成顺序打乱时仍按章节顺序汇总，空章节不调用模型', async () => {
     const pages = [
       simplePage('dA', 1, 'A1', '内容 A1'),
