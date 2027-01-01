@@ -27,6 +27,8 @@ export const S4_CROSS_CHAPTER_TOP_K = 5;
 /** 跨章推理输入 token 相对章内推理输入 token 的上限（AC3）。 */
 export const S4_CROSS_TOKEN_RATIO_LIMIT = 0.6;
 const S4_MAX_TOKENS = 8192;
+/** 跨章单次汇总多章核心节点边，避免 JSON 长输出在 8192 处截断而丢弃全部跨章边。 */
+const S4_CROSS_MAX_TOKENS = 16384;
 const S4_RECALL_SUMMARY_MAX_CHARS = 180;
 
 export type S4CrossMode = 'top5' | 'recall_verify';
@@ -439,6 +441,7 @@ async function runPhase(
   system: string,
   user: string,
   options: S4RunOptions,
+  maxTokens = S4_MAX_TOKENS,
 ): Promise<PhaseRun> {
   try {
     const response = await client.request(stageScope(job, stepKey), {
@@ -447,7 +450,7 @@ async function runPhase(
       user,
       schema: S4OutputSchema,
       temperature: 0.1,
-      maxTokens: S4_MAX_TOKENS,
+      maxTokens,
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
       ...(options.signal === undefined ? {} : { signal: options.signal }),
     });
@@ -765,7 +768,15 @@ export async function extractEdges(
       crossMode === 'recall_verify'
         ? buildFullCrossUserPrompt(input, nodesByChapter, chapters)
         : buildCrossUserPrompt(input, crossSelected, chapters);
-    const crossRun = await runPhase(client, job, 'S4:cross', system, crossUser, options);
+    const crossRun = await runPhase(
+      client,
+      job,
+      'S4:cross',
+      system,
+      crossUser,
+      options,
+      S4_CROSS_MAX_TOKENS,
+    );
     crossCalls = 1;
     if (!crossRun.ok) {
       failedCalls += 1;

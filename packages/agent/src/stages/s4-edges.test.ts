@@ -149,12 +149,14 @@ describe('AGENT-04 S4 先修依赖推理', () => {
     ]);
     const intraCh1 = requests.find((entry) => entry.scope.stepKey === 'S4:intra:ch1')!;
     expect(intraCh1.req.tier).toBe('reasoning');
+    expect(intraCh1.req.maxTokens).toBe(8192);
     expect(intraCh1.req.system).toContain('S4');
     expect(intraCh1.req.user).toContain('Alpha Seven');
     expect(intraCh1.req.user).toContain('Summary for n-a7');
     expect(intraCh1.req.user).toContain('第一章');
     expect(intraCh1.req.user).not.toContain('Beta One');
     const cross = requests.find((entry) => entry.scope.stepKey === 'S4:cross')!;
+    expect(cross.req.maxTokens).toBe(16384);
     expect(cross.req.user).toContain('Alpha Five');
     expect(cross.req.user).toContain('Beta One');
     expect(cross.req.user).not.toContain('Alpha Six');

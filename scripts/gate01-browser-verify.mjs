@@ -1,4 +1,4 @@
-/* global process, fetch, setTimeout, console, localStorage, AbortController, TextDecoder */
+/* global process, fetch, setTimeout, console, localStorage, AbortController, TextDecoder, Buffer */
 /**
  * GATE-01 AC1 真实浏览器端到端走查脚本（WEB-02 → WEB-03 SSE → WEB-04 → WEB-05）。
  *
@@ -15,9 +15,31 @@
  */
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
+
+function loadEnvLocalIfMissing() {
+  const envPath = resolve('.env.local');
+  if (!existsSync(envPath)) return;
+  for (const rawLine of readFileSync(envPath, 'utf8').split(/\r?\n/u)) {
+    const line = rawLine.trim();
+    if (line === '' || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).trim();
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/u.test(key)) continue;
+    if (process.env[key] !== undefined && process.env[key].trim() !== '') continue;
+    let val = line.slice(eq + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    process.env[key] = val;
+  }
+}
 
 function sha256(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
@@ -40,7 +62,7 @@ const SOURCE_PPTX = resolve(
 );
 const OUT_DIR = process.env['GATE01_OUT_DIR']
   ? resolve(process.env['GATE01_OUT_DIR'])
-  : resolve('.tmp/workflow/gate01-browser-r3');
+  : resolve('.tmp/workflow/gate01-browser-r4');
 
 async function waitForHttp(url, timeoutMs = 20000) {
   const start = Date.now();
@@ -66,6 +88,7 @@ function killProc(proc) {
 }
 
 async function main() {
+  loadEnvLocalIfMissing();
   const isDeepSeek = (process.env['LLM_PROVIDER']?.trim().toLowerCase() || '') === 'deepseek';
   if (isDeepSeek ? !process.env['DEEPSEEK_API_KEY']?.trim() : !process.env['DASHSCOPE_API_KEY']?.trim()) {
     throw new Error(isDeepSeek ? '缺少 DEEPSEEK_API_KEY（不打印密钥）' : '缺少 DASHSCOPE_API_KEY（不打印密钥）');
@@ -200,7 +223,7 @@ async function main() {
     const statusAtS7 = await page.getByTestId('sse-status').textContent();
     await page.screenshot({ path: join(OUT_DIR, '01-s7-graph-ready.png') });
 
-    await page.getByTestId('sse-status').filter({ hasText: '已完成' }).waitFor({ timeout: 600000 });
+    await page.getByTestId('sse-status').filter({ hasText: '已完成' }).waitFor({ timeout: 900000 });
     const totalDoneMs = Date.now() - uploadStart;
     await page.screenshot({ path: join(OUT_DIR, '02-s12-done.png') });
     await new Promise((r) => setTimeout(r, 300));
@@ -278,6 +301,18 @@ async function main() {
       'select count(*)::int as n from public.quiz_items where course_id = $1',
       [courseId],
     );
+    const audioDbRes = await pool.query(
+      'select node_id, status, voice_profile_id, hash from api.node_audio_assets where course_id = $1 order by node_id asc',
+      [courseId],
+    );
+    const diagramDbRes = await pool.query(
+      'select node_id, seq, status, svg_key from public.diagrams where course_id = $1 order by node_id asc, seq asc',
+      [courseId],
+    );
+    const lectureDbRes = await pool.query(
+      'select node_id, status from public.lectures where course_id = $1 order by node_id asc',
+      [courseId],
+    );
 
     const graphApiRes = await fetch(`${API_URL}/api/v1/courses/${courseId}/graph`, {
       headers: { authorization: `Bearer ${userId}` },
@@ -286,6 +321,69 @@ async function main() {
     const predictedGraphPath = join(OUT_DIR, 'predicted-graph.json');
     if (predictedGraphText) {
       writeFileSync(predictedGraphPath, predictedGraphText, 'utf8');
+    }
+    let pipelineModels = null;
+    if (predictedGraphText) {
+      try {
+        pipelineModels = JSON.parse(predictedGraphText)?.pipeline?.models ?? null;
+      } catch {
+        pipelineModels = null;
+      }
+    }
+
+    const audioHttpChecks = [];
+    for (const row of audioDbRes.rows) {
+      const r = await fetch(`${API_URL}/api/v1/courses/${courseId}/audio/${encodeURIComponent(row.node_id)}`, {
+        headers: { authorization: `Bearer ${userId}` },
+      });
+      let durationMs = null;
+      let segmentCount = null;
+      if (r.status === 200) {
+        try {
+          const data = await r.json();
+          durationMs = data?.durationMs ?? null;
+          segmentCount = Array.isArray(data?.segments) ? data.segments.length : null;
+        } catch {
+          // ignore
+        }
+      }
+      audioHttpChecks.push({
+        nodeId: row.node_id,
+        dbStatus: row.status,
+        hash: row.hash,
+        httpStatus: r.status,
+        durationMs,
+        segmentCount,
+      });
+    }
+    const diagramHttpChecks = [];
+    let savedSampleSvg = false;
+    for (const row of diagramDbRes.rows) {
+      const specRes = await fetch(
+        `${API_URL}/api/v1/courses/${courseId}/diagrams/${encodeURIComponent(row.node_id)}?seq=${row.seq}`,
+        { headers: { authorization: `Bearer ${userId}` } },
+      );
+      const svgRes = await fetch(
+        `${API_URL}/api/v1/courses/${courseId}/diagrams/${encodeURIComponent(row.node_id)}/svg?seq=${row.seq}`,
+        { headers: { authorization: `Bearer ${userId}` } },
+      );
+      let svgBytes = 0;
+      if (svgRes.ok) {
+        const svgText = await svgRes.text();
+        svgBytes = Buffer.byteLength(svgText, 'utf8');
+        if (!savedSampleSvg) {
+          writeFileSync(join(OUT_DIR, 'sample-diagram.svg'), svgText, 'utf8');
+          savedSampleSvg = true;
+        }
+      }
+      diagramHttpChecks.push({
+        nodeId: row.node_id,
+        seq: row.seq,
+        dbStatus: row.status,
+        specHttpStatus: specRes.status,
+        svgHttpStatus: svgRes.status,
+        svgBytes,
+      });
     }
     const checkpoint = jobRes.rows[0]?.checkpoint ?? null;
     const checkpointPath = join(OUT_DIR, 'job-checkpoint.json');
@@ -297,6 +395,12 @@ async function main() {
         Number(checkpointUsage.completion ?? checkpointUsage.completionTokens ?? 0)
       : null;
     const monthlyTokensTotal = monthlyRes.rows.reduce((sum, row) => sum + Number(row.tokens ?? 0), 0);
+    const monthlyCharsTotal = monthlyRes.rows.reduce((sum, row) => sum + Number(row.chars ?? 0), 0);
+    const s10Status = checkpoint?.output?.stats?.s10Status ?? null;
+    const s11Status = checkpoint?.output?.stats?.s11Status ?? null;
+    const ttsChars = Number(checkpoint?.output?.cost?.chars ?? 0);
+    const diagramCount = Number(checkpoint?.output?.stats?.diagramCount ?? 0);
+    const degradedDiagramCount = diagramDbRes.rows.filter((r) => r.status === 'degraded').length;
     const stageHashes =
       checkpoint?.output?.stageHashes && typeof checkpoint.output.stageHashes === 'object'
         ? checkpoint.output.stageHashes
@@ -339,8 +443,9 @@ async function main() {
       s4Model: isDeepSeek
         ? process.env['DEEPSEEK_S4_MODEL'] || process.env['DEEPSEEK_MODEL'] || 'deepseek-flash'
         : process.env['DASHSCOPE_S4_MODEL'] || process.env['DASHSCOPE_REASONING_MODEL'] || 'qwen3.8-flash',
-      reasoningEffort: isDeepSeek ? process.env['DEEPSEEK_REASONING_EFFORT'] || 'high' : 'disabled',
+      reasoningEffort: isDeepSeek ? process.env['DEEPSEEK_REASONING_EFFORT'] || 'off' : 'disabled',
       s4CrossMode: process.env['S4_CROSS_MODE'] || 'top5',
+      pipelineModels,
       uploadAcceptedMs,
       graphReadyMs,
       firstLectureReadyMs,
@@ -367,6 +472,22 @@ async function main() {
       jobTokensTotal,
       monthlyTokensTotal,
       tokensReconciledExact: jobTokensTotal !== null && jobTokensTotal === monthlyTokensTotal,
+      s10Status,
+      s11Status,
+      ttsChars,
+      monthlyCharsTotal,
+      charsReconciledExact: ttsChars === monthlyCharsTotal,
+      lectureDbCount: lectureDbRes.rows.length,
+      audioDbCount: audioDbRes.rows.length,
+      audioReadyCount: audioDbRes.rows.filter((r) => r.status === 'ready').length,
+      audioFailedCount: audioDbRes.rows.filter((r) => r.status === 'failed').length,
+      audioHttpChecks,
+      diagramCount,
+      degradedDiagramCount,
+      diagramDbCount: diagramDbRes.rows.length,
+      diagramVerifiedCount: diagramDbRes.rows.filter((r) => r.status === 'verified').length,
+      diagramDegradedCount: diagramDbRes.rows.filter((r) => r.status === 'degraded').length,
+      diagramHttpChecks,
       monthlyUsageRows: monthlyRes.rows,
       s4Warnings,
       allWarnings,

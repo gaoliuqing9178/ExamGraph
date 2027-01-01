@@ -15,13 +15,19 @@ import type { FastifyServerOptions } from 'fastify';
 import { Pool } from 'pg';
 
 import {
+  DEFAULT_STAGE_THINKING_POLICY,
   LLMClient,
   PreCallBudget,
   chatProvider,
   routesFromEnv,
 } from '@examgraph/agent';
 import type { StageClient, StageThinkingPolicy, ThinkingEffort } from '@examgraph/agent';
-import type { TTSClient } from '@examgraph/media';
+import {
+  DEFAULT_VOLCENGINE_BASE_URL,
+  DEFAULT_VOLCENGINE_MODEL,
+  TTSClient,
+  createVolcengineProvider,
+} from '@examgraph/media';
 import { SCHEMA_VERSION } from '@examgraph/schema';
 import type { VoiceProfile } from '@examgraph/schema';
 
@@ -31,6 +37,7 @@ import {
   MAX_TEXT_BYTES,
   SSE_HEARTBEAT_MS,
   SSE_POLL_MS,
+  maxTtsCharsPerCourseFromEnv,
   quotaFromEnv,
 } from './config.js';
 import type { QuotaConfig, RateLimitBucket, RateLimitRule } from './config.js';
@@ -42,7 +49,11 @@ import {
   registerDeleteRoutes,
   startDeletionSweepScheduler,
 } from './routes/delete.js';
-import { registerDiagramRoutes } from './routes/diagrams.js';
+import {
+  DEFAULT_INITIAL_DIAGRAM_COUNT,
+  enqueueDiagramBatch,
+  registerDiagramRoutes,
+} from './routes/diagrams.js';
 import type { DiagramGenerator } from './routes/diagrams.js';
 import { registerExportRoutes } from './routes/export.js';
 import { registerJobRoutes } from './routes/jobs.js';
@@ -50,7 +61,7 @@ import type { IngestJob } from './routes/jobs.js';
 import { registerLectureRoutes } from './routes/lectures.js';
 import type { LectureGenerator } from './routes/lectures.js';
 import { registerPlanRoutes } from './routes/plans.js';
-import { registerAudioRoutes } from './workers/tts.js';
+import { enqueueAudioBatch, registerAudioRoutes } from './workers/tts.js';
 import { runCourseIngestJob } from './workers/ingest.js';
 import { PgLedger, appendEvent } from './workers/ledger.js';
 import { withUserContext } from './db.js';
@@ -310,13 +321,38 @@ export function buildServer(options: ServerOptions = {}) {
   return app;
 }
 
+export interface DefaultIngestJobRunnerOptions {
+  now?: () => Date;
+  quota?: QuotaConfig;
+  /** 传入 null 时显式禁用环境变量 TTS 兜底（供单测/离线场景使用） */
+  ttsClient?: TTSClient | null;
+  fetch?: typeof globalThis.fetch;
+}
+
+/** 仅在配置了 ARK_API_KEY / VOLC_TTS_API_KEY 时构造火山方舟 TTS 客户端。 */
+export function createDefaultTtsClientFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): TTSClient | undefined {
+  const apiKey = (env['ARK_API_KEY'] ?? env['VOLC_TTS_API_KEY'])?.trim() ?? '';
+  if (apiKey === '') return undefined;
+  const baseUrl = env['ARK_AUDIO_BASE_URL']?.trim() || DEFAULT_VOLCENGINE_BASE_URL;
+  const model = env['ARK_AUDIO_MODEL']?.trim() || DEFAULT_VOLCENGINE_MODEL;
+  const provider = createVolcengineProvider({ apiKey, baseUrl, model, timeoutMs: 300_000 });
+  return new TTSClient({ primary: provider, timeoutMs: 300_000, maxAttempts: 2 });
+}
+
 export function createDefaultIngestJobRunner(
   pool: Pool,
   objectStore: ObjectStore,
-  options: { now?: () => Date; quota?: QuotaConfig } = {},
+  options: DefaultIngestJobRunnerOptions = {},
 ): (job: IngestJob) => Promise<void> {
   const now = options.now ?? (() => new Date());
   const quota = options.quota ?? quotaFromEnv();
+  const activeTtsClient =
+    options.ttsClient === null
+      ? undefined
+      : (options.ttsClient ?? createDefaultTtsClientFromEnv());
+  const llmFetch = options.fetch ?? fetch;
   return async (job) => {
     const providerId =
       (process.env['LLM_PROVIDER']?.trim().toLowerCase() || 'dash') === 'deepseek'
@@ -357,7 +393,7 @@ export function createDefaultIngestJobRunner(
     }
     if (s3EffortOverride !== undefined) stageEffortOverrides.S3 = s3EffortOverride;
     if (s4EffortOverride !== undefined) stageEffortOverrides.S4 = s4EffortOverride;
-    const s4ReasoningEffort = stageEffortOverrides.S4 ?? 'high';
+    const s4ReasoningEffort = stageEffortOverrides.S4 ?? DEFAULT_STAGE_THINKING_POLICY.S4;
     if (apiKey === '') {
       await withUserContext(pool, job.userId, async (client) => {
         await client.query("update public.jobs set status = 'failed' where id = $1", [job.jobId]);
@@ -392,7 +428,7 @@ export function createDefaultIngestJobRunner(
       return buildRoutes(model, true);
     }
     const disableThinking = process.env['DASHSCOPE_DISABLE_THINKING'] !== '0';
-    const provider = chatProvider(baseUrl, apiKey, fetch, {
+    const provider = chatProvider(baseUrl, apiKey, llmFetch, {
       providerKind: providerId,
       dashscopeDisableThinking: disableThinking,
     });
@@ -422,10 +458,14 @@ export function createDefaultIngestJobRunner(
             },
           );
     let lastStage = 'S1';
+    const ttsModelLabel = process.env['ARK_AUDIO_MODEL']?.trim() || DEFAULT_VOLCENGINE_MODEL;
     const modelLabels: Record<string, string> = {
       default: `${providerId}:${model}`,
       S4: `${providerId}:${s4Model}${providerId === 'deepseek' ? `:${s4ReasoningEffort}` : ''}:${s4CrossMode}`,
+      S10: activeTtsClient === undefined ? 'unconfigured' : `volcengine:${ttsModelLabel}`,
+      S11: `${providerId}:${model}`,
     };
+    const budgetChars = maxTtsCharsPerCourseFromEnv();
     try {
       await runCourseIngestJob(job, {
         pool,
@@ -434,6 +474,70 @@ export function createDefaultIngestJobRunner(
         ...(s4StageClient === undefined ? {} : { s4StageClient }),
         s4CrossMode,
         modelLabels,
+        ...(activeTtsClient === undefined
+          ? {}
+          : {
+              onS10: async () => {
+                const audio = await enqueueAudioBatch({
+                  pool,
+                  objectStore,
+                  userId: job.userId,
+                  courseId: job.courseId,
+                  ttsClient: activeTtsClient,
+                  budgetChars,
+                  now,
+                });
+                const warnings: string[] = [];
+                if (audio.failedNodeIds.length > 0) {
+                  warnings.push(
+                    `S10: ${audio.failedNodeIds.length} 个节点音频合成失败，已降级为无音频。`,
+                  );
+                }
+                if (audio.skippedNodeIds.length > 0) {
+                  warnings.push(
+                    `S10: ${audio.skippedNodeIds.length} 个节点超出单课程 TTS 字符预算已跳过。`,
+                  );
+                }
+                return {
+                  status: audio.failedNodeIds.length > 0 ? 'degraded' : 'completed',
+                  chars: audio.billedChars,
+                  warnings,
+                };
+              },
+            }),
+        onS11: async ({ stageClient }) => {
+          const lectureCount = await withUserContext(pool, job.userId, async (client) => {
+            const res = await client.query<{ n: number }>(
+              'select count(*)::int as n from public.lectures where course_id = $1',
+              [job.courseId],
+            );
+            return res.rows[0]?.n ?? 0;
+          });
+          const targetCount = Math.min(DEFAULT_INITIAL_DIAGRAM_COUNT, Math.max(0, lectureCount));
+          const handle = await enqueueDiagramBatch({
+            pool,
+            objectStore,
+            userId: job.userId,
+            courseId: job.courseId,
+            count: targetCount,
+            ...(stageClient === undefined ? {} : { diagramClient: stageClient }),
+            now,
+          });
+          const res = await handle.done;
+          const warnings: string[] = [];
+          if (res.degradedCount > 0) {
+            warnings.push(`S11: ${res.degradedCount} 个节点图表降级为对比表。`);
+          }
+          if (res.failedCount > 0) {
+            warnings.push(`S11: ${res.failedCount} 个节点图表生成失败。`);
+          }
+          return {
+            status: res.failedCount > 0 ? 'degraded' : 'completed',
+            diagramCount: res.verifiedCount + res.degradedCount,
+            degradedDiagramCount: res.degradedCount,
+            warnings,
+          };
+        },
         onStepExecuted: (stepKey) => {
           lastStage = stepKey;
         },
@@ -461,11 +565,16 @@ async function main(): Promise<void> {
   });
   const objectStore = createObjectStoreFromEnv();
   const quota = quotaFromEnv();
+  const ttsClient = createDefaultTtsClientFromEnv();
   const app = buildServer({
     pool,
     objectStore,
     quota,
-    jobRunner: createDefaultIngestJobRunner(pool, objectStore, { quota }),
+    ...(ttsClient === undefined ? {} : { ttsClient }),
+    jobRunner: createDefaultIngestJobRunner(pool, objectStore, {
+      quota,
+      ...(ttsClient === undefined ? {} : { ttsClient }),
+    }),
   });
   app.addHook('onClose', async () => {
     await pool.end();
