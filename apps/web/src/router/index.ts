@@ -1,0 +1,53 @@
+import {
+  createRouter,
+  createWebHistory,
+  type Router,
+  type RouterHistory,
+  type RouteRecordRaw,
+} from 'vue-router';
+
+import EvalView from '../views/EvalView.vue';
+import Graph from '../views/Graph.vue';
+import HomeView from '../views/HomeView.vue';
+import ImportProgress from '../views/ImportProgress.vue';
+import LearnView from '../views/LearnView.vue';
+import CourseNew from '../views/CourseNew.vue';
+import PlanView from '../views/Plan.vue';
+import Quiz from '../views/Quiz.vue';
+import SettingsView from '../views/SettingsView.vue';
+import Setup from '../views/Setup.vue';
+import TierList from '../views/TierList.vue';
+
+/** §6.1 的 11 条路由 */
+export const routes: RouteRecordRaw[] = [
+  { path: '/', name: 'home', component: HomeView },
+  { path: '/new', name: 'new-course', component: CourseNew },
+  { path: '/c/:id/import/:jobId', name: 'import', component: ImportProgress },
+  { path: '/c/:id/setup', name: 'setup', component: Setup },
+  { path: '/c/:id/quiz', name: 'quiz', component: Quiz },
+  { path: '/c/:id/plan', name: 'plan', component: PlanView },
+  { path: '/c/:id/learn/:nodeId', name: 'learn', component: LearnView },
+  { path: '/c/:id/graph', name: 'graph', component: Graph },
+  { path: '/c/:id/list', name: 'list', component: TierList },
+  { path: '/c/:id/settings', name: 'settings', component: SettingsView },
+  { path: '/eval', name: 'eval', component: EvalView },
+];
+
+export function createAppRouter(history: RouterHistory = createWebHistory()): Router {
+  return createRouter({ history, routes });
+}
+
+export interface NavItem {
+  name: string;
+  label: string;
+  to: string;
+}
+
+export const navItems: NavItem[] = [
+  { name: 'home', label: '课程列表', to: '/' },
+  { name: 'new-course', label: '新建课程', to: '/new' },
+  { name: 'import', label: '导入进度', to: '/c/c_demo/import/job_demo' },
+  { name: 'plan', label: '今日计划', to: '/c/c_demo/plan' },
+  { name: 'learn', label: '学习页', to: '/c/c_demo/learn/n_demo' },
+  { name: 'eval', label: '可行性矩阵', to: '/eval' },
+];

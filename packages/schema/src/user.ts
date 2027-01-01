@@ -90,8 +90,42 @@ export const DailyBudgetSchema = z.object({
 });
 export type DailyBudget = z.infer<typeof DailyBudgetSchema>;
 
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/u;
+
+function isCalendarDate(value: string): boolean {
+  const match = ISO_DATE.exec(value);
+  if (match === null) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+/**
+ * 考试日期（D4 裁决，2026-12-18）：`YYYY-MM-DD` 且须为真实日历日期。
+ * 属于 `UserStudyState` 的可选字段，旧数据省略时保持兼容。
+ */
+export const ExamDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/u, 'examDate 必须为 YYYY-MM-DD')
+  .refine(isCalendarDate, 'examDate 不是真实日历日期');
+
+/** 范围原文（D4 裁决，2026-12-18）：可选的用户粘贴文本。 */
+export const ScopeTextSchema = z.string();
+
+/** 学习页五视图（D4 裁决 2026-12-21）：最小向后兼容扩展，不改 DB learn_mode 枚举 */
+export const LearnViewSchema = z.enum(['lecture', 'listen', 'diagram', 'source', 'practice']);
+export type LearnView = z.infer<typeof LearnViewSchema>;
+
 export const NodeProgressSchema = z.object({
   mode: LearnModeSchema,
+  /** 可选五视图标识（source 同步写 mode='read'；旧数据缺省按 mode 映射） */
+  view: LearnViewSchema.optional(),
   sectionId: z.string().optional(),
   scrollY: z.number().optional(),
   audioMs: z.number().nonnegative().optional(),
@@ -103,6 +137,9 @@ export const UserStudyStateSchema = z.object({
   courseId: z.string().min(1),
   target: z.union([z.literal(60), z.literal(80), z.literal(90)]),
   dailyBudget: z.array(DailyBudgetSchema),
+  /** D4 裁决（2026-12-18）：考试日期与范围原文由 state 读写持久化 */
+  examDate: ExamDateSchema.optional(),
+  scopeText: ScopeTextSchema.optional(),
   nodeStates: z.record(z.string(), NodeStudyStateSchema),
   done: z.array(z.string().min(1)),
   edits: UserEditsSchema,

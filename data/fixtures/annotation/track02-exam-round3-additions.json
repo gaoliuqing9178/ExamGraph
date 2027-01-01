@@ -1,0 +1,439 @@
+{
+  "courseId": "tcpip-routing-2026",
+  "round": 3,
+  "kind": "exam-question-additions",
+  "decidedAt": "2026-12-14",
+  "decidedBy": "项目负责人裁决：补 20 道 ExamQuestion 使映射评测样本达到 50 道不同题",
+  "added": 20,
+  "totalQuestions": 50,
+  "provenance": "team-authored mock questions derived from the CC0 1.0 course content; not source slides or a closed-book exam",
+  "authorization": "course CC0 1.0 Universal + team-original questions; see ../../../license.md",
+  "questions": [
+    {
+      "id": "exam-31",
+      "questionNo": "31",
+      "qtype": "short_answer",
+      "text": "List three limitations of IPv4 that motivated the design of IPv6.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-ipv6-motivation",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        147,
+        148
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-32",
+      "questionNo": "32",
+      "qtype": "short_answer",
+      "text": "Explain how gratuitous ARP updates switch and host caches after a VRRP failover or a NIC change.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-gratuitous-arp",
+          "share": 0.6,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-vrrp",
+          "share": 0.4,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        93,
+        173,
+        174
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-33",
+      "questionNo": "33",
+      "qtype": "short_answer",
+      "text": "Describe how ARP cache poisoning works and two defenses against it.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-arp-security",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        93
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-34",
+      "questionNo": "34",
+      "qtype": "short_answer",
+      "text": "In the routed internetwork topology, identify the two routers between host A's LAN and host B's LAN.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-topology",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        95
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-35",
+      "questionNo": "35",
+      "qtype": "short_answer",
+      "text": "Explain the role of DNS and the order a host uses to resolve a host name to an IP address.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-dns",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        103
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-36",
+      "questionNo": "36",
+      "qtype": "short_answer",
+      "text": "Explain why a secondary IP address on an interface can connect two subnets on the same physical link.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-secondary-address",
+          "share": 0.7,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-subnet-mask",
+          "share": 0.3,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        144
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-37",
+      "questionNo": "37",
+      "qtype": "short_answer",
+      "text": "What is an unnumbered interface and what address resource does it conserve on point-to-point links?",
+      "goldAllocations": [
+        {
+          "nodeId": "n-unnumbered",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        145
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-38",
+      "questionNo": "38",
+      "qtype": "short_answer",
+      "text": "How does IPv6 routing map IPv4 routing protocol families to their IPv6 counterparts such as RIPng, OSPFv3, and MP-BGP?",
+      "goldAllocations": [
+        {
+          "nodeId": "n-ipv6-routing",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        154
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-39",
+      "questionNo": "39",
+      "qtype": "short_answer",
+      "text": "Compare dual stack, tunneling, and translation as IPv4/IPv6 coexistence mechanisms.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-ipv6-transition",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        155,
+        156,
+        157
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-40",
+      "questionNo": "40",
+      "qtype": "calculation",
+      "text": "Explain how an IPv4 multicast address maps to an Ethernet MAC address and why up to 32 groups can share one MAC address.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-multicast-basics",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        159,
+        160,
+        161
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-41",
+      "questionNo": "41",
+      "qtype": "short_answer",
+      "text": "Explain the difference between IGMP/MLD and multicast routing protocols such as PIM in multicast operation.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-igmp-mld",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-multicast-routing",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        162,
+        163,
+        164,
+        165,
+        166
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-42",
+      "questionNo": "42",
+      "qtype": "short_answer",
+      "text": "Explain Reverse Path Forwarding (RPF) and why multicast routing uses it to prevent loops.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-multicast-routing",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        163,
+        164,
+        165,
+        166
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-43",
+      "questionNo": "43",
+      "qtype": "short_answer",
+      "text": "What does RSVP-TE signal in an MPLS network, and why is original RSVP considered a legacy protocol?",
+      "goldAllocations": [
+        {
+          "nodeId": "n-rsvp",
+          "share": 0.6,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-mpls",
+          "share": 0.4,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        167,
+        172
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-44",
+      "questionNo": "44",
+      "qtype": "short_answer",
+      "text": "Describe push, swap, and pop operations and the role of the LFIB in MPLS label switching.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-mpls",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        169,
+        170,
+        171
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-45",
+      "questionNo": "45",
+      "qtype": "short_answer",
+      "text": "Explain how VRRP elects an Active Router and fails over to a Backup Router.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-vrrp",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        173,
+        174
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-46",
+      "questionNo": "46",
+      "qtype": "short_answer",
+      "text": "Explain what makes an internetwork heterogeneous and what role routers play in connecting its links.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-internetwork",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-router",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        6,
+        7,
+        13,
+        14,
+        15,
+        16
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-47",
+      "questionNo": "47",
+      "qtype": "short_answer",
+      "text": "Describe the encapsulation changes as a packet is forwarded from host A through router X toward the destination.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-encapsulation",
+          "share": 0.5,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-step2-3",
+          "share": 0.5,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        18,
+        19,
+        20,
+        98,
+        99
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-48",
+      "questionNo": "48",
+      "qtype": "short_answer",
+      "text": "Explain how a DHCP relay agent uses giaddr to return a lease to a client on another subnet.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-dhcp-relay",
+          "share": 0.7,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-ipv4-address",
+          "share": 0.3,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        55,
+        56,
+        57,
+        58,
+        142,
+        143
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-49",
+      "questionNo": "49",
+      "qtype": "short_answer",
+      "text": "Distinguish IPv6 global unicast, unique local, link-local, and multicast addresses by prefix and scope.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-ipv6-addressing",
+          "share": 1,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        151,
+        152
+      ],
+      "provenance": "team-authored mock question"
+    },
+    {
+      "id": "exam-50",
+      "questionNo": "50",
+      "qtype": "calculation",
+      "text": "Given a /24, design a VLSM addressing plan for subnets with 100, 50, 25, and 10 hosts.",
+      "goldAllocations": [
+        {
+          "nodeId": "n-vlsm",
+          "share": 0.7,
+          "confidence": 0.9
+        },
+        {
+          "nodeId": "n-subnet-mask",
+          "share": 0.3,
+          "confidence": 0.9
+        }
+      ],
+      "sourcePages": [
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66
+      ],
+      "provenance": "team-authored mock question"
+    }
+  ]
+}

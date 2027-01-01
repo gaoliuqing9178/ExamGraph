@@ -1,5 +1,22 @@
-/**
- * @examgraph/agent —— 确定性工作流 + LLM 步骤的编排层（ADR-4）。
- * INFRA-01 阶段仅提供占位导出；编排实现由 AGENT-* 交付。
- */
 export const AGENT_PACKAGE = '@examgraph/agent' as const;
+export * from './llm/router.js';
+export * from './llm/policy.js';
+export * from './llm/budget.js';
+export * from './llm/client.js';
+export * from './llm/provider.js';
+export * from './step.js';
+export * from './orchestrator.js';
+export * from './stages/common.js';
+export * from './coverage.js';
+export * from './stages/s2-skeleton.js';
+export * from './stages/s3-nodes.js';
+export * from './stages/s4-edges.js';
+export * from './validate/scc.js';
+export * from './stages/s5-validate.js';
+export * from './stages/s6-signals.js';
+export * from './stages/s7-weights.js';
+export * from './stages/s7-assemble.js';
+export * from './stages/s8-lecture.js';
+export * from './stages/s9-quiz.js';
+export * from './stages/s11-diagram.js';
+export * from './stages/s12-settle.js';

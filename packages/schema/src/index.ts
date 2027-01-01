@@ -135,11 +135,14 @@ export type {
 export {
   DailyBudgetSchema,
   EdgeEditSchema,
+  ExamDateSchema,
   LearnEventActionSchema,
+  LearnViewSchema,
   LearningEventSchema,
   NodeProgressSchema,
   NodeStudyStateSchema,
   PlanParamsSchema,
+  ScopeTextSchema,
   UserEditsSchema,
   UserStudyStateSchema,
 } from './user.js';
@@ -147,6 +150,7 @@ export type {
   DailyBudget,
   EdgeEdit,
   LearnEventAction,
+  LearnView,
   LearningEvent,
   NodeProgress,
   NodeStudyState,

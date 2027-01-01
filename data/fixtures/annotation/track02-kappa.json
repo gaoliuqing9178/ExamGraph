@@ -1,0 +1,693 @@
+{
+  "courseId": "tcpip-routing-2026",
+  "round": 1,
+  "design": "ordinal hard/soft/related/none",
+  "computedAt": "2026-12-14",
+  "threshold": 0.7,
+  "pass": false,
+  "summary": {
+    "n": 49,
+    "observedAgreement": 0.5102040816326531,
+    "expectedAgreement": 0.4822990420658059,
+    "kappa": 0.053901850362027354,
+    "disagreements": 24
+  },
+  "matrix": {
+    "hard": {
+      "hard": 21,
+      "related": 1,
+      "soft": 18
+    },
+    "related": {
+      "hard": 0,
+      "related": 0,
+      "soft": 0
+    },
+    "soft": {
+      "hard": 3,
+      "related": 2,
+      "soft": 4
+    }
+  },
+  "disagreements": [
+    {
+      "pairId": "p-01",
+      "targetTitle": "Bridges and Layer 2 switches",
+      "prereqTitle": "Internetwork heterogeneity",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "An internetwork starts by interconnecting heterogeneous links with Layer 2 devices."
+    },
+    {
+      "pairId": "p-02",
+      "targetTitle": "Routers and Layer 3 forwarding",
+      "prereqTitle": "Bridges and Layer 2 switches",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "Routers extend switching across broadcast domains and need link-layer forwarding as a prerequisite."
+    },
+    {
+      "pairId": "p-03",
+      "targetTitle": "Encapsulation and addressing",
+      "prereqTitle": "Routers and Layer 3 forwarding",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "Forwarding decisions require understanding how packets are carried inside link frames."
+    },
+    {
+      "pairId": "p-06",
+      "targetTitle": "Autonomous systems",
+      "prereqTitle": "Routers and Layer 3 forwarding",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "Autonomous systems are collections of routers under one policy."
+    },
+    {
+      "pairId": "p-08",
+      "targetTitle": "IPv4 datagram header",
+      "prereqTitle": "TCP/IP protocol stack",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "The IPv4 header is the Internet-layer header in the TCP/IP stack."
+    },
+    {
+      "pairId": "p-09",
+      "targetTitle": "Protocol numbers and port numbers",
+      "prereqTitle": "IPv4 datagram header",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "The protocol number and addresses are fields in the IPv4 header."
+    },
+    {
+      "pairId": "p-11",
+      "targetTitle": "IPv4 addressing and CIDR",
+      "prereqTitle": "TCP/IP protocol stack",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "IPv4 addresses are the Internet-layer addressing scheme."
+    },
+    {
+      "pairId": "p-17",
+      "targetTitle": "Proxy ARP",
+      "prereqTitle": "Address Resolution Protocol",
+      "a": "soft",
+      "b": "hard",
+      "bComment": "",
+      "aNote": "Proxy ARP is an extension of the ARP request/reply mechanism."
+    },
+    {
+      "pairId": "p-18",
+      "targetTitle": "Gratuitous ARP",
+      "prereqTitle": "Address Resolution Protocol",
+      "a": "soft",
+      "b": "hard",
+      "bComment": "",
+      "aNote": "Gratuitous ARP is a special use of the ARP packet format."
+    },
+    {
+      "pairId": "p-19",
+      "targetTitle": "ARP cache security",
+      "prereqTitle": "Address Resolution Protocol",
+      "a": "soft",
+      "b": "hard",
+      "bComment": "",
+      "aNote": "ARP security issues arise from the unauthenticated ARP protocol."
+    },
+    {
+      "pairId": "p-20",
+      "targetTitle": "Routed internetwork topology",
+      "prereqTitle": "Address Resolution Protocol",
+      "a": "hard",
+      "b": "related",
+      "bComment": "",
+      "aNote": "The example starts after address resolution on the first link."
+    },
+    {
+      "pairId": "p-28",
+      "targetTitle": "EIGRP and its composite metric",
+      "prereqTitle": "Routing Information Protocol",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "EIGRP is presented as the successor to RIP/IGRP for interior routing."
+    },
+    {
+      "pairId": "p-29",
+      "targetTitle": "Multipath routing",
+      "prereqTitle": "EIGRP and its composite metric",
+      "a": "soft",
+      "b": "related",
+      "bComment": "",
+      "aNote": "EIGRP supports multipath and unequal-cost load sharing."
+    },
+    {
+      "pairId": "p-30",
+      "targetTitle": "Route redistribution",
+      "prereqTitle": "EIGRP and its composite metric",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "The example redistributes between RIP and EIGRP domains."
+    },
+    {
+      "pairId": "p-34",
+      "targetTitle": "Access control lists",
+      "prereqTitle": "Routers and Layer 3 forwarding",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "ACLs are applied in the router forwarding and control path."
+    },
+    {
+      "pairId": "p-38",
+      "targetTitle": "Why IPv6",
+      "prereqTitle": "IPv4 addressing and CIDR",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "IPv6 is best understood as the response to IPv4 address limits."
+    },
+    {
+      "pairId": "p-39",
+      "targetTitle": "IPv6 header and extension headers",
+      "prereqTitle": "Why IPv6",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "The IPv6 header design follows from the goals of IPv6."
+    },
+    {
+      "pairId": "p-40",
+      "targetTitle": "IPv6 addressing",
+      "prereqTitle": "Why IPv6",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "IPv6 addressing is the core of the IPv6 design."
+    },
+    {
+      "pairId": "p-42",
+      "targetTitle": "IPv6 routing",
+      "prereqTitle": "IPv6 addressing",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "IPv6 routing operates on IPv6 prefixes."
+    },
+    {
+      "pairId": "p-44",
+      "targetTitle": "IP multicast basics",
+      "prereqTitle": "IPv4 addressing and CIDR",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "Multicast uses a reserved portion of the IPv4 address space."
+    },
+    {
+      "pairId": "p-46",
+      "targetTitle": "Multicast routing",
+      "prereqTitle": "IGMP and MLD",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "Multicast routing uses group membership information."
+    },
+    {
+      "pairId": "p-47",
+      "targetTitle": "RSVP",
+      "prereqTitle": "Multicast routing",
+      "a": "soft",
+      "b": "related",
+      "bComment": "",
+      "aNote": "RSVP is presented alongside multicast and QoS signaling."
+    },
+    {
+      "pairId": "p-48",
+      "targetTitle": "MPLS label switching",
+      "prereqTitle": "Routers and Layer 3 forwarding",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "MPLS is an alternative forwarding mechanism on routers."
+    },
+    {
+      "pairId": "p-49",
+      "targetTitle": "VRRP",
+      "prereqTitle": "Routers and Layer 3 forwarding",
+      "a": "hard",
+      "b": "soft",
+      "bComment": "",
+      "aNote": "VRRP makes a router gateway redundant."
+    }
+  ],
+  "pairs": [
+    {
+      "pairId": "p-01",
+      "targetTitle": "Bridges and Layer 2 switches",
+      "prereqTitle": "Internetwork heterogeneity",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "An internetwork starts by interconnecting heterogeneous links with Layer 2 devices."
+    },
+    {
+      "pairId": "p-02",
+      "targetTitle": "Routers and Layer 3 forwarding",
+      "prereqTitle": "Bridges and Layer 2 switches",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "Routers extend switching across broadcast domains and need link-layer forwarding as a prerequisite."
+    },
+    {
+      "pairId": "p-03",
+      "targetTitle": "Encapsulation and addressing",
+      "prereqTitle": "Routers and Layer 3 forwarding",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "Forwarding decisions require understanding how packets are carried inside link frames."
+    },
+    {
+      "pairId": "p-04",
+      "targetTitle": "Distance-vector routing",
+      "prereqTitle": "Routers and Layer 3 forwarding",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "Distance-vector protocols populate the router RIB and require router forwarding concepts."
+    },
+    {
+      "pairId": "p-05",
+      "targetTitle": "Link-state routing",
+      "prereqTitle": "Routers and Layer 3 forwarding",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "Link-state routing is a way to build router forwarding tables."
+    },
+    {
+      "pairId": "p-06",
+      "targetTitle": "Autonomous systems",
+      "prereqTitle": "Routers and Layer 3 forwarding",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "Autonomous systems are collections of routers under one policy."
+    },
+    {
+      "pairId": "p-07",
+      "targetTitle": "TCP/IP protocol stack",
+      "prereqTitle": "Encapsulation and addressing",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "The stack explains which header is added at each encapsulation step."
+    },
+    {
+      "pairId": "p-08",
+      "targetTitle": "IPv4 datagram header",
+      "prereqTitle": "TCP/IP protocol stack",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "The IPv4 header is the Internet-layer header in the TCP/IP stack."
+    },
+    {
+      "pairId": "p-09",
+      "targetTitle": "Protocol numbers and port numbers",
+      "prereqTitle": "IPv4 datagram header",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "The protocol number and addresses are fields in the IPv4 header."
+    },
+    {
+      "pairId": "p-10",
+      "targetTitle": "Three-level demultiplexing",
+      "prereqTitle": "Protocol numbers and port numbers",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "Demultiplexing uses protocol and port numbers at successive layers."
+    },
+    {
+      "pairId": "p-11",
+      "targetTitle": "IPv4 addressing and CIDR",
+      "prereqTitle": "TCP/IP protocol stack",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "IPv4 addresses are the Internet-layer addressing scheme."
+    },
+    {
+      "pairId": "p-12",
+      "targetTitle": "Subnets and subnet masks",
+      "prereqTitle": "IPv4 addressing and CIDR",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "Subnetting extends the IPv4 address structure."
+    },
+    {
+      "pairId": "p-13",
+      "targetTitle": "Variable-length subnet masks",
+      "prereqTitle": "Subnets and subnet masks",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "VLSM is an extension of subnet masking."
+    },
+    {
+      "pairId": "p-14",
+      "targetTitle": "Route determination: local or remote",
+      "prereqTitle": "Subnets and subnet masks",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "The local/remote test uses the subnet mask and prefix comparison."
+    },
+    {
+      "pairId": "p-15",
+      "targetTitle": "Next-hop gateway lookup",
+      "prereqTitle": "Route determination: local or remote",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "A remote destination must be classified before a next hop is chosen."
+    },
+    {
+      "pairId": "p-16",
+      "targetTitle": "Address Resolution Protocol",
+      "prereqTitle": "Next-hop gateway lookup",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "The next-hop IP must be resolved to a MAC address before a frame can be sent."
+    },
+    {
+      "pairId": "p-17",
+      "targetTitle": "Proxy ARP",
+      "prereqTitle": "Address Resolution Protocol",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "soft",
+      "aNote": "Proxy ARP is an extension of the ARP request/reply mechanism."
+    },
+    {
+      "pairId": "p-18",
+      "targetTitle": "Gratuitous ARP",
+      "prereqTitle": "Address Resolution Protocol",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "soft",
+      "aNote": "Gratuitous ARP is a special use of the ARP packet format."
+    },
+    {
+      "pairId": "p-19",
+      "targetTitle": "ARP cache security",
+      "prereqTitle": "Address Resolution Protocol",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "soft",
+      "aNote": "ARP security issues arise from the unauthenticated ARP protocol."
+    },
+    {
+      "pairId": "p-20",
+      "targetTitle": "Routed internetwork topology",
+      "prereqTitle": "Address Resolution Protocol",
+      "label": "related",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "The example starts after address resolution on the first link."
+    },
+    {
+      "pairId": "p-21",
+      "targetTitle": "Six-step data transfer",
+      "prereqTitle": "Routed internetwork topology",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "The walkthrough depends on the example topology."
+    },
+    {
+      "pairId": "p-22",
+      "targetTitle": "Step 1: host A sends",
+      "prereqTitle": "Six-step data transfer",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "Step 1 is the first stage of the six-step transfer."
+    },
+    {
+      "pairId": "p-23",
+      "targetTitle": "Steps 2-3: router X forwards",
+      "prereqTitle": "Step 1: host A sends",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "Router X processes the frame sent in step 1."
+    },
+    {
+      "pairId": "p-24",
+      "targetTitle": "Steps 4-6: delivery to host B",
+      "prereqTitle": "Steps 2-3: router X forwards",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "The final delivery follows the forwarding performed by X and W."
+    },
+    {
+      "pairId": "p-25",
+      "targetTitle": "Host names and DNS",
+      "prereqTitle": "Next-hop gateway lookup",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "soft",
+      "aNote": "Name resolution happens before the host can look up a route for the destination."
+    },
+    {
+      "pairId": "p-26",
+      "targetTitle": "Routing Information Protocol",
+      "prereqTitle": "Distance-vector routing",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "RIP is a concrete distance-vector protocol."
+    },
+    {
+      "pairId": "p-27",
+      "targetTitle": "Administrative distance",
+      "prereqTitle": "Routing Information Protocol",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "soft",
+      "aNote": "Administrative distance is used when RIP competes with other route sources."
+    },
+    {
+      "pairId": "p-28",
+      "targetTitle": "EIGRP and its composite metric",
+      "prereqTitle": "Routing Information Protocol",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "EIGRP is presented as the successor to RIP/IGRP for interior routing."
+    },
+    {
+      "pairId": "p-29",
+      "targetTitle": "Multipath routing",
+      "prereqTitle": "EIGRP and its composite metric",
+      "label": "related",
+      "comment": "",
+      "aLabel": "soft",
+      "aNote": "EIGRP supports multipath and unequal-cost load sharing."
+    },
+    {
+      "pairId": "p-30",
+      "targetTitle": "Route redistribution",
+      "prereqTitle": "EIGRP and its composite metric",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "The example redistributes between RIP and EIGRP domains."
+    },
+    {
+      "pairId": "p-31",
+      "targetTitle": "OSPF overview",
+      "prereqTitle": "Link-state routing",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "OSPF is a link-state protocol and uses LSDB plus SPF."
+    },
+    {
+      "pairId": "p-32",
+      "targetTitle": "OSPF neighbors and LSAs",
+      "prereqTitle": "OSPF overview",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "Neighbor and LSA behavior is part of OSPF operation."
+    },
+    {
+      "pairId": "p-33",
+      "targetTitle": "BGP-4",
+      "prereqTitle": "Autonomous systems",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "BGP operates between autonomous systems."
+    },
+    {
+      "pairId": "p-34",
+      "targetTitle": "Access control lists",
+      "prereqTitle": "Routers and Layer 3 forwarding",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "ACLs are applied in the router forwarding and control path."
+    },
+    {
+      "pairId": "p-35",
+      "targetTitle": "DHCP relay",
+      "prereqTitle": "Subnets and subnet masks",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "The DHCP problem arises because the client has no address in its subnet."
+    },
+    {
+      "pairId": "p-36",
+      "targetTitle": "Secondary addresses",
+      "prereqTitle": "IPv4 addressing and CIDR",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "Secondary addresses are additional IPv4 addresses on an interface."
+    },
+    {
+      "pairId": "p-37",
+      "targetTitle": "Unnumbered interfaces",
+      "prereqTitle": "Secondary addresses",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "soft",
+      "aNote": "Both techniques manage address assignment on router interfaces."
+    },
+    {
+      "pairId": "p-38",
+      "targetTitle": "Why IPv6",
+      "prereqTitle": "IPv4 addressing and CIDR",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "IPv6 is best understood as the response to IPv4 address limits."
+    },
+    {
+      "pairId": "p-39",
+      "targetTitle": "IPv6 header and extension headers",
+      "prereqTitle": "Why IPv6",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "The IPv6 header design follows from the goals of IPv6."
+    },
+    {
+      "pairId": "p-40",
+      "targetTitle": "IPv6 addressing",
+      "prereqTitle": "Why IPv6",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "IPv6 addressing is the core of the IPv6 design."
+    },
+    {
+      "pairId": "p-41",
+      "targetTitle": "Neighbor Discovery and SLAAC",
+      "prereqTitle": "IPv6 addressing",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "Neighbor Discovery operates on IPv6 addresses and prefixes."
+    },
+    {
+      "pairId": "p-42",
+      "targetTitle": "IPv6 routing",
+      "prereqTitle": "IPv6 addressing",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "IPv6 routing operates on IPv6 prefixes."
+    },
+    {
+      "pairId": "p-43",
+      "targetTitle": "IPv4/IPv6 coexistence",
+      "prereqTitle": "IPv6 addressing",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "soft",
+      "aNote": "Coexistence mechanisms operate on IPv6 addresses and headers."
+    },
+    {
+      "pairId": "p-44",
+      "targetTitle": "IP multicast basics",
+      "prereqTitle": "IPv4 addressing and CIDR",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "Multicast uses a reserved portion of the IPv4 address space."
+    },
+    {
+      "pairId": "p-45",
+      "targetTitle": "IGMP and MLD",
+      "prereqTitle": "IP multicast basics",
+      "label": "hard",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "IGMP and MLD manage membership in multicast groups."
+    },
+    {
+      "pairId": "p-46",
+      "targetTitle": "Multicast routing",
+      "prereqTitle": "IGMP and MLD",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "Multicast routing uses group membership information."
+    },
+    {
+      "pairId": "p-47",
+      "targetTitle": "RSVP",
+      "prereqTitle": "Multicast routing",
+      "label": "related",
+      "comment": "",
+      "aLabel": "soft",
+      "aNote": "RSVP is presented alongside multicast and QoS signaling."
+    },
+    {
+      "pairId": "p-48",
+      "targetTitle": "MPLS label switching",
+      "prereqTitle": "Routers and Layer 3 forwarding",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "MPLS is an alternative forwarding mechanism on routers."
+    },
+    {
+      "pairId": "p-49",
+      "targetTitle": "VRRP",
+      "prereqTitle": "Routers and Layer 3 forwarding",
+      "label": "soft",
+      "comment": "",
+      "aLabel": "hard",
+      "aNote": "VRRP makes a router gateway redundant."
+    }
+  ]
+}

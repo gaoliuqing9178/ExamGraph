@@ -21,8 +21,12 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@examgraph/docparse": "workspace:*",
     "@examgraph/engine": "workspace:*",
-    "@examgraph/schema": "workspace:*"
+    "@examgraph/media": "workspace:*",
+    "@examgraph/schema": "workspace:*",
+    "p-limit": "3.1.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "tsup": "9.0.0",

@@ -88,6 +88,20 @@ describe('AC1 正向：关键契约字段', () => {
     ).toBe(false);
   });
 
+  it('UserStudyState 可选携带考试日期与范围原文，省略时保持向后兼容（D4 裁决）', () => {
+    const legacy = S.UserStudyStateSchema.parse(fx.userStudyState);
+    expect(legacy).not.toHaveProperty('examDate');
+    expect(legacy).not.toHaveProperty('scopeText');
+
+    const extended = S.UserStudyStateSchema.parse({
+      ...fx.userStudyState,
+      examDate: '2026-12-20',
+      scopeText: '第 1–4 章全部；重点：CIDR 子网划分',
+    });
+    expect(extended.examDate).toBe('2026-12-20');
+    expect(extended.scopeText).toBe('第 1–4 章全部；重点：CIDR 子网划分');
+  });
+
   it('PlanParams 13 个参数齐全且全部必填', () => {
     const parsed = S.PlanParamsSchema.parse(fx.planParams);
     expect(Object.keys(parsed)).toHaveLength(13);

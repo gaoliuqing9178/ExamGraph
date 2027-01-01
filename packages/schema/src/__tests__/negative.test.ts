@@ -206,6 +206,33 @@ describe('AC2：其他 schema 的非法输入与错误路径', () => {
     expect(issuePaths(err)).toContain('target');
   });
 
+  it('UserStudyState.examDate 非 YYYY-MM-DD 被拒（D4 裁决）', () => {
+    const err = expectReject(S.UserStudyStateSchema, {
+      ...fx.userStudyState,
+      examDate: '2026/12/20',
+    });
+
+    expect(issuePaths(err)).toContain('examDate');
+  });
+
+  it('UserStudyState.examDate 非真实日历日期被拒（D4 裁决）', () => {
+    const err = expectReject(S.UserStudyStateSchema, {
+      ...fx.userStudyState,
+      examDate: '2026-02-30',
+    });
+
+    expect(issuePaths(err)).toContain('examDate');
+  });
+
+  it('UserStudyState.scopeText 必须为字符串（D4 裁决）', () => {
+    const err = expectReject(S.UserStudyStateSchema, {
+      ...fx.userStudyState,
+      scopeText: 123,
+    });
+
+    expect(issuePaths(err)).toContain('scopeText');
+  });
+
   it('EdgeEdit 的 setType 必须带 type', () => {
     const err = expectReject(S.EdgeEditSchema, { action: 'setType' });
 

@@ -12,7 +12,11 @@ import { describe, expect, it } from 'vitest';
 
 import * as schema from '../schema.js';
 
-/** §3.8 的表 → 列（严格按规格列出的列，不多不少） */
+/**
+ * §3.8 的表 → 列
+ * DB-P1（Codex 裁决 #3 §4）：lectures / diagrams / audio_assets / user_node_state / learning_events
+ * 增加 `course_id`，使所有引用 public.nodes 的子表采用课程作用域复合键 `(course_id, node_id)`。
+ */
 const EXPECTED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   users: ['id', 'email', 'created_at', 'deleted_at'],
   courses: ['id', 'user_id', 'name', 'license', 'status', 'created_at'],
@@ -40,10 +44,26 @@ const EXPECTED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     'terms',
   ],
   edges: ['id', 'course_id', 'source', 'target', 'type', 'confidence', 'why', 'evidence', 'origin'],
-  lectures: ['node_id', 'content_hash', 'payload', 'source_coverage', 'status', 'updated_at'],
-  // §3.8 备注「同节点多图时加 seq」：主键带上 seq，单图时 seq = 0
-  diagrams: ['node_id', 'seq', 'content_hash', 'spec', 'svg_key', 'status'],
-  audio_assets: ['hash', 'node_id', 'voice_profile_id', 'storage_key', 'duration_ms', 'segments'],
+  lectures: [
+    'course_id',
+    'node_id',
+    'content_hash',
+    'payload',
+    'source_coverage',
+    'status',
+    'updated_at',
+  ],
+  // §3.8 备注「同节点多图时加 seq」：主键带上 course_id + seq，单图时 seq = 0
+  diagrams: ['course_id', 'node_id', 'seq', 'content_hash', 'spec', 'svg_key', 'status'],
+  audio_assets: [
+    'hash',
+    'course_id',
+    'node_id',
+    'voice_profile_id',
+    'storage_key',
+    'duration_ms',
+    'segments',
+  ],
   quiz_items: [
     'id',
     'course_id',
@@ -55,57 +75,57 @@ const EXPECTED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     'trust_tier',
   ],
   plans: ['id', 'course_id', 'user_id', 'params', 'payload', 'engine_version', 'created_at'],
-  user_node_state: ['user_id', 'node_id', 'p', 'source', 'updated_at'],
-  learning_events: ['id', 'user_id', 'node_id', 'mode', 'action', 'seconds', 'at'],
+  user_node_state: ['user_id', 'course_id', 'node_id', 'p', 'source', 'updated_at'],
+  learning_events: ['id', 'user_id', 'course_id', 'node_id', 'mode', 'action', 'seconds', 'at'],
   jobs: ['id', 'kind', 'course_id', 'status', 'progress', 'checkpoint', 'error'],
   job_events: ['job_id', 'seq', 'type', 'payload'],
   diagram_judgments: ['course_id', 'node_id', 'confusion', 'factors', 'required'],
 };
 
-/** §3.8 的主键；learning_events 必须含分区键 at（分区表的主键约束要求） */
+/** §3.8 + DB-P1 的主键；learning_events 必须含分区键 at（分区表的主键约束要求） */
 const EXPECTED_PRIMARY_KEYS: Readonly<Record<string, readonly string[]>> = {
   users: ['id'],
   courses: ['id'],
   documents: ['id'],
   doc_pages: ['doc_id', 'page'],
-  nodes: ['id'],
-  edges: ['id'],
-  lectures: ['node_id'],
-  diagrams: ['node_id', 'seq'],
+  nodes: ['course_id', 'id'],
+  edges: ['course_id', 'id'],
+  lectures: ['course_id', 'node_id'],
+  diagrams: ['course_id', 'node_id', 'seq'],
   audio_assets: ['hash'],
   quiz_items: ['id'],
   plans: ['id'],
-  user_node_state: ['user_id', 'node_id'],
+  user_node_state: ['user_id', 'course_id', 'node_id'],
   learning_events: ['id', 'at'],
   jobs: ['id'],
   job_events: ['job_id', 'seq'],
   diagram_judgments: ['course_id', 'node_id'],
 };
 
-/** 外键关系：`表.列 → 被参照表.列`；全部必须是 ON DELETE CASCADE */
+/** 外键关系：`表.(列...) → 被参照表.(列...)`；全部必须是 ON DELETE CASCADE */
 const EXPECTED_FOREIGN_KEYS: readonly string[] = [
-  'courses.user_id → users.id',
-  'documents.course_id → courses.id',
-  'doc_pages.doc_id → documents.id',
-  'nodes.course_id → courses.id',
-  'edges.course_id → courses.id',
-  'edges.source → nodes.id',
-  'edges.target → nodes.id',
-  'lectures.node_id → nodes.id',
-  'diagrams.node_id → nodes.id',
-  'audio_assets.node_id → nodes.id',
-  'quiz_items.course_id → courses.id',
-  'quiz_items.node_id → nodes.id',
-  'plans.course_id → courses.id',
-  'plans.user_id → users.id',
-  'user_node_state.user_id → users.id',
-  'user_node_state.node_id → nodes.id',
-  'learning_events.user_id → users.id',
-  'learning_events.node_id → nodes.id',
-  'jobs.course_id → courses.id',
-  'job_events.job_id → jobs.id',
-  'diagram_judgments.course_id → courses.id',
-  'diagram_judgments.node_id → nodes.id',
+  'courses.(user_id) → users.(id)',
+  'documents.(course_id) → courses.(id)',
+  'doc_pages.(doc_id) → documents.(id)',
+  'nodes.(course_id) → courses.(id)',
+  'edges.(course_id) → courses.(id)',
+  'edges.(course_id,source) → nodes.(course_id,id)',
+  'edges.(course_id,target) → nodes.(course_id,id)',
+  'lectures.(course_id,node_id) → nodes.(course_id,id)',
+  'diagrams.(course_id,node_id) → nodes.(course_id,id)',
+  'audio_assets.(course_id,node_id) → nodes.(course_id,id)',
+  'quiz_items.(course_id) → courses.(id)',
+  'quiz_items.(course_id,node_id) → nodes.(course_id,id)',
+  'plans.(course_id) → courses.(id)',
+  'plans.(user_id) → users.(id)',
+  'user_node_state.(user_id) → users.(id)',
+  'user_node_state.(course_id,node_id) → nodes.(course_id,id)',
+  'learning_events.(user_id) → users.(id)',
+  'learning_events.(course_id,node_id) → nodes.(course_id,id)',
+  'jobs.(course_id) → courses.(id)',
+  'job_events.(job_id) → jobs.(id)',
+  'diagram_judgments.(course_id) → courses.(id)',
+  'diagram_judgments.(course_id,node_id) → nodes.(course_id,id)',
 ];
 
 const tables = new Map<string, PgTable>();
@@ -143,13 +163,12 @@ describe('外键与级联', () => {
   for (const [name, table] of tables) {
     for (const fk of getTableConfig(table).foreignKeys) {
       const ref = fk.reference();
-      for (const [i, col] of ref.columns.entries()) {
-        const target = ref.foreignColumns[i];
-        const label = `${name}.${col.name} → ${getTableConfig(ref.foreignTable).name}.${target?.name}`;
-        actual.push(label);
-        if (fk.onDelete !== 'cascade')
-          nonCascade.push(`${label}（onDelete=${fk.onDelete ?? '未设置'}）`);
-      }
+      const srcCols = ref.columns.map((c) => c.name).join(',');
+      const dstCols = ref.foreignColumns.map((c) => c?.name).join(',');
+      const label = `${name}.(${srcCols}) → ${getTableConfig(ref.foreignTable).name}.(${dstCols})`;
+      actual.push(label);
+      if (fk.onDelete !== 'cascade')
+        nonCascade.push(`${label}（onDelete=${fk.onDelete ?? '未设置'}）`);
     }
   }
 
@@ -167,24 +186,26 @@ describe('外键列索引', () => {
 
   for (const [name, table] of tables) {
     const cfg = getTableConfig(table);
-    const leading = new Set<string>();
+    const indexKeys = new Set<string>();
 
+    const keyOf = (cols: readonly string[]) => cols.join(',');
     for (const idx of cfg.indexes) {
-      const first = idx.config.columns[0];
-      if (first && 'name' in first && typeof first.name === 'string') leading.add(first.name);
+      const cols = idx.config.columns
+        .map((c) => ('name' in c && typeof c.name === 'string' ? c.name : ''))
+        .filter((s) => s !== '');
+      for (let i = 1; i <= cols.length; i++) indexKeys.add(keyOf(cols.slice(0, i)));
     }
     for (const pk of cfg.primaryKeys) {
-      const first = pk.columns[0];
-      if (first) leading.add(first.name);
+      const cols = pk.columns.map((c) => c.name);
+      for (let i = 1; i <= cols.length; i++) indexKeys.add(keyOf(cols.slice(0, i)));
     }
     for (const fk of cfg.foreignKeys) {
-      for (const col of fk.reference().columns) {
-        if (!leading.has(col.name)) missing.push(`${name}.${col.name}`);
-      }
+      const cols = fk.reference().columns.map((c) => c.name);
+      if (!indexKeys.has(keyOf(cols))) missing.push(`${name}.(${keyOf(cols)})`);
     }
   }
 
-  it('每个外键列都有以它为前导列的索引（级联删除靠它定位子行）', () => {
+  it('每个外键列组合都有以它为前缀的索引（级联删除靠它定位子行）', () => {
     expect(missing).toEqual([]);
   });
 });

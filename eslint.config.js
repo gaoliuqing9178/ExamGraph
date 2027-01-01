@@ -11,6 +11,8 @@ export default tseslint.config(
       '**/dist/**',
       '**/coverage/**',
       '**/.tmp/**',
+      'playwright-report/**',
+      'test-results/**',
       // 其他 agent 的独立 worktree，不属于本工作树源码
       '**/.worktrees/**',
       'qa_reports/**',
@@ -54,6 +56,12 @@ export default tseslint.config(
       'vitest.shared.ts',
     ],
     rules: { 'no-console': 'off' },
+  },
+
+  // e2e mock 服务（Node 运行时脚本）
+  {
+    files: ['apps/web/e2e/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node } },
   },
 
   // Vue 单文件组件

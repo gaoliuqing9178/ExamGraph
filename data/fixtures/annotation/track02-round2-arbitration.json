@@ -1,0 +1,12 @@
+{
+  "courseId": "tcpip-routing-2026",
+  "round": 2,
+  "pairId": "r2-34",
+  "target": "DHCP relay",
+  "prereq": "Subnets and subnet masks",
+  "a": "not_prerequisite",
+  "b": "prerequisite",
+  "final": "soft",
+  "rationale": "A: the relay mechanism uses broadcast, helper address and giaddr, without mask AND. B: the subnet boundary is needed as context. Final: keep a soft contextual edge, not a hard prerequisite.",
+  "decidedAt": "2026-12-14"
+}

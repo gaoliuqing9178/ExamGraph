@@ -1,0 +1,324 @@
+{
+  "courseId": "tcpip-routing-2026",
+  "round": 2,
+  "questions": 30,
+  "agreed": 12,
+  "arbitrated": 18,
+  "decisions": [
+    {
+      "examId": "exam-03",
+      "questionNo": "3",
+      "text": "Explain the difference between a MAC address and an IP address.",
+      "a": [
+        "n-encapsulation",
+        "n-ipv4-address"
+      ],
+      "b": [
+        "n-tcpip-stack",
+        "n-router"
+      ],
+      "final": [
+        "n-encapsulation",
+        "n-ipv4-address"
+      ],
+      "rationale": "保留 A 的更精确主考点映射；B 的节点为次要或过宽。"
+    },
+    {
+      "examId": "exam-06",
+      "questionNo": "6",
+      "text": "What is an autonomous system, and why are IGPs and EGPs separated?",
+      "a": [
+        "n-autonomous-system",
+        "n-bgp"
+      ],
+      "b": [
+        "n-autonomous-system"
+      ],
+      "final": [
+        "n-autonomous-system",
+        "n-bgp"
+      ],
+      "rationale": "保留 A 的更精确主考点映射；B 的节点为次要或过宽。"
+    },
+    {
+      "examId": "exam-10",
+      "questionNo": "10",
+      "text": "Explain three-level demultiplexing at a receiving host.",
+      "a": [
+        "n-demux"
+      ],
+      "b": [
+        "n-demux",
+        "n-protocol-port"
+      ],
+      "final": [
+        "n-demux",
+        "n-protocol-port"
+      ],
+      "rationale": "采纳 B 的补充考点：题目同时考查该先修节点。"
+    },
+    {
+      "examId": "exam-12",
+      "questionNo": "12",
+      "text": "Given an address and mask, determine the subnet and broadcast address.",
+      "a": [
+        "n-subnet-mask"
+      ],
+      "b": [
+        "n-subnet-mask",
+        "n-ipv4-address"
+      ],
+      "final": [
+        "n-subnet-mask",
+        "n-ipv4-address"
+      ],
+      "rationale": "采纳 B 的补充考点：题目同时考查该先修节点。"
+    },
+    {
+      "examId": "exam-13",
+      "questionNo": "13",
+      "text": "Explain VLSM and why it saves addresses.",
+      "a": [
+        "n-vlsm"
+      ],
+      "b": [
+        "n-vlsm",
+        "n-subnet-mask"
+      ],
+      "final": [
+        "n-vlsm",
+        "n-subnet-mask"
+      ],
+      "rationale": "采纳 B 的补充考点：题目同时考查该先修节点。"
+    },
+    {
+      "examId": "exam-14",
+      "questionNo": "14",
+      "text": "Explain how a host decides between local and remote delivery.",
+      "a": [
+        "n-route-determine"
+      ],
+      "b": [
+        "n-route-determine",
+        "n-subnet-mask"
+      ],
+      "final": [
+        "n-route-determine",
+        "n-subnet-mask"
+      ],
+      "rationale": "采纳 B 的补充考点：题目同时考查该先修节点。"
+    },
+    {
+      "examId": "exam-15",
+      "questionNo": "15",
+      "text": "Explain next-hop lookup and the role of the default gateway.",
+      "a": [
+        "n-next-hop"
+      ],
+      "b": [
+        "n-next-hop",
+        "n-route-determine"
+      ],
+      "final": [
+        "n-next-hop",
+        "n-route-determine"
+      ],
+      "rationale": "采纳 B 的补充考点：题目同时考查该先修节点。"
+    },
+    {
+      "examId": "exam-17",
+      "questionNo": "17",
+      "text": "Explain proxy ARP with an example.",
+      "a": [
+        "n-proxy-arp"
+      ],
+      "b": [
+        "n-proxy-arp",
+        "n-arp"
+      ],
+      "final": [
+        "n-proxy-arp",
+        "n-arp"
+      ],
+      "rationale": "采纳 B 的补充考点：题目同时考查该先修节点。"
+    },
+    {
+      "examId": "exam-18",
+      "questionNo": "18",
+      "text": "Walk through the six-step routed transfer example.",
+      "a": [
+        "n-six-steps",
+        "n-step1",
+        "n-step2-3",
+        "n-step4-6"
+      ],
+      "b": [
+        "n-six-steps",
+        "n-topology",
+        "n-step1"
+      ],
+      "final": [
+        "n-six-steps",
+        "n-step1",
+        "n-step2-3",
+        "n-step4-6"
+      ],
+      "rationale": "保留 A 的更精确主考点映射；B 的节点为次要或过宽。"
+    },
+    {
+      "examId": "exam-19",
+      "questionNo": "19",
+      "text": "Explain why the destination MAC changes at each hop but the IP address does not.",
+      "a": [
+        "n-encapsulation",
+        "n-step2-3"
+      ],
+      "b": [
+        "n-router",
+        "n-arp"
+      ],
+      "final": [
+        "n-encapsulation",
+        "n-step2-3"
+      ],
+      "rationale": "保留 A 的更精确主考点映射；B 的节点为次要或过宽。"
+    },
+    {
+      "examId": "exam-21",
+      "questionNo": "21",
+      "text": "Explain administrative distance and route selection.",
+      "a": [
+        "n-admin-distance"
+      ],
+      "b": [
+        "n-admin-distance",
+        "n-router"
+      ],
+      "final": [
+        "n-admin-distance",
+        "n-router"
+      ],
+      "rationale": "采纳 B 的补充考点：题目同时考查该先修节点。"
+    },
+    {
+      "examId": "exam-22",
+      "questionNo": "22",
+      "text": "Explain ECMP and unequal-cost multipath.",
+      "a": [
+        "n-ecmp"
+      ],
+      "b": [
+        "n-ecmp",
+        "n-eigrp"
+      ],
+      "final": [
+        "n-ecmp",
+        "n-eigrp"
+      ],
+      "rationale": "采纳 B 的补充考点：题目同时考查该先修节点。"
+    },
+    {
+      "examId": "exam-23",
+      "questionNo": "23",
+      "text": "Explain the risks of route redistribution.",
+      "a": [
+        "n-redistribution"
+      ],
+      "b": [
+        "n-redistribution",
+        "n-eigrp"
+      ],
+      "final": [
+        "n-redistribution",
+        "n-eigrp"
+      ],
+      "rationale": "采纳 B 的补充考点：题目同时考查该先修节点。"
+    },
+    {
+      "examId": "exam-24",
+      "questionNo": "24",
+      "text": "Describe OSPF areas and the link-state database.",
+      "a": [
+        "n-ospf-overview"
+      ],
+      "b": [
+        "n-ospf-overview",
+        "n-link-state"
+      ],
+      "final": [
+        "n-ospf-overview",
+        "n-link-state"
+      ],
+      "rationale": "采纳 B 的补充考点：题目同时考查该先修节点。"
+    },
+    {
+      "examId": "exam-25",
+      "questionNo": "25",
+      "text": "Explain OSPF Hello, DR, and BDR.",
+      "a": [
+        "n-ospf-neighbor"
+      ],
+      "b": [
+        "n-ospf-neighbor",
+        "n-ospf-overview"
+      ],
+      "final": [
+        "n-ospf-neighbor",
+        "n-ospf-overview"
+      ],
+      "rationale": "采纳 B 的补充考点：题目同时考查该先修节点。"
+    },
+    {
+      "examId": "exam-26",
+      "questionNo": "26",
+      "text": "Explain how BGP selects a best path.",
+      "a": [
+        "n-bgp"
+      ],
+      "b": [
+        "n-bgp",
+        "n-autonomous-system"
+      ],
+      "final": [
+        "n-bgp",
+        "n-autonomous-system"
+      ],
+      "rationale": "采纳 B 的补充考点：题目同时考查该先修节点。"
+    },
+    {
+      "examId": "exam-28",
+      "questionNo": "28",
+      "text": "Explain DHCP relay and the broadcast problem.",
+      "a": [
+        "n-dhcp-relay"
+      ],
+      "b": [
+        "n-dhcp-relay",
+        "n-subnet-mask"
+      ],
+      "final": [
+        "n-dhcp-relay",
+        "n-subnet-mask"
+      ],
+      "rationale": "采纳 B 的补充考点：题目同时考查该先修节点。"
+    },
+    {
+      "examId": "exam-30",
+      "questionNo": "30",
+      "text": "Explain IPv6 Neighbor Discovery and SLAAC.",
+      "a": [
+        "n-ipv6-nd"
+      ],
+      "b": [
+        "n-ipv6-nd",
+        "n-ipv6-addressing"
+      ],
+      "final": [
+        "n-ipv6-nd",
+        "n-ipv6-addressing"
+      ],
+      "rationale": "采纳 B 的补充考点：题目同时考查该先修节点。"
+    }
+  ],
+  "decidedAt": "2026-12-14"
+}

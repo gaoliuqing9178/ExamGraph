@@ -115,14 +115,18 @@ interface IndexedCandidate extends CaptionCandidate {
   blockIndex: number;
 }
 
-function collectIndexedCandidates(pages: readonly DocPage[]): IndexedCandidate[] {
+function collectIndexedCandidates(
+  pages: readonly DocPage[],
+  forceAllImages = false,
+): IndexedCandidate[] {
   const out: IndexedCandidate[] = [];
   pages.forEach((page, pageIndex) => {
     const stats = computePageTextStats(page);
     page.blocks.forEach((block, blockIndex) => {
       if (block.kind !== 'image') return;
       const area = imageAreaOf(block);
-      const rule = matchTrigger(stats, page.page, area);
+      const matched = matchTrigger(stats, page.page, area);
+      const rule = matched ?? (forceAllImages ? 3 : undefined);
       if (rule === undefined) return;
       out.push({
         docId: page.docId,
@@ -201,6 +205,8 @@ export interface ImageCaptionRecord {
 export interface CaptionImagesOptions {
   limit?: number;
   timeoutMs?: number;
+  /** 全篇纯图课件时强制收集全部 image 块（仍受单课 limit 上限约束） */
+  forceAllImages?: boolean;
 }
 
 export interface CaptionImagesResult {
@@ -298,7 +304,7 @@ export async function captionImages(
   const limit = options.limit ?? VLM_CALL_LIMIT;
   const timeoutMs = options.timeoutMs ?? DEFAULT_VISION_TIMEOUT_MS;
 
-  const candidates = collectIndexedCandidates(pages);
+  const candidates = collectIndexedCandidates(pages, options.forceAllImages === true);
   const byDoc = new Map<string, IndexedCandidate[]>();
   for (const candidate of candidates) {
     const group = byDoc.get(candidate.docId);

@@ -1,0 +1,759 @@
+[
+  {
+    "nodeId": "n-internetwork",
+    "contentHash": "beaf67bfdaf2b3b879ea0aab49d70069d08ad8cfc9a35bac3c3a73937e399d16",
+    "tldr": "Internetworks let different links behave like one logical network by adding a common network layer.",
+    "outline": [
+      {
+        "id": "n-internetwork-s1",
+        "title": "Why heterogeneity appears",
+        "body": "Links differ in technology, speed, and administration: Ethernet, Wi-Fi, fiber, 5G, campus LANs, data centers, and public clouds. An internetwork must hide those differences so stations can communicate end to end.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 6,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-internetwork-s2",
+        "title": "What interconnection devices do",
+        "body": "Bridges and Layer 2 switches join links inside one broadcast domain, while routers forward between broadcast domains by IP prefix. Together they make separate links look like one logical network.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 7,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 13,
+            "blocks": [
+              "sp2",
+              "sp4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-internetwork-s3",
+        "title": "The network layer as common ground",
+        "body": "IP provides a common addressing and forwarding layer above the links. Each link keeps its own frame format, but the IP packet survives from source to destination.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 6,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 18,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      }
+    ],
+    "pitfalls": [
+      "An internetwork is not the same thing as the Internet; the Internet is one large public internetwork.",
+      "A Layer 2 switch alone cannot join different broadcast domains; that requires a router."
+    ],
+    "selfCheck": [
+      "Why can two hosts on different link technologies still exchange IP packets?",
+      "Which device separates broadcast domains, and which one extends them?",
+      "What would break if every link had to use the same frame format?"
+    ],
+    "sourceCoverage": 1,
+    "status": "verified"
+  },
+  {
+    "nodeId": "n-router",
+    "contentHash": "f4697c55b54f7085cfb90040f382d430205f64297eb12325d41296ddc8f94cf5",
+    "tldr": "A router forwards packets by destination IP prefix, separates broadcast domains, and rewrites the link header at every hop.",
+    "outline": [
+      {
+        "id": "n-router-s1",
+        "title": "Control plane and data plane",
+        "body": "The control plane runs routing protocols and builds the RIB. The data plane uses the FIB to forward each packet without running the protocol on every packet.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 13,
+            "blocks": [
+              "sp2",
+              "sp4"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 16,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-router-s2",
+        "title": "Prefix lookup and next hop",
+        "body": "The router compares the destination address with its prefixes and picks the longest match. The result is a next-hop IP address and an outgoing interface.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 13,
+            "blocks": [
+              "sp2",
+              "sp4"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 14,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-router-s3",
+        "title": "Rewriting the link header",
+        "body": "The router strips the incoming link header, decrements TTL, and builds a new frame for the next link. The IP addresses stay the same, but the MAC addresses change.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 15,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 18,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-router-s4",
+        "title": "Multiple paths",
+        "body": "Unlike spanning tree, IP routing can use redundant links. Equal-cost paths can be load-balanced with ECMP.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 16,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      }
+    ],
+    "pitfalls": [
+      "A router does not forward by destination MAC address; that is a Layer 2 switch.",
+      "The router does not change the source or destination IP address during normal forwarding."
+    ],
+    "selfCheck": [
+      "What does the router look up first when a packet arrives?",
+      "Why does TTL decrease at every router?",
+      "How can two equal-cost paths be used at the same time?"
+    ],
+    "sourceCoverage": 1,
+    "status": "verified"
+  },
+  {
+    "nodeId": "n-distance-vector",
+    "contentHash": "e63d78c6d1798c5bd50709db91158b271fa0b32768f1e3be571f5b198a17152f",
+    "tldr": "Distance-vector routers learn routes from neighbor advertisements and use loop-prevention rules to converge safely.",
+    "outline": [
+      {
+        "id": "n-distance-vector-s1",
+        "title": "Routing by neighbor advertisement",
+        "body": "Each router tells its neighbors how far it is from each destination. A neighbor adds the local link cost and keeps the best route it hears.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 23,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 24,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-distance-vector-s2",
+        "title": "Count to infinity",
+        "body": "When a link fails, bad news can travel slowly. Routers may keep increasing the metric while forwarding traffic in a loop.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 25,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 26,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-distance-vector-s3",
+        "title": "Loop-prevention tools",
+        "body": "Split horizon prevents advertising a route back to the neighbor it came from. Poison reverse, hold-down timers, and triggered updates reduce the window for loops.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 27,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 30,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 33,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      }
+    ],
+    "pitfalls": [
+      "Hop count is not bandwidth; a two-hop route can be slower than a five-hop route.",
+      "Split horizon alone does not solve every loop; hold-down and poison reverse matter too."
+    ],
+    "selfCheck": [
+      "Why does count-to-infinity happen after a link failure?",
+      "What does split horizon actually suppress?",
+      "Why can distance-vector convergence be slow?"
+    ],
+    "sourceCoverage": 1,
+    "status": "verified"
+  },
+  {
+    "nodeId": "n-link-state",
+    "contentHash": "11439e93a33a838ef1d7e1728046fddf7e7ff6308071d3e85b954181fd8f2032",
+    "tldr": "Link-state routers flood a topology map and run Dijkstra to compute shortest paths.",
+    "outline": [
+      {
+        "id": "n-link-state-s1",
+        "title": "Discover neighbors and describe links",
+        "body": "Each router discovers its neighbors with Hello packets and builds a link-state advertisement listing its links and costs.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 36,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-link-state-s2",
+        "title": "Flood and build the LSDB",
+        "body": "The LSA is flooded to every router in the area. Each router keeps the most recent LSA from each originator, so all routers build the same link-state database.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 37,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 38,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-link-state-s3",
+        "title": "Run SPF",
+        "body": "With the complete map, each router runs Dijkstra with itself as the root. The result is the shortest-path tree used to build the forwarding table.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 39,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      }
+    ],
+    "pitfalls": [
+      "The LSDB is a topology database, not the forwarding table itself.",
+      "Flooding stays inside the routing area; it is not broadcast to ordinary hosts."
+    ],
+    "selfCheck": [
+      "What makes every router’s LSDB identical?",
+      "Why does link-state routing converge faster than distance vector?",
+      "What is the root of the SPF computation?"
+    ],
+    "sourceCoverage": 1,
+    "status": "verified"
+  },
+  {
+    "nodeId": "n-tcpip-stack",
+    "contentHash": "e9e3e0721fe0a2f686b2cadbb5847d939afd14adf0123d3beeddd59d3cf64415",
+    "tldr": "TCP/IP has four layers; each layer adds its own header and addresses a different scope.",
+    "outline": [
+      {
+        "id": "n-tcpip-stack-s1",
+        "title": "The four layers",
+        "body": "The application layer handles user protocols, the transport layer handles end-to-end delivery, the Internet layer handles addressing and forwarding, and the network-interface layer handles the local link.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 45,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 46,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-tcpip-stack-s2",
+        "title": "Encapsulation at each layer",
+        "body": "Each layer adds a header as data moves down the stack. The receiver removes the headers in reverse order.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 47,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-tcpip-stack-s3",
+        "title": "Different scopes",
+        "body": "Ports identify applications, IP addresses identify interfaces, and MAC addresses identify interfaces on one link. The scopes are different, so the identifiers are not interchangeable.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 48,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 49,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      }
+    ],
+    "pitfalls": [
+      "TCP/IP is not only TCP and IP; it includes many application and link protocols.",
+      "OSI is a reference model; the Internet stack has its own four-layer shape."
+    ],
+    "selfCheck": [
+      "Which layer adds the IP header?",
+      "Which identifier is end to end, and which is local to a link?",
+      "Why does the receiver remove headers in reverse order?"
+    ],
+    "sourceCoverage": 1,
+    "status": "verified"
+  },
+  {
+    "nodeId": "n-ipv4-header",
+    "contentHash": "27a3b01f2596c2b04aaa40f3db62399cc70d68163aeb4507c7f8f5622e8f81ff",
+    "tldr": "The IPv4 header is 20 bytes minimum and carries addressing, protocol, TTL, and fragmentation fields.",
+    "outline": [
+      {
+        "id": "n-ipv4-header-s1",
+        "title": "Core fields",
+        "body": "Version, IHL, total length, identification, flags, fragment offset, TTL, protocol, checksum, source, and destination are the core fields. IHL counts 32-bit words, so 5 means 20 bytes.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 50,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-ipv4-header-s2",
+        "title": "TTL and checksum",
+        "body": "TTL is decremented at every router; when it reaches zero the packet is dropped and an ICMP Time Exceeded message is sent. The checksum covers the header only, not the payload.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 50,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-ipv4-header-s3",
+        "title": "Fragmentation",
+        "body": "Identification, flags, and fragment offset support fragmentation when a packet is larger than the link MTU. The DF flag can prohibit fragmentation.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 50,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      }
+    ],
+    "pitfalls": [
+      "IHL counts 32-bit words, not bytes; 20 bytes is IHL 5.",
+      "The IPv4 checksum does not protect the payload."
+    ],
+    "selfCheck": [
+      "What is the minimum IPv4 header size?",
+      "What happens when TTL reaches zero?",
+      "Which fields are used for fragmentation?"
+    ],
+    "sourceCoverage": 1,
+    "status": "verified"
+  },
+  {
+    "nodeId": "n-subnet-mask",
+    "contentHash": "f5d84ee052ece4dbc562d8147ecae87ce3c82aaf9a3187b37b7f48e39eb91fb7",
+    "tldr": "A subnet mask lets a host compare prefixes and decide local versus remote delivery.",
+    "outline": [
+      {
+        "id": "n-subnet-mask-s1",
+        "title": "A third level of hierarchy",
+        "body": "Subnetting borrows bits from the host part to number internal links. To the rest of the Internet the organization still looks like one prefix.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 59,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 60,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-subnet-mask-s2",
+        "title": "The AND operation",
+        "body": "The host ANDs the destination and its own address with the mask. If the results match, the destination is local; otherwise it is remote.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 61,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 62,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-subnet-mask-s3",
+        "title": "Network and broadcast addresses",
+        "body": "The all-zero host part is the subnet address and the all-one host part is the broadcast address. Neither is assigned to a normal host.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 63,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 64,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      }
+    ],
+    "pitfalls": [
+      "A subnet mask is not an address; it is a pattern used for comparison.",
+      "The broadcast address cannot be assigned to a host interface."
+    ],
+    "selfCheck": [
+      "How do you decide whether a destination is local?",
+      "What is the subnet address for 172.16.20.10/24?",
+      "Why are network and broadcast addresses reserved?"
+    ],
+    "sourceCoverage": 1,
+    "status": "verified"
+  },
+  {
+    "nodeId": "n-arp",
+    "contentHash": "e4be4d67a0f6c9c6ec374a512caca74f80a0fde5d1c718c79f8ff5e7a8e84a9f",
+    "tldr": "ARP resolves an IPv4 address to a MAC address on the local link with a broadcast request and a unicast reply.",
+    "outline": [
+      {
+        "id": "n-arp-s1",
+        "title": "Why ARP is needed",
+        "body": "IP forwarding decides the next-hop IP, but the link needs a MAC address. ARP provides the IP-to-MAC mapping for that local link.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 76,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 77,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-arp-s2",
+        "title": "Request and reply",
+        "body": "The sender broadcasts “who has IP X?”. The owner replies in unicast with its MAC address.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 78,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 79,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-arp-s3",
+        "title": "Cache and scope",
+        "body": "Hosts cache ARP results to avoid asking for every packet. ARP is encapsulated directly in Ethernet and is not forwarded by routers, so it only works within one link.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 80,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 84,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      }
+    ],
+    "pitfalls": [
+      "ARP is not an IP protocol; it is carried directly in the link frame.",
+      "ARP does not cross routers; each link resolves its own next hop."
+    ],
+    "selfCheck": [
+      "What problem does ARP solve?",
+      "Why is the request broadcast but the reply unicast?",
+      "What happens to ARP when the destination is on another subnet?"
+    ],
+    "sourceCoverage": 1,
+    "status": "verified"
+  },
+  {
+    "nodeId": "n-ospf-overview",
+    "contentHash": "92f9a14d09dcc2fe91d89127d56647bbca33f69f6aa0865590730b4ecb81a5ad",
+    "tldr": "OSPF is a link-state interior gateway protocol that builds an LSDB and runs SPF.",
+    "outline": [
+      {
+        "id": "n-ospf-overview-s1",
+        "title": "Why OSPF exists",
+        "body": "RIP’s hop limit, slow convergence, and hop metric did not scale to large heterogeneous networks. OSPF was designed as an open link-state IGP.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 118,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 119,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-ospf-overview-s2",
+        "title": "Areas and LSDB",
+        "body": "OSPF divides a network into areas to limit topology details. Routers in an area build a common LSDB and run SPF with themselves as the root.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 120,
+            "blocks": [
+              "sp2"
+            ]
+          },
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 121,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-ospf-overview-s3",
+        "title": "OSPF versions",
+        "body": "OSPFv2 is the common IPv4 version, and OSPFv3 routes IPv6. Both use the same link-state ideas.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 122,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      }
+    ],
+    "pitfalls": [
+      "OSPF is link-state, not distance-vector; it does not route by rumor.",
+      "In a multi-area design, all areas must connect to the backbone area."
+    ],
+    "selfCheck": [
+      "Why did OSPF replace RIP in many large networks?",
+      "What is the role of an OSPF area?",
+      "What does SPF compute from the LSDB?"
+    ],
+    "sourceCoverage": 1,
+    "status": "verified"
+  },
+  {
+    "nodeId": "n-ipv6-addressing",
+    "contentHash": "c3f74217c7f611e8d15caf891d861b9a61c9625c8c30b2ba20ffa2fb362b6ce0",
+    "tldr": "IPv6 uses 128-bit addresses with unicast, anycast, and multicast types, and no broadcast.",
+    "outline": [
+      {
+        "id": "n-ipv6-addressing-s1",
+        "title": "Notation",
+        "body": "IPv6 addresses are eight groups of four hexadecimal digits. Leading zeros can be omitted, and one run of zero groups can be compressed with “::”.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 151,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-ipv6-addressing-s2",
+        "title": "Three types",
+        "body": "Unicast identifies one interface, anycast identifies the nearest member of a set, and multicast identifies a group. IPv6 has no broadcast type.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 152,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "n-ipv6-addressing-s3",
+        "title": "Prefixes and scopes",
+        "body": "Prefixes use CIDR notation, commonly /64 for links. Link-local addresses are valid on one link, while global addresses are routable across the Internet.",
+        "evidence": [
+          {
+            "docId": "tcpip-2026-pptx",
+            "page": 152,
+            "blocks": [
+              "sp2"
+            ]
+          }
+        ]
+      }
+    ],
+    "pitfalls": [
+      "IPv6 has no broadcast address; multicast replaces that role.",
+      "The “::” compression can appear only once in an address."
+    ],
+    "selfCheck": [
+      "How many bits are in an IPv6 address?",
+      "What are the three IPv6 address types?",
+      "When is “::” allowed in IPv6 notation?"
+    ],
+    "sourceCoverage": 1,
+    "status": "verified"
+  }
+]

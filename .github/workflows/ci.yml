@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, dev]
+  pull_request:
+
+jobs:
+  lint-and-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22.20.0'
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm schema:check
+      - run: pnpm check:boundaries
+      - run: pnpm check:strict
+      - run: pnpm check:strict --negative
+
+  test-and-bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22.20.0'
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - name: Enforce schedule and judgment performance thresholds
+        run: pnpm bench:engine
+
+  test-parsers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22.20.0'
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - name: Start isolated LibreOffice container
+        run: |
+          docker build -f docker/Dockerfile.libreoffice -t examgraph-libreoffice docker
+          docker run -d --name examgraph-libreoffice --memory=2g --memory-swap=4g examgraph-libreoffice
+          docker exec examgraph-libreoffice /usr/local/bin/lo-healthcheck
+      - name: Run 8-course parser regression & malformed suite
+        env:
+          LIBREOFFICE_CONTAINER: examgraph-libreoffice
+        run: pnpm test:parsers --require-render --no-write
+      - name: Run docparse malformed/degrade unit tests
+        run: pnpm --filter @examgraph/docparse test
+      - name: Cleanup LibreOffice container
+        if: always()
+        run: docker rm -f examgraph-libreoffice || true
+
+  e2e:
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev')
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: examgraph
+          POSTGRES_PASSWORD: examgraph_dev
+          POSTGRES_DB: examgraph
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U examgraph -d examgraph"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22.20.0'
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @examgraph/web exec playwright install --with-deps chromium webkit
+      - name: Run QA-01 dual-engine full learning journey E2E
+        env:
+          DATABASE_URL: postgresql://examgraph:examgraph_dev@localhost:5432/examgraph
+          EXAMGRAPH_TEST_DATABASE_URL: postgresql://examgraph:examgraph_dev@localhost:5432/examgraph
+        run: pnpm test:e2e
+      - name: Upload Playwright reports and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa01-playwright-artifacts
+          path: |
+            test-results/qa01
+            playwright-report/qa01

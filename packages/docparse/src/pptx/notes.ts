@@ -7,11 +7,12 @@
  */
 import type { DocBlock } from '@examgraph/schema';
 
-import { readRelationships, resolvePartPath } from './rels.js';
+import { resolvePartPath, tryReadRelationships } from './rels.js';
 import { extractText } from './shapes.js';
 import type { ParseWarning } from './shapes.js';
 import type { PptxPackage } from './unzip.js';
-import { asArray, child, parseXml, path } from './xml.js';
+import { asArray, child, parseXml, path, validateXml } from './xml.js';
+import type { XmlNode } from './xml.js';
 
 /** 备注页里这些占位符不是老师的口述正文 */
 const NON_BODY_PLACEHOLDERS = new Set(['sldNum', 'hdr', 'ftr', 'dt']);
@@ -33,8 +34,12 @@ export function readSlideNotes(
   page: number,
 ): SlideNotesResult {
   const warnings: ParseWarning[] = [];
-  const rels = readRelationships(pkg, slidePath);
-  const notesRel = [...rels.values()].find((r) => r.type.endsWith('/notesSlide'));
+  const relsResult = tryReadRelationships(pkg, slidePath);
+  if (relsResult.error !== undefined) {
+    warnings.push({ code: 'notes_unreadable', page, message: relsResult.error });
+    return { warnings };
+  }
+  const notesRel = [...relsResult.rels.values()].find((r) => r.type.endsWith('/notesSlide'));
   if (notesRel === undefined) return { warnings };
 
   const slideDir = slidePath.slice(0, slidePath.lastIndexOf('/'));
@@ -49,7 +54,29 @@ export function readSlideNotes(
     return { warnings };
   }
 
-  const tree = path(parseXml(xml), 'p:notes', 'p:cSld', 'p:spTree');
+  const validity = validateXml(xml);
+  if (!validity.ok) {
+    warnings.push({
+      code: 'notes_unreadable',
+      page,
+      message: `备注页 ${notesPath} XML 损坏：${validity.message}`,
+    });
+    return { warnings };
+  }
+
+  let notesDoc: XmlNode;
+  try {
+    notesDoc = parseXml(xml);
+  } catch (err) {
+    warnings.push({
+      code: 'notes_unreadable',
+      page,
+      message: `备注页 ${notesPath} 解析失败：${(err as Error).message}`,
+    });
+    return { warnings };
+  }
+
+  const tree = path(notesDoc, 'p:notes', 'p:cSld', 'p:spTree');
   if (tree === undefined) {
     warnings.push({ code: 'notes_unreadable', page, message: `备注页 ${notesPath} 缺少 p:spTree` });
     return { warnings };

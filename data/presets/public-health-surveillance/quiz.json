@@ -1,0 +1,389 @@
+[
+  {
+    "id": "bq-01",
+    "courseId": "public-health-surveillance",
+    "chapterId": "ch1-surveillance",
+    "nodeId": "b-definition",
+    "qtype": "true_false",
+    "stem": "Public health surveillance is the ongoing systematic collection, analysis, and interpretation of health-related data.",
+    "answerKey": "true",
+    "explanation": "This is the definition presented in the deck.",
+    "evidence": [
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 7,
+        "blocks": [
+          "sp11",
+          "sp11"
+        ]
+      },
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 9,
+        "blocks": [
+          "sp2"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "diagnostic"
+  },
+  {
+    "id": "bq-02",
+    "courseId": "public-health-surveillance",
+    "chapterId": "ch1-surveillance",
+    "nodeId": "b-goal",
+    "qtype": "true_false",
+    "stem": "The goal of surveillance is to provide information for public health action.",
+    "answerKey": "true",
+    "explanation": "Surveillance is judged by its link to action.",
+    "evidence": [
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 10,
+        "blocks": [
+          "sp2",
+          "sp2"
+        ]
+      },
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 12,
+        "blocks": [
+          "sp13"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline"
+  },
+  {
+    "id": "bq-03",
+    "courseId": "public-health-surveillance",
+    "chapterId": "ch1-surveillance",
+    "nodeId": "b-uses",
+    "qtype": "single_choice",
+    "stem": "Which is a use of public health surveillance?",
+    "answerKey": "A",
+    "explanation": "Surveillance supports trend monitoring, outbreak detection, and program evaluation.",
+    "evidence": [
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 13,
+        "blocks": [
+          "sp9",
+          "sp9"
+        ]
+      },
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 17,
+        "blocks": [
+          "sp9"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck",
+    "options": [
+      {
+        "key": "A",
+        "text": "Monitoring trends and detecting outbreaks"
+      },
+      {
+        "key": "B",
+        "text": "Replacing all clinical diagnosis"
+      },
+      {
+        "key": "C",
+        "text": "Eliminating the need for legal authority"
+      },
+      {
+        "key": "D",
+        "text": "Avoiding data analysis"
+      }
+    ]
+  },
+  {
+    "id": "bq-04",
+    "courseId": "public-health-surveillance",
+    "chapterId": "ch1-surveillance",
+    "nodeId": "b-legal-basis",
+    "qtype": "true_false",
+    "stem": "Public health surveillance has no legal basis.",
+    "answerKey": "false",
+    "explanation": "Surveillance operates under legal authority and reporting requirements.",
+    "evidence": [
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 18,
+        "blocks": [
+          "sp6",
+          "sp6"
+        ]
+      },
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 20,
+        "blocks": [
+          "sp5",
+          "sp5"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "diagnostic"
+  },
+  {
+    "id": "bq-05",
+    "courseId": "public-health-surveillance",
+    "chapterId": "ch1-surveillance",
+    "nodeId": "b-notifiable",
+    "qtype": "true_false",
+    "stem": "Notifiable disease surveillance systems are state-based.",
+    "answerKey": "true",
+    "explanation": "The deck describes state-based notifiable disease surveillance.",
+    "evidence": [
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 20,
+        "blocks": [
+          "sp5",
+          "sp5"
+        ]
+      },
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 22,
+        "blocks": [
+          "sp7"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline"
+  },
+  {
+    "id": "bq-06",
+    "courseId": "public-health-surveillance",
+    "chapterId": "ch1-surveillance",
+    "nodeId": "b-types",
+    "qtype": "numeric_fill",
+    "stem": "How many main surveillance types are contrasted in the deck: passive and active?",
+    "answerKey": "2",
+    "explanation": "The deck contrasts passive and active surveillance.",
+    "evidence": [
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 23,
+        "blocks": [
+          "sp6",
+          "sp6"
+        ]
+      },
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 28,
+        "blocks": [
+          "sp12"
+        ]
+      }
+    ],
+    "trustTier": "template_generated",
+    "usage": "selfcheck",
+    "numericTolerance": 0.01
+  },
+  {
+    "id": "bq-07",
+    "courseId": "public-health-surveillance",
+    "chapterId": "ch1-surveillance",
+    "nodeId": "b-process",
+    "qtype": "true_false",
+    "stem": "The surveillance process includes collection, analysis, interpretation, dissemination, and link to action.",
+    "answerKey": "true",
+    "explanation": "These are the stages shown in the process slide.",
+    "evidence": [
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 29,
+        "blocks": [
+          "sp2",
+          "sp2"
+        ]
+      },
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 30,
+        "blocks": [
+          "sp8"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "diagnostic"
+  },
+  {
+    "id": "bq-08",
+    "courseId": "public-health-surveillance",
+    "chapterId": "ch1-surveillance",
+    "nodeId": "b-data-sources",
+    "qtype": "single_choice",
+    "stem": "Which is a national surveillance data source named in the deck?",
+    "answerKey": "A",
+    "explanation": "NNDSS is the National Notifiable Diseases Surveillance System.",
+    "evidence": [
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 31,
+        "blocks": [
+          "sp32770",
+          "sp32770"
+        ]
+      },
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 35,
+        "blocks": [
+          "sp3"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline",
+    "options": [
+      {
+        "key": "A",
+        "text": "NNDSS"
+      },
+      {
+        "key": "B",
+        "text": "BGP"
+      },
+      {
+        "key": "C",
+        "text": "ARP"
+      },
+      {
+        "key": "D",
+        "text": "OSPF"
+      }
+    ]
+  },
+  {
+    "id": "bq-09",
+    "courseId": "public-health-surveillance",
+    "chapterId": "ch1-surveillance",
+    "nodeId": "b-analysis",
+    "qtype": "true_false",
+    "stem": "Surveillance data can be analyzed by place and person.",
+    "answerKey": "true",
+    "explanation": "The deck shows analysis by place and person.",
+    "evidence": [
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 36,
+        "blocks": [
+          "sp3075",
+          "sp3075"
+        ]
+      },
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 38,
+        "blocks": [
+          "sp2"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck"
+  },
+  {
+    "id": "bq-10",
+    "courseId": "public-health-surveillance",
+    "chapterId": "ch1-surveillance",
+    "nodeId": "b-interpretation",
+    "qtype": "true_false",
+    "stem": "An apparent increase in cases always proves a real epidemic.",
+    "answerKey": "false",
+    "explanation": "Better reporting, new tests, or definition changes can also explain an increase.",
+    "evidence": [
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 39,
+        "blocks": [
+          "sp6",
+          "sp6"
+        ]
+      },
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 42,
+        "blocks": [
+          "sp9"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "diagnostic"
+  },
+  {
+    "id": "bq-11",
+    "courseId": "public-health-surveillance",
+    "chapterId": "ch1-surveillance",
+    "nodeId": "b-action",
+    "qtype": "true_false",
+    "stem": "Surveillance findings should link to public health action.",
+    "answerKey": "true",
+    "explanation": "The deck emphasizes the link to programs, policies, and control efforts.",
+    "evidence": [
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 43,
+        "blocks": [
+          "sp3",
+          "sp3"
+        ]
+      },
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 49,
+        "blocks": [
+          "sp7"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "inline"
+  },
+  {
+    "id": "bq-12",
+    "courseId": "public-health-surveillance",
+    "chapterId": "ch1-surveillance",
+    "nodeId": "b-dissemination",
+    "qtype": "true_false",
+    "stem": "Dissemination is part of the surveillance process.",
+    "answerKey": "true",
+    "explanation": "Findings must be shared with stakeholders.",
+    "evidence": [
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 54,
+        "blocks": [
+          "sp9",
+          "sp9"
+        ]
+      },
+      {
+        "docId": "cdc-surveillance-pptx",
+        "page": 56,
+        "blocks": [
+          "sp8",
+          "sp8"
+        ]
+      }
+    ],
+    "trustTier": "ai_dual_verified",
+    "usage": "selfcheck"
+  }
+]

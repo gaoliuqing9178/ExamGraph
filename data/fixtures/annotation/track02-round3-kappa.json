@@ -1,0 +1,623 @@
+{
+  "courseId": "tcpip-routing-2026",
+  "round": 3,
+  "design": "binary prerequisite / not_prerequisite on pairs unseen in earlier rounds",
+  "computedAt": "2026-12-14",
+  "threshold": 0.7,
+  "pass": true,
+  "summary": {
+    "n": 40,
+    "observedAgreement": 0.95,
+    "expectedAgreement": 0.545,
+    "kappa": 0.8901098901098901,
+    "disagreements": 2
+  },
+  "matrix": {
+    "not_prerequisite": {
+      "not_prerequisite": 25,
+      "prerequisite": 1
+    },
+    "prerequisite": {
+      "not_prerequisite": 1,
+      "prerequisite": 13
+    }
+  },
+  "disagreements": [
+    {
+      "pairId": "r3-13",
+      "targetTitle": "IPv6 routing",
+      "prereqTitle": "BGP-4",
+      "a": "prerequisite",
+      "b": "not_prerequisite",
+      "bComment": "IPv6 路由页仅把 MP-BGP 列为 BGP 的 IPv6 版本；核心是协议族对照，不依赖 BGP-4 的路径向量与属性选路细节。",
+      "aNote": "目标页把 IPv6 路由描述为 IPv4 协议族对应的 IPv6 版本并点名 MP-BGP，不掌握 BGP-4 就无法理解这条映射。"
+    },
+    {
+      "pairId": "r3-15",
+      "targetTitle": "RSVP",
+      "prereqTitle": "IP multicast basics",
+      "a": "not_prerequisite",
+      "b": "prerequisite",
+      "bComment": "RSVP 页以组播分发树和多个接收者的 RESV 在分支处合并来讲解 PATH/RESV 过程，直接使用组播一对多复制概念。",
+      "aNote": "RSVP 是按流预留资源的信令，其讲解不建立多播地址与组的概念，与多播基础并列而非前后依赖。"
+    }
+  ],
+  "independence": {
+    "exposedPairIds": [
+      "r3-01",
+      "r3-02",
+      "r3-03",
+      "r3-04",
+      "r3-05",
+      "r3-06",
+      "r3-07"
+    ],
+    "clean": {
+      "n": 33,
+      "observedAgreement": 0.9393939393939394,
+      "expectedAgreement": 0.5371900826446281,
+      "kappa": 0.8690476190476192
+    }
+  },
+  "arbitration": {
+    "courseId": "tcpip-routing-2026",
+    "round": 3,
+    "kind": "round3-dispute-and-strength-arbitration",
+    "decidedAt": "2026-12-14",
+    "decidedBy": "项目负责人逐条确认（证据页由开发方整理）",
+    "scope": {
+      "pairs": 40,
+      "agreed": 38,
+      "disagreements": 2,
+      "agreedPrerequisite": 13,
+      "entries": 15,
+      "note": "38 对一致中 13 对双方均判 prerequisite；2 处分歧按 r2-34 先例保留 soft；其余 25 对双方均判 not_prerequisite，不建边。其中 r3-01、r3-06 因标注者 B 提前看到 A 的前 7 条标签，独立性受限，未入图，待后续用未见过的节点对补验。"
+    },
+    "exposedPairIds": [
+      "r3-01",
+      "r3-02",
+      "r3-03",
+      "r3-04",
+      "r3-05",
+      "r3-06",
+      "r3-07"
+    ],
+    "exposureNote": "标注者 B 自述在填写 CSV 前无意看到 track02-round3-annotator-a.json 的前 7 条（r3-01…r3-07），之后未再读取。这 7 对的标签不计入独立 κ，也不作为入图依据。",
+    "rules": {
+      "hard": "目标的核心讲解直接以前置的定义、记法或步骤为出发点。",
+      "soft": "前置提供机制细节或上下文，目标可自成体系理解。",
+      "disagreement": "二值判断分歧时沿用 Round 2 r2-34 先例：保留 soft 上下文边，不升 hard。"
+    },
+    "entries": [
+      {
+        "pairId": "r3-01",
+        "prereqNodeId": "n-admin-distance",
+        "targetNodeId": "n-redistribution",
+        "a": "prerequisite",
+        "b": "prerequisite",
+        "final": "prerequisite",
+        "strength": "hard",
+        "applied": false,
+        "evidencePage": 115,
+        "rationale": "重分发注入路由与本地路由的优选直接比较行政距离，目标页以 AD 解释次优路径与路由回灌。因 r3-01 属标注者提前看到的 pair，本轮不入图。"
+      },
+      {
+        "pairId": "r3-06",
+        "prereqNodeId": "n-gratuitous-arp",
+        "targetNodeId": "n-vrrp",
+        "a": "prerequisite",
+        "b": "prerequisite",
+        "final": "prerequisite",
+        "strength": "soft",
+        "applied": false,
+        "evidencePage": 174,
+        "rationale": "VRRP 切换依赖免费 ARP 刷新交换机与主机缓存，属机制细节而非概念前提。因 r3-06 属标注者提前看到的 pair，本轮不入图。"
+      },
+      {
+        "pairId": "r3-09",
+        "prereqNodeId": "n-ipv4-address",
+        "targetNodeId": "n-route-determine",
+        "a": "prerequisite",
+        "b": "prerequisite",
+        "final": "prerequisite",
+        "strength": "hard",
+        "evidencePage": 68,
+        "rationale": "目标第一步把目的地址与自身前缀在掩码下比较，直接使用 IPv4 地址与 CIDR 记法。"
+      },
+      {
+        "pairId": "r3-11",
+        "prereqNodeId": "n-ipv4-address",
+        "targetNodeId": "n-dhcp-relay",
+        "a": "prerequisite",
+        "b": "prerequisite",
+        "final": "prerequisite",
+        "strength": "soft",
+        "evidencePage": 142,
+        "rationale": "中继依赖 giaddr 与子网语境，但核心机制（广播、helper 地址）不执行掩码运算。"
+      },
+      {
+        "pairId": "r3-14",
+        "prereqNodeId": "n-router",
+        "targetNodeId": "n-ospf-overview",
+        "a": "prerequisite",
+        "b": "prerequisite",
+        "final": "prerequisite",
+        "strength": "hard",
+        "evidencePage": 118,
+        "rationale": "OSPF 在网络层路由器上建立拓扑库并计算路由表，默认读者已知前缀转发与控制面/数据面分工。"
+      },
+      {
+        "pairId": "r3-20",
+        "prereqNodeId": "n-ipv4-header",
+        "targetNodeId": "n-acl",
+        "a": "prerequisite",
+        "b": "prerequisite",
+        "final": "prerequisite",
+        "strength": "hard",
+        "evidencePage": 136,
+        "rationale": "ACL 位于路由器处理流程，并按 IPv4 首部字段匹配。"
+      },
+      {
+        "pairId": "r3-21",
+        "prereqNodeId": "n-ipv4-address",
+        "targetNodeId": "n-vrrp",
+        "a": "prerequisite",
+        "b": "prerequisite",
+        "final": "prerequisite",
+        "strength": "soft",
+        "evidencePage": 173,
+        "rationale": "虚拟路由器由接口上的虚拟 IP 充当默认网关，属地址概念的应用。"
+      },
+      {
+        "pairId": "r3-27",
+        "prereqNodeId": "n-subnet-mask",
+        "targetNodeId": "n-acl",
+        "a": "prerequisite",
+        "b": "prerequisite",
+        "final": "prerequisite",
+        "strength": "hard",
+        "evidencePage": 137,
+        "rationale": "标准 ACL 的通配符掩码由子网掩码反写，需先掌握掩码与网络位比较。"
+      },
+      {
+        "pairId": "r3-30",
+        "prereqNodeId": "n-link-state",
+        "targetNodeId": "n-ospf-neighbor",
+        "a": "prerequisite",
+        "b": "prerequisite",
+        "final": "prerequisite",
+        "strength": "hard",
+        "evidencePage": 123,
+        "rationale": "OSPF 邻居交换的 LSA 就是链路状态通告，直接建立在泛洪与 SPF 概念上。"
+      },
+      {
+        "pairId": "r3-32",
+        "prereqNodeId": "n-subnet-mask",
+        "targetNodeId": "n-secondary-address",
+        "a": "prerequisite",
+        "b": "prerequisite",
+        "final": "prerequisite",
+        "strength": "soft",
+        "evidencePage": 144,
+        "rationale": "从地址用于一个接口承载多个子网，属子网概念的应用。"
+      },
+      {
+        "pairId": "r3-36",
+        "prereqNodeId": "n-protocol-port",
+        "targetNodeId": "n-acl",
+        "a": "prerequisite",
+        "b": "prerequisite",
+        "final": "prerequisite",
+        "strength": "hard",
+        "evidencePage": 138,
+        "rationale": "扩展 ACL 按协议号与端口号过滤，直接引用这两套编号体系。"
+      },
+      {
+        "pairId": "r3-38",
+        "prereqNodeId": "n-tcpip-stack",
+        "targetNodeId": "n-protocol-port",
+        "a": "prerequisite",
+        "b": "prerequisite",
+        "final": "prerequisite",
+        "strength": "soft",
+        "evidencePage": 51,
+        "rationale": "协议号与端口号的分层复用是协议栈模型的推论，但目标页可独立讲解编号体系。"
+      },
+      {
+        "pairId": "r3-40",
+        "prereqNodeId": "n-ipv4-address",
+        "targetNodeId": "n-arp",
+        "a": "prerequisite",
+        "b": "prerequisite",
+        "final": "prerequisite",
+        "strength": "hard",
+        "evidencePage": 76,
+        "rationale": "ARP 的输入与输出都是 32 位 IPv4 地址，目标页直接用地址定义解释广播请求与单播应答。"
+      },
+      {
+        "pairId": "r3-13",
+        "prereqNodeId": "n-bgp",
+        "targetNodeId": "n-ipv6-routing",
+        "a": "prerequisite",
+        "b": "not_prerequisite",
+        "final": "prerequisite",
+        "strength": "soft",
+        "evidencePage": 154,
+        "rationale": "A 判 prerequisite、B 判 not_prerequisite；p154 仅以 BGP multihoming 说明 provider selection，未展开路径向量与属性选路。按 r2-34 先例保留 soft 上下文边。"
+      },
+      {
+        "pairId": "r3-15",
+        "prereqNodeId": "n-multicast-basics",
+        "targetNodeId": "n-rsvp",
+        "a": "not_prerequisite",
+        "b": "prerequisite",
+        "final": "prerequisite",
+        "strength": "soft",
+        "evidencePage": 167,
+        "rationale": "A 判 not_prerequisite、B 判 prerequisite；p167 的 PATH/RESV 用分发树与分支合并讲解。按 r2-34 先例保留 soft 上下文边。"
+      }
+    ]
+  },
+  "pairs": [
+    {
+      "pairId": "r3-01",
+      "targetTitle": "Route redistribution",
+      "prereqTitle": "Administrative distance",
+      "label": "prerequisite",
+      "comment": "重分发页用 AD 值比较（外部 EIGRP 170 > RIP 120）解释回灌路由为何被抑制，直接依赖管理距离的择优规则。",
+      "aLabel": "prerequisite",
+      "aNote": "重分发的核心问题是注入来的他协议路由与本地协议路由谁被优选，目标页直接用行政距离解释次优路径与路由回灌。"
+    },
+    {
+      "pairId": "r3-02",
+      "targetTitle": "IPv4/IPv6 coexistence",
+      "prereqTitle": "IPv6 routing",
+      "label": "not_prerequisite",
+      "comment": "共存页讲双栈、隧道与地址翻译，不涉及 IPv6 路由协议族，路由页不是理解共存的前提。",
+      "aLabel": "not_prerequisite",
+      "aNote": "共存讲双栈、隧道与协议翻译三种机制，不涉及 IPv6 路由协议族，路由页并非理解共存的前提。"
+    },
+    {
+      "pairId": "r3-03",
+      "targetTitle": "MPLS label switching",
+      "prereqTitle": "Unnumbered interfaces",
+      "label": "not_prerequisite",
+      "comment": "MPLS 标签交换与 FIB/LIB/LFIB 映射不依赖借用环回地址的未编号接口配置。",
+      "aLabel": "not_prerequisite",
+      "aNote": "MPLS 的标签交换与 FIB/LIB/LFIB 映射不依赖借用环回地址的未编号接口配置，二者只是不同主题。"
+    },
+    {
+      "pairId": "r3-04",
+      "targetTitle": "ARP cache security",
+      "prereqTitle": "VRRP",
+      "label": "not_prerequisite",
+      "comment": "ARP 缓存安全页讨论无认证与欺骗防护，VRRP 属于后置章节的网关冗余，方向相反。",
+      "aLabel": "not_prerequisite",
+      "aNote": "ARP 缓存安全讲的是本地链路欺骗与防护，VRRP 是后置章节的网关冗余机制，方向相反。"
+    },
+    {
+      "pairId": "r3-05",
+      "targetTitle": "OSPF overview",
+      "prereqTitle": "Variable-length subnet masks",
+      "label": "not_prerequisite",
+      "comment": "OSPF 概览的核心是 LSDB、区域与 SPF；VLSM/CIDR 只是页面列出的支持特性，不在核心推理链上。",
+      "aLabel": "not_prerequisite",
+      "aNote": "OSPF 概览讲链路状态数据库、区域划分与 SPF 计算，VLSM 只是它所支持的地址特性，不在核心推理链上。"
+    },
+    {
+      "pairId": "r3-06",
+      "targetTitle": "VRRP",
+      "prereqTitle": "Gratuitous ARP",
+      "label": "prerequisite",
+      "comment": "VRRP 主备切换后靠免费 ARP 通报虚拟 MAC 以刷新交换机缓存，目标页直接使用免费 ARP 机制。",
+      "aLabel": "prerequisite",
+      "aNote": "VRRP 主备切换要靠新主的虚拟 MAC 发送免费 ARP 刷新交换机与主机缓存，目标页直接使用免费 ARP 的通报机制。"
+    },
+    {
+      "pairId": "r3-07",
+      "targetTitle": "OSPF overview",
+      "prereqTitle": "Autonomous systems",
+      "label": "not_prerequisite",
+      "comment": "自治系统只在 ASBR 与外向路由语境中被提及，OSPF 的 LSDB、区域与 SPF 核心讲解不依赖 AS 定义。",
+      "aLabel": "not_prerequisite",
+      "aNote": "自治系统只用于把 OSPF 标记为 AS 内协议，目标页的区域划分与 SPF 机制不依赖 AS 的行政域概念。"
+    },
+    {
+      "pairId": "r3-08",
+      "targetTitle": "VRRP",
+      "prereqTitle": "Host names and DNS",
+      "label": "not_prerequisite",
+      "comment": "VRRP 虚拟网关与主备切换不涉及主机名解析或 DNS。",
+      "aLabel": "not_prerequisite",
+      "aNote": "DNS 是名字到地址的解析，VRRP 讲虚拟 IP/MAC 的默认网关冗余，二者无学习先后依赖。"
+    },
+    {
+      "pairId": "r3-09",
+      "targetTitle": "Route determination: local or remote",
+      "prereqTitle": "IPv4 addressing and CIDR",
+      "label": "prerequisite",
+      "comment": "本地/远端判断直接比较目的地址与源地址在掩码下的前缀，并用最长前缀匹配查路由表。",
+      "aLabel": "prerequisite",
+      "aNote": "目标的第一步就是把目的地址与自身前缀在掩码下比较以判定本地还是远端，直接使用 IPv4 地址与 CIDR 前缀记法。"
+    },
+    {
+      "pairId": "r3-10",
+      "targetTitle": "MPLS label switching",
+      "prereqTitle": "IP multicast basics",
+      "label": "not_prerequisite",
+      "comment": "MPLS 标签交换不涉及组播地址、组成员或组播分发机制。",
+      "aLabel": "not_prerequisite",
+      "aNote": "多播基础与 MPLS 同属第八章但主题并列：标签分发与转发表并不使用多播地址或组的概念。"
+    },
+    {
+      "pairId": "r3-11",
+      "targetTitle": "DHCP relay",
+      "prereqTitle": "IPv4 addressing and CIDR",
+      "label": "prerequisite",
+      "comment": "DHCP 中继依赖无地址客户端使用 0.0.0.0 广播及跨子网 giaddr，直接使用 IPv4 地址与特殊地址块概念。",
+      "aLabel": "prerequisite",
+      "aNote": "DHCP 中继的前提是客户端尚无地址而广播、路由器用另一子网中的服务器地址转发，需先掌握 IP 地址与子网概念。"
+    },
+    {
+      "pairId": "r3-12",
+      "targetTitle": "OSPF neighbors and LSAs",
+      "prereqTitle": "Multipath routing",
+      "label": "not_prerequisite",
+      "comment": "OSPF 邻居/LSA 机制与 ECMP/多路径选路无关，组播 Hello、DR/BDR 与 LSDB 同步不依赖多路径。",
+      "aLabel": "not_prerequisite",
+      "aNote": "多路径/等价路径是选路的补充话题，OSPF 的 Hello 邻居发现与 LSA 交换不依赖它。"
+    },
+    {
+      "pairId": "r3-13",
+      "targetTitle": "IPv6 routing",
+      "prereqTitle": "BGP-4",
+      "label": "not_prerequisite",
+      "comment": "IPv6 路由页仅把 MP-BGP 列为 BGP 的 IPv6 版本；核心是协议族对照，不依赖 BGP-4 的路径向量与属性选路细节。",
+      "aLabel": "prerequisite",
+      "aNote": "目标页把 IPv6 路由描述为 IPv4 协议族对应的 IPv6 版本并点名 MP-BGP，不掌握 BGP-4 就无法理解这条映射。"
+    },
+    {
+      "pairId": "r3-14",
+      "targetTitle": "OSPF overview",
+      "prereqTitle": "Routers and Layer 3 forwarding",
+      "label": "prerequisite",
+      "comment": "OSPF 是路由器控制平面构建 RIB 的路由协议，其拓扑数据库与路由计算建立在路由器三层转发与 RIB/FIB 分工之上。",
+      "aLabel": "prerequisite",
+      "aNote": "OSPF 在网络层路由器上建立拓扑库并算出路由表，目标页默认读者已知路由器按目的前缀转发及控制面/数据面分工。"
+    },
+    {
+      "pairId": "r3-15",
+      "targetTitle": "RSVP",
+      "prereqTitle": "IP multicast basics",
+      "label": "prerequisite",
+      "comment": "RSVP 页以组播分发树和多个接收者的 RESV 在分支处合并来讲解 PATH/RESV 过程，直接使用组播一对多复制概念。",
+      "aLabel": "not_prerequisite",
+      "aNote": "RSVP 是按流预留资源的信令，其讲解不建立多播地址与组的概念，与多播基础并列而非前后依赖。"
+    },
+    {
+      "pairId": "r3-16",
+      "targetTitle": "MPLS label switching",
+      "prereqTitle": "RSVP",
+      "label": "not_prerequisite",
+      "comment": "MPLS 标签交换核心由 FIB/LIB/LFIB 与 LDP 解释；RSVP-TE 只是页面列出的可选流量工程信令应用。",
+      "aLabel": "not_prerequisite",
+      "aNote": "MPLS 的基本标签转发不依赖 RSVP，RSVP-TE 只是可选的标签分发与流量工程手段，属后续延伸。"
+    },
+    {
+      "pairId": "r3-17",
+      "targetTitle": "VRRP",
+      "prereqTitle": "Proxy ARP",
+      "label": "not_prerequisite",
+      "comment": "VRRP 页只把 Proxy ARP 列为旧方案，VRRP 的虚拟路由器与主备切换机制不依赖代理 ARP。",
+      "aLabel": "not_prerequisite",
+      "aNote": "代理 ARP 解决平坦掩码主机的跨网段可达，与 VRRP 的虚拟网关冗余没有学习先后关系。"
+    },
+    {
+      "pairId": "r3-18",
+      "targetTitle": "Six-step data transfer",
+      "prereqTitle": "Host names and DNS",
+      "label": "not_prerequisite",
+      "comment": "六步传输以已知目的 IP 为起点，步骤中不含名称解析；DNS 页位于其后，不是前提。",
+      "aLabel": "not_prerequisite",
+      "aNote": "六步传输从路由判定讲起，DNS 在更后面的 103 页才出现，属后续的名字解析，不是理解步骤的前提。"
+    },
+    {
+      "pairId": "r3-19",
+      "targetTitle": "DHCP relay",
+      "prereqTitle": "Host names and DNS",
+      "label": "not_prerequisite",
+      "comment": "DHCP 中继处理的是无地址客户端的广播与 helper 转发，不依赖主机名或 DNS 解析。",
+      "aLabel": "not_prerequisite",
+      "aNote": "DHCP 中继靠无地址时的广播与 helper 地址实现，不涉及域名解析，DNS 不是其前提。"
+    },
+    {
+      "pairId": "r3-20",
+      "targetTitle": "Access control lists",
+      "prereqTitle": "IPv4 datagram header",
+      "label": "prerequisite",
+      "comment": "扩展 ACL 按协议、源地址、目的地址等字段匹配报文，直接使用 IPv4 首部中承载的协议与地址字段定义。",
+      "aLabel": "prerequisite",
+      "aNote": "扩展 ACL 按协议、源/目的地址与端口匹配，这些匹配字段正是 IPv4 首部所定义的内容，目标页直接引用。"
+    },
+    {
+      "pairId": "r3-21",
+      "targetTitle": "VRRP",
+      "prereqTitle": "IPv4 addressing and CIDR",
+      "label": "prerequisite",
+      "comment": "VRRP 的虚拟 IP、主机网关与 LAN 子网表示建立在 IPv4 地址与前缀概念上。",
+      "aLabel": "prerequisite",
+      "aNote": "VRRP 的虚拟路由器由接口上的虚拟 IP 充当默认网关，理解它须先掌握前缀下接口地址的 IPv4 地址概念。"
+    },
+    {
+      "pairId": "r3-22",
+      "targetTitle": "Multipath routing",
+      "prereqTitle": "VRRP",
+      "label": "not_prerequisite",
+      "comment": "多路径路由讲 ECMP 与不等价路径，不涉及 VRRP 网关冗余，方向无关。",
+      "aLabel": "not_prerequisite",
+      "aNote": "多路径路由讲同一目的地保留多条路径，VRRP 是后置章节的网关冗余，主题不同且方向相反。"
+    },
+    {
+      "pairId": "r3-23",
+      "targetTitle": "IPv6 routing",
+      "prereqTitle": "Neighbor Discovery and SLAAC",
+      "label": "not_prerequisite",
+      "comment": "IPv6 路由页只对照各路由协议的 IPv6 版本；ND/SLAAC 负责邻居解析与地址自动配置，不是路由协议族的前提。",
+      "aLabel": "not_prerequisite",
+      "aNote": "IPv6 路由页只讲 OSPFv3/RIPng/MP-BGP 的族映射，邻居发现与无状态自动配置不在其推理链上。"
+    },
+    {
+      "pairId": "r3-24",
+      "targetTitle": "DHCP relay",
+      "prereqTitle": "Access control lists",
+      "label": "not_prerequisite",
+      "comment": "DHCP 中继的广播转发与 helper 配置不依赖 ACL 过滤规则。",
+      "aLabel": "not_prerequisite",
+      "aNote": "DHCP 中继的 helper 地址与广播转发不依赖 ACL 的过滤规则，ACL 是同章的另一并列主题。"
+    },
+    {
+      "pairId": "r3-25",
+      "targetTitle": "OSPF neighbors and LSAs",
+      "prereqTitle": "EIGRP and its composite metric",
+      "label": "not_prerequisite",
+      "comment": "OSPF 邻居发现、DR/BDR 与 LSA 交换不依赖 EIGRP 的复合度量或 DUAL。",
+      "aLabel": "not_prerequisite",
+      "aNote": "EIGRP 是距离矢量协议，OSPF 的 Hello 邻居与 LSA 交换不以复合度量与 DUAL 为前提，二者并列。"
+    },
+    {
+      "pairId": "r3-26",
+      "targetTitle": "VRRP",
+      "prereqTitle": "DHCP relay",
+      "label": "not_prerequisite",
+      "comment": "VRRP 主备切换与 DHCP 中继无关。",
+      "aLabel": "not_prerequisite",
+      "aNote": "VRRP 讲虚拟网关与主备切换，DHCP 中继解决跨子网取址，主题不同且无先后依赖。"
+    },
+    {
+      "pairId": "r3-27",
+      "targetTitle": "Access control lists",
+      "prereqTitle": "Subnets and subnet masks",
+      "label": "prerequisite",
+      "comment": "ACL 用通配符掩码匹配网段/主机并常以子网为拒绝对象，建立在子网掩码与前缀比较概念上。",
+      "aLabel": "prerequisite",
+      "aNote": "标准 ACL 用通配符掩码界定源地址范围，该掩码由子网掩码反写而来，须先掌握掩码与网络位的比较方式。"
+    },
+    {
+      "pairId": "r3-28",
+      "targetTitle": "Routed internetwork topology",
+      "prereqTitle": "Steps 4-6: delivery to host B",
+      "label": "not_prerequisite",
+      "comment": "拓扑页是六步传输的场景前提，Steps 4-6 反而是后续步骤，方向相反。",
+      "aLabel": "not_prerequisite",
+      "aNote": "拓扑是全章开场的实验场景设定，步骤 4-6 是其后才展开的投递过程，方向相反。"
+    },
+    {
+      "pairId": "r3-29",
+      "targetTitle": "Secondary addresses",
+      "prereqTitle": "DHCP relay",
+      "label": "not_prerequisite",
+      "comment": "次地址页只在一处注意事项提到 DHCP 中继使用主地址作 giaddr，次地址核心不依赖中继机制。",
+      "aLabel": "not_prerequisite",
+      "aNote": "从地址用于一个接口承载多个子网，与 DHCP 中继的无地址广播转发无前置关系。"
+    },
+    {
+      "pairId": "r3-30",
+      "targetTitle": "OSPF neighbors and LSAs",
+      "prereqTitle": "Link-state routing",
+      "label": "prerequisite",
+      "comment": "OSPF 的 LSA、LSDB 同步、泛洪与 SPF 建立在链路状态路由的拓扑数据库与最短路径计算之上。",
+      "aLabel": "prerequisite",
+      "aNote": "OSPF 邻居交换 LSA 的目的就是同步链路状态数据库，目标页直接建立在链路状态路由的泛洪与 SPF 概念之上。"
+    },
+    {
+      "pairId": "r3-31",
+      "targetTitle": "BGP-4",
+      "prereqTitle": "OSPF neighbors and LSAs",
+      "label": "not_prerequisite",
+      "comment": "BGP-4 的 AS_PATH、属性选路与 TCP 会话不依赖 OSPF 邻居/LSA 机制；OSPF 只是 IGP 示例。",
+      "aLabel": "not_prerequisite",
+      "aNote": "BGP-4 是 AS 之间的路径矢量协议、按属性选路，不以 OSPF 域内邻居与 LSA 机制为前提。"
+    },
+    {
+      "pairId": "r3-32",
+      "targetTitle": "Secondary addresses",
+      "prereqTitle": "Subnets and subnet masks",
+      "label": "prerequisite",
+      "comment": "次地址通过在同一接口配置多个 /24 地址让物理链路承载多个子网，直接依赖子网掩码与子网划分概念。",
+      "aLabel": "prerequisite",
+      "aNote": "从地址的意义是让一个物理接口同时属于多个子网，理解它需先掌握子网与掩码如何划分网络位。"
+    },
+    {
+      "pairId": "r3-33",
+      "targetTitle": "IPv6 addressing",
+      "prereqTitle": "IPv6 header and extension headers",
+      "label": "not_prerequisite",
+      "comment": "IPv6 地址长度、表示法、类型与作用域不依赖首部固定 40 字节或扩展首部链。",
+      "aLabel": "not_prerequisite",
+      "aNote": "IPv6 地址的长度、类型与作用域独立于 40 字节固定首部与扩展首部结构，先读首部并非理解地址的必要条件。"
+    },
+    {
+      "pairId": "r3-34",
+      "targetTitle": "VRRP",
+      "prereqTitle": "MPLS label switching",
+      "label": "not_prerequisite",
+      "comment": "VRRP 网关冗余与 MPLS 标签交换属于不同主题，互不依赖。",
+      "aLabel": "not_prerequisite",
+      "aNote": "MPLS 与 VRRP 同属第八章但机制无关，VRRP 的虚拟网关不涉及标签交换。"
+    },
+    {
+      "pairId": "r3-35",
+      "targetTitle": "IPv6 routing",
+      "prereqTitle": "RSVP",
+      "label": "not_prerequisite",
+      "comment": "IPv6 路由协议族与 RSVP 资源预留信令无关。",
+      "aLabel": "not_prerequisite",
+      "aNote": "RSVP 是遗留的资源预留信令，IPv6 路由讲的是协议族映射，二者没有依赖关系。"
+    },
+    {
+      "pairId": "r3-36",
+      "targetTitle": "Access control lists",
+      "prereqTitle": "Protocol numbers and port numbers",
+      "label": "prerequisite",
+      "comment": "扩展 ACL 直接按协议号与端口号过滤（如 permit tcp ... eq 443），这些标识来自协议号/端口号定义。",
+      "aLabel": "prerequisite",
+      "aNote": "扩展 ACL 的匹配条件正是 IP 协议号与 TCP/UDP 端口号，目标页必须先用这两套编号体系说明过滤规则。"
+    },
+    {
+      "pairId": "r3-37",
+      "targetTitle": "Neighbor Discovery and SLAAC",
+      "prereqTitle": "IPv6 header and extension headers",
+      "label": "not_prerequisite",
+      "comment": "ND/SLAAC 以 ICMPv6 消息类型、链路本地地址与前缀自动配置讲解，不依赖 IPv6 首部与扩展首部链细节。",
+      "aLabel": "not_prerequisite",
+      "aNote": "邻居发现与 SLAAC 基于 ICMPv6 报文和 RA 前缀，掌握首部结构并非理解其流程的前提。"
+    },
+    {
+      "pairId": "r3-38",
+      "targetTitle": "Protocol numbers and port numbers",
+      "prereqTitle": "TCP/IP protocol stack",
+      "label": "prerequisite",
+      "comment": "协议号标识 IP 载荷、端口号标识应用，直接建立在 TCP/IP 分层协议栈与解复用概念之上。",
+      "aLabel": "prerequisite",
+      "aNote": "协议号标识上层载荷协议、端口标识应用，这套分层复用正是 TCP/IP 协议栈各层加首部模型的直接推论。"
+    },
+    {
+      "pairId": "r3-39",
+      "targetTitle": "EIGRP and its composite metric",
+      "prereqTitle": "BGP-4",
+      "label": "not_prerequisite",
+      "comment": "EIGRP 的复合度量与 DUAL 不依赖外部 BGP-4 的 AS_PATH 与属性选路。",
+      "aLabel": "not_prerequisite",
+      "aNote": "EIGRP 是域内距离矢量协议，BGP-4 属其后的域间协议，方向相反。"
+    },
+    {
+      "pairId": "r3-40",
+      "targetTitle": "Address Resolution Protocol",
+      "prereqTitle": "IPv4 addressing and CIDR",
+      "label": "prerequisite",
+      "comment": "ARP 在本地链路把 IPv4 地址解析为 MAC，示例直接使用 IPv4 地址、/24 前缀与掩码比较。",
+      "aLabel": "prerequisite",
+      "aNote": "ARP 的输入与输出都是 IPv4 地址，目标页直接用 32 位地址与本地链路的定义来解释广播请求与单播应答。"
+    }
+  ]
+}

@@ -8,15 +8,24 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@examgraph/engine": "workspace:*",
     "@examgraph/schema": "workspace:*",
+    "@vue-flow/core": "1.48.2",
+    "elkjs": "0.12.2",
+    "katex": "0.19.1",
+    "naive-ui": "2.45.3",
+    "pdfjs-dist": "5.4.624",
     "pinia": "4.1.0",
     "vue": "3.5.47",
     "vue-router": "5.6.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
     "@vitejs/plugin-vue": "6.1.1",
     "@vue/test-utils": "2.4.6",
     "jsdom": "28.0.0",

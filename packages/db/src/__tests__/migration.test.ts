@@ -55,13 +55,13 @@ const C1_SCOPED: Readonly<Record<string, string>> = {
   doc_pages: `doc_id = 'd1'`,
   nodes: `course_id = 'c1'`,
   edges: `course_id = 'c1'`,
-  lectures: `node_id IN ('n1', 'n2')`,
-  diagrams: `node_id IN ('n1', 'n2')`,
-  audio_assets: `node_id IN ('n1', 'n2')`,
+  lectures: `course_id = 'c1'`,
+  diagrams: `course_id = 'c1'`,
+  audio_assets: `course_id = 'c1'`,
   quiz_items: `course_id = 'c1'`,
   plans: `course_id = 'c1'`,
-  user_node_state: `node_id IN ('n1', 'n2')`,
-  learning_events: `node_id IN ('n1', 'n2')`,
+  user_node_state: `course_id = 'c1'`,
+  learning_events: `course_id = 'c1'`,
   jobs: `course_id = 'c1'`,
   job_events: `job_id = 'j1'`,
   diagram_judgments: `course_id = 'c1'`,
@@ -156,8 +156,8 @@ describe.skipIf(!reachable)('迁移到最终结构（集成，需 Postgres）', 
       VALUES ('n-hash', 'c-hash', 'ch1', '节点', 'concept', 3, 20, '{}'::jsonb, '[]'::jsonb, '[]'::jsonb)
     `);
     const insert = sql`
-      INSERT INTO audio_assets (hash, node_id, voice_profile_id, storage_key, duration_ms, segments)
-      VALUES ('hash-1', 'n-hash', 'vp1', 'audio/hash-1.mp3', 1000, '[]'::jsonb)
+      INSERT INTO audio_assets (hash, course_id, node_id, voice_profile_id, storage_key, duration_ms, segments)
+      VALUES ('hash-1', 'c-hash', 'n-hash', 'vp1', 'audio/hash-1.mp3', 1000, '[]'::jsonb)
     `;
     await db!.execute(insert);
 
@@ -191,16 +191,16 @@ describe.skipIf(!reachable)('迁移到最终结构（集成，需 Postgres）', 
       VALUES ('e1', 'c1', 'n1', 'n2', 'hard', 0.9, '前置', '[]'::jsonb, 'llm')
     `);
     await db!.execute(sql`
-      INSERT INTO lectures (node_id, content_hash, payload, source_coverage, status)
-      VALUES ('n1', 'lh1', '{}'::jsonb, 0.5, 'draft')
+      INSERT INTO lectures (course_id, node_id, content_hash, payload, source_coverage, status)
+      VALUES ('c1', 'n1', 'lh1', '{}'::jsonb, 0.5, 'draft')
     `);
     await db!.execute(sql`
-      INSERT INTO diagrams (node_id, seq, content_hash, spec, svg_key, status)
-      VALUES ('n1', 0, 'dh1', '{}'::jsonb, 'c1/diagram/n1/dh1.svg', 'verified')
+      INSERT INTO diagrams (course_id, node_id, seq, content_hash, spec, svg_key, status)
+      VALUES ('c1', 'n1', 0, 'dh1', '{}'::jsonb, 'c1/diagram/n1/dh1.svg', 'verified')
     `);
     await db!.execute(sql`
-      INSERT INTO audio_assets (hash, node_id, voice_profile_id, storage_key, duration_ms, segments)
-      VALUES ('ah1', 'n1', 'vp1', 'audio/ah1.mp3', 1000, '[]'::jsonb)
+      INSERT INTO audio_assets (hash, course_id, node_id, voice_profile_id, storage_key, duration_ms, segments)
+      VALUES ('ah1', 'c1', 'n1', 'vp1', 'audio/ah1.mp3', 1000, '[]'::jsonb)
     `);
     await db!.execute(sql`
       INSERT INTO quiz_items (id, course_id, node_id, qtype, stem, options, answer_key, trust_tier)
@@ -211,12 +211,12 @@ describe.skipIf(!reachable)('迁移到最终结构（集成，需 Postgres）', 
       VALUES ('p1', 'c1', 'u1', '{}'::jsonb, '{}'::jsonb, '0.1.0')
     `);
     await db!.execute(sql`
-      INSERT INTO user_node_state (user_id, node_id, p, source)
-      VALUES ('u1', 'n1', 0.5, 'default')
+      INSERT INTO user_node_state (user_id, course_id, node_id, p, source)
+      VALUES ('u1', 'c1', 'n1', 0.5, 'default')
     `);
     await db!.execute(sql`
-      INSERT INTO learning_events (user_id, node_id, mode, action, seconds, at)
-      VALUES ('u1', 'n1', 'read', 'view', 10, '2026-12-15T10:00:00+08:00')
+      INSERT INTO learning_events (user_id, course_id, node_id, mode, action, seconds, at)
+      VALUES ('u1', 'c1', 'n1', 'read', 'view', 10, '2026-12-15T10:00:00+08:00')
     `);
     await db!.execute(sql`
       INSERT INTO jobs (id, kind, course_id, status, progress)
@@ -258,8 +258,8 @@ describe.skipIf(!reachable)('迁移到最终结构（集成，需 Postgres）', 
       VALUES ('n-part', 'c2', 'ch1', '节点', 'concept', 3, 20, '{}'::jsonb, '[]'::jsonb, '[]'::jsonb)
     `);
     await db!.execute(sql`
-      INSERT INTO learning_events (user_id, node_id, mode, action, seconds, at)
-      VALUES ('u2', 'n-part', 'read', 'view', 5, '2026-12-15T10:00:00+08:00')
+      INSERT INTO learning_events (user_id, course_id, node_id, mode, action, seconds, at)
+      VALUES ('u2', 'c2', 'n-part', 'read', 'view', 5, '2026-12-15T10:00:00+08:00')
     `);
 
     const res = await db!.execute(sql`
@@ -277,10 +277,10 @@ describe.skipIf(!reachable)('迁移到最终结构（集成，需 Postgres）', 
       (id, course_id, chapter_id, title, node_type, difficulty, minutes, weight, evidence, terms)
       VALUES ('n-roll', 'c-roll', 'ch', '节点', 'concept', 1, 5, '{}', '[]', '[]')`);
     const inserted = await conn.execute(sql`INSERT INTO learning_events
-      (user_id, node_id, mode, action, seconds, at) VALUES
-      ('u-roll', 'n-roll', 'read', 'open', 0, '2028-02-01 00:00:00+08'),
-      ('u-roll', 'n-roll', 'read', 'view', 5, '2028-02-29 23:59:59.999999+08'),
-      ('u-roll', 'n-roll', 'read', 'view', 1, '2028-03-01 00:00:00+08')
+      (user_id, course_id, node_id, mode, action, seconds, at) VALUES
+      ('u-roll', 'c-roll', 'n-roll', 'read', 'open', 0, '2028-02-01 00:00:00+08'),
+      ('u-roll', 'c-roll', 'n-roll', 'read', 'view', 5, '2028-02-29 23:59:59.999999+08'),
+      ('u-roll', 'c-roll', 'n-roll', 'read', 'view', 1, '2028-03-01 00:00:00+08')
       RETURNING tableoid::regclass::text AS part`);
     expect(inserted.rows.map((r) => r.part)).toEqual(Array(3).fill('learning_events_default'));
 

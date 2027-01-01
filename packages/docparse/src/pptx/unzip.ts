@@ -6,14 +6,19 @@
  */
 import { strFromU8, unzipSync } from 'fflate';
 
+import { DocParseError, PARSE_USER_HINTS, isOle2Header } from '../errors.js';
+import type { UnrecoverableParseReason } from '../errors.js';
+
 /** §5.3「失败与降级」：ZIP 损坏 / 非 pptx 一律拒绝上传 */
 export type PptxErrorCode = 'not_a_zip' | 'not_a_pptx';
 
-export class PptxParseError extends Error {
+export class PptxParseError extends DocParseError {
   readonly code: PptxErrorCode;
 
-  constructor(code: PptxErrorCode, message: string) {
-    super(message);
+  constructor(code: PptxErrorCode, message: string, reason?: UnrecoverableParseReason) {
+    const resolvedReason: UnrecoverableParseReason =
+      reason ?? (code === 'not_a_zip' ? 'corrupt_zip' : 'not_a_pptx');
+    super(resolvedReason, message);
     this.name = 'PptxParseError';
     this.code = code;
   }
@@ -31,13 +36,22 @@ export interface PptxPackage {
 const PRESENTATION_PART = 'ppt/presentation.xml';
 
 export function unzipPptx(bytes: Uint8Array): PptxPackage {
+  if (isOle2Header(bytes)) {
+    throw new PptxParseError(
+      'not_a_zip',
+      `${PARSE_USER_HINTS.unsupportedFormat}（检测到 OLE2 复合文档头）`,
+      'legacy_ppt',
+    );
+  }
+
   let raw: Record<string, Uint8Array>;
   try {
     raw = unzipSync(bytes);
   } catch (err) {
     throw new PptxParseError(
       'not_a_zip',
-      `文件不是合法 ZIP（可能已损坏，或为 .ppt 旧格式）：${(err as Error).message}`,
+      `${PARSE_USER_HINTS.unsupportedFormat}（ZIP 解包失败：${(err as Error).message}）`,
+      'corrupt_zip',
     );
   }
 
@@ -49,7 +63,11 @@ export function unzipPptx(bytes: Uint8Array): PptxPackage {
   }
 
   if (!files.has(PRESENTATION_PART)) {
-    throw new PptxParseError('not_a_pptx', `ZIP 内缺少 ${PRESENTATION_PART}，不是 PPTX 文件`);
+    throw new PptxParseError(
+      'not_a_pptx',
+      `ZIP 内缺少 ${PRESENTATION_PART}，不是 PPTX 文件`,
+      'not_a_pptx',
+    );
   }
 
   return {

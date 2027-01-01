@@ -21,7 +21,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@examgraph/schema": "workspace:*"
+    "@examgraph/schema": "workspace:*",
+    "elkjs": "0.12.2"
   },
   "devDependencies": {
     "tsup": "9.0.0",
